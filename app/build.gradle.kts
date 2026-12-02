@@ -36,6 +36,11 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        warningsAsErrors = true
+        // targetSdk stays at 36 on purpose: Google Play restricts READ_CONTACTS for apps targeting 37.
+        disable += "OldTargetApi"
+    }
 }
 
 dependencies {
