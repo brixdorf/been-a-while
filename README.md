@@ -1,0 +1,73 @@
+# Been a While
+
+A free Android app, with no ads, that reminds you to call the people you love.
+You pick the people. When it is time, it reveals one of them at random and
+shows warm stats about how often you reached out.
+
+Status: early development, not on Google Play yet.
+
+## Build and run
+
+You need Android Studio (it brings Java and the Android SDK) and a phone or
+emulator with Android 13 or newer.
+
+```sh
+git clone https://github.com/brixdorf/been-a-while.git
+cd been-a-while
+./gradlew installDebug
+```
+
+`installDebug` builds the app and installs it on the connected phone. You can
+also open the folder in Android Studio and press Run.
+
+Without Android Studio, you need JDK 17 or newer and the Android SDK, with
+`ANDROID_HOME` set to the SDK folder.
+
+## Check
+
+| Command | What it does |
+|---|---|
+| `./gradlew spotlessCheck check` | Formatting, Android Lint, unit tests and UI tests (on the computer, no phone needed) |
+| `./gradlew spotlessApply` | Fixes formatting and adds missing licence lines |
+| `./gradlew connectedDebugAndroidTest` | Tests on a connected phone |
+
+UI tests run on the computer with Robolectric and live in `app/src/test`.
+Tests that need a real phone live in `app/src/androidTest`.
+
+## Maintenance
+
+### Update
+
+1. Work on a branch: `git switch -c update-YYYY-MM`.
+2. Find the newest stable versions with `android studio version-lookup agp gradle kotlin compose`
+   (add any `group:artifact` from `gradle/libs.versions.toml`), or each library's release page.
+3. Change versions in `gradle/libs.versions.toml`, one library or small group at a time, and
+   run `./gradlew spotlessCheck check` after each. Read the release notes before any major
+   version jump. For the Android Gradle Plugin, use Android Studio's AGP Upgrade Assistant.
+4. Gradle itself: run this twice, with the checksum from https://gradle.org/release-checksums/
+
+   ```sh
+   ./gradlew wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <checksum>
+   ```
+
+5. After any tool that rewrites files, read `git diff` and undo anything unexpected.
+6. Update the versions in `THIRD-PARTY.md`.
+7. Install on a phone and go through the main screens, then merge into `main`.
+
+`targetSdk` stays at 36 on purpose (see the comment in `app/build.gradle.kts`).
+
+### Release
+
+Not set up yet; this section will describe it before the first release.
+
+### What to check after any change
+
+- `./gradlew spotlessCheck check` passes.
+- `./gradlew connectedDebugAndroidTest` passes on a phone.
+- The app opens on a phone.
+- `git status` shows only the files you meant to change.
+
+## Licence
+
+GNU Affero General Public License v3 or later, see `LICENSE`.
+Software by others is listed in `THIRD-PARTY.md`.
