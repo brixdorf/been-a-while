@@ -1,0 +1,30 @@
+# Third-party software
+
+Been a While is licensed under the GNU AGPL v3 or later (see `LICENSE`).
+It uses the following software by others. The app's "About and licences" screen
+lists every library inside the app, including the ones these pull in.
+
+## Inside the app
+
+| Name | Version | Licence | Link |
+|---|---|---|---|
+| Kotlin standard library | 2.5.0 | Apache 2.0 | https://github.com/JetBrains/kotlin |
+| AndroidX Core KTX | 1.19.1 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/core |
+| AndroidX Lifecycle Runtime KTX | 2.11.1 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle |
+| AndroidX Activity Compose | 1.13.0 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/activity |
+| Jetpack Compose UI (ui, ui-graphics, ui-tooling-preview) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
+| Compose Material 3 | 1.5.0 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3 |
+
+## Build and test tools only (not inside the app)
+
+| Name | Version | Licence | Link |
+|---|---|---|---|
+| Gradle (and the wrapper in `gradle/wrapper`) | 9.9.3 | Apache 2.0 | https://github.com/gradle/gradle |
+| Android Gradle Plugin | 9.5.3 | Apache 2.0 | https://developer.android.com/build/releases/gradle-plugin |
+| Foojay Toolchains Plugin | 1.0.0 | Apache 2.0 | https://github.com/gradle/foojay-toolchains |
+| Spotless | 8.12.0 | Apache 2.0 | https://github.com/diffplug/spotless |
+| ktlint | 1.8.0 | MIT | https://github.com/pinterest/ktlint |
+| JUnit 4 | 4.13.2 | Eclipse Public License 1.0 | https://github.com/junit-team/junit4 |
+| AndroidX Test (ext-junit, Espresso) | 1.3.0, 3.7.0 | Apache 2.0 | https://github.com/android/android-test |
+| Compose UI Test (ui-test-junit4, ui-test-manifest, ui-tooling) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
+| Robolectric | 4.18.1 | MIT | https://github.com/robolectric/robolectric |
