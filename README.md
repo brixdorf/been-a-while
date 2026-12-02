@@ -14,14 +14,20 @@ emulator with Android 13 or newer.
 ```sh
 git clone https://github.com/brixdorf/been-a-while.git
 cd been-a-while
+```
+
+Then open the folder in Android Studio and press Run.
+
+To build from a terminal instead, Gradle needs to know where Java and the
+Android SDK are. Set `JAVA_HOME` to a JDK 17 or newer (Android Studio's own is
+its `jbr` folder) and `ANDROID_HOME` to the SDK folder (shown in Android Studio
+under Settings > Languages & Frameworks > Android SDK). Then:
+
+```sh
 ./gradlew installDebug
 ```
 
-`installDebug` builds the app and installs it on the connected phone. You can
-also open the folder in Android Studio and press Run.
-
-Without Android Studio, you need JDK 17 or newer and the Android SDK, with
-`ANDROID_HOME` set to the SDK folder.
+`installDebug` builds the app and installs it on the connected phone.
 
 ## Check
 
