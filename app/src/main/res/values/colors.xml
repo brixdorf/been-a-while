@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as surface in ui/theme/Theme.kt (chalk). -->
+    <color name="window_background">#FFF6F5F1</color>
+</resources>
