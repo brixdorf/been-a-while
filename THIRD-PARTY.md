@@ -1,6 +1,6 @@
 # Third-party software
 
-Been a While is licensed under the GNU AGPL v3 or later (see `LICENSE`).
+Been a While is licensed under GPL-3.0-or-later (see `LICENSE`).
 It uses the following software by others. The app's "About and licences" screen
 lists every library inside the app, including the ones these pull in.
 
@@ -28,3 +28,9 @@ lists every library inside the app, including the ones these pull in.
 | AndroidX Test (ext-junit, Espresso) | 1.3.0, 3.7.0 | Apache 2.0 | https://github.com/android/android-test |
 | Compose UI Test (ui-test-junit4, ui-test-manifest, ui-tooling) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | Robolectric | 4.18.1 | MIT | https://github.com/robolectric/robolectric |
+
+## Pictures in this repository only (not inside the app)
+
+| Name | By | Licence | Link |
+|---|---|---|---|
+| GPLv3 logo with "Free as in Freedom" (`docs/gplv3-logo.svg`, red version only, trimmed to fit) | Free Software Foundation (drawn by José Obed) | Public domain | https://www.gnu.org/graphics/license-logos.html |
