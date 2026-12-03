@@ -15,6 +15,17 @@ lists every library inside the app, including the ones these pull in.
 | Jetpack Compose UI (ui, ui-graphics, ui-tooling-preview) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | Compose Material 3 | 1.5.0 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-material3 |
 
+## Fonts inside the app
+
+Unchanged variable fonts from https://github.com/google/fonts, downloaded 3 Dec 2026.
+The fonts stay under their own licence, not the app's. Full texts are in `licences/`.
+
+| Name | Version | Licence | Link |
+|---|---|---|---|
+| Quicksand (`app/src/main/res/font/quicksand.ttf`), by Andrew Paglinawan | 3.006 | SIL Open Font License 1.1, Reserved Font Name "Quicksand" (`licences/Quicksand-OFL.txt`) | https://fonts.google.com/specimen/Quicksand |
+| Nunito Sans (`app/src/main/res/font/nunito_sans.ttf`), by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan, Alexei Vanyashin | 3.101 | SIL Open Font License 1.1 (`licences/NunitoSans-OFL.txt`) | https://fonts.google.com/specimen/Nunito+Sans |
+| Caveat (`app/src/main/res/font/caveat.ttf`), by Impallari Type | 2.000 | SIL Open Font License 1.1 (`licences/Caveat-OFL.txt`) | https://fonts.google.com/specimen/Caveat |
+
 ## Build and test tools only (not inside the app)
 
 | Name | Version | Licence | Link |
