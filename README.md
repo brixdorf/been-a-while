@@ -77,7 +77,7 @@ Not set up yet; this section will describe it before the first release.
 
 ## Licence
 
-GPL-3.0-or-later, see `LICENSE`.
+GNU General Public License v3 or later, see `LICENSE`.
 Software by others is listed in `THIRD-PARTY.md`.
 
 ```text
