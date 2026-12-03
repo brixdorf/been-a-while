@@ -38,6 +38,8 @@ class ThemeColorsTest {
         assertEquals(Color(0xFFF6F5F1), scheme.surface)
         assertEquals(Color(0xFFF6F5F1), scheme.background)
         assertEquals(Color(0xFFFFFFFF), scheme.surfaceContainerLowest)
+        // Dialogs, sheets and the bottom bar sit on paper in light mode.
+        assertEquals(Color(0xFFFFFFFF), scheme.surfaceContainerHigh)
         assertEquals(Color(0xFF1E1F24), scheme.primary)
         assertEquals(Color(0xFF1E1F24), scheme.onSurface)
         assertEquals(Color(0xFF686A73), scheme.onSurfaceVariant)

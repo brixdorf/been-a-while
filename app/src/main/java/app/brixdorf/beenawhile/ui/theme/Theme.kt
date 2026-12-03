@@ -13,8 +13,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Surfaces differ by tone, not by shadow: each container step is a little darker (light)
-// or lighter (dark). Containers use the tile pastels, always with dark text on them.
+// Surfaces differ by tone, not by shadow. surfaceContainerHigh is for things that float
+// (dialogs, sheets, the bottom bar): paper in light mode, raised in dark mode, as in the spec.
+// Containers use the tile pastels, always with dark text on them.
 private val LightColorScheme = lightColorScheme(
     primary = Ink,
     onPrimary = Chalk,
@@ -44,7 +45,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerLowest = Paper,
     surfaceContainerLow = PageBg,
     surfaceContainer = Track,
-    surfaceContainerHigh = Hair,
+    surfaceContainerHigh = Paper,
     surfaceContainerHighest = Rule
 )
 
