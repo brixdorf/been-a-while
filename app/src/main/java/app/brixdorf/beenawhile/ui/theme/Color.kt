@@ -5,10 +5,37 @@ package app.brixdorf.beenawhile.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Colours from the design spec (been-a-while-all-screens.html), named as in its CSS.
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Light
+val Chalk = Color(0xFFF6F5F1)
+val Paper = Color(0xFFFFFFFF)
+val Ink = Color(0xFF1E1F24)
+val Ink2 = Color(0xFF5E606A)
+val Ink3 = Color(0xFF686A73)
+val Hair = Color(0xFFE7E5DE)
+val Track = Color(0xFFEBE9E2)
+val PageBg = Color(0xFFEFEEE9)
+val Rule = Color(0xFFDCDAD2)
+val Pen = Color(0xFF2B5BD7)
+val Sky = Color(0xFFCFE8F6)
+val Mint = Color(0xFFD9EEC9)
+val Butter = Color(0xFFFBE7A1)
+val Peach = Color(0xFFF8D5C6)
+
+// Dark (warm greys)
+val ChalkDark = Color(0xFF1A1718)
+val MileDark = Color(0xFF1D1A1B)
+val PaperDark = Color(0xFF262223)
+val RaisedDark = Color(0xFF302B2C)
+val HairDark = Color(0xFF3A3436)
+val GhostDark = Color(0xFF463F41)
+val InkDark = Color(0xFFF4EFE9)
+val Ink2Dark = Color(0xFFCFC8C3)
+val Ink3Dark = Color(0xFFA59D99)
+val PenDark = Color(0xFF9DB6FF)
+val PeachAccentDark = Color(0xFFF6BBA5)
+val SkyDark = Color(0xFF93C3E2)
+val MintDark = Color(0xFFA5CF92)
+val ButterDark = Color(0xFFE6C76A)
+val PeachDark = Color(0xFFE4A993)
