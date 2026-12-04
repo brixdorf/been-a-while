@@ -36,7 +36,7 @@
 
     <string name="remove_title">Remove %1$s?</string>
     <plurals name="remove_reach_outs_stay">
-        <item quantity="one">Their %d reach-out stays in your stats. You can add them back any time.</item>
+        <item quantity="one">Their reach-out stays in your stats. You can add them back any time.</item>
         <item quantity="other">Their %d reach-outs stay in your stats. You can add them back any time.</item>
     </plurals>
     <string name="remove_add_back">You can add them back any time.</string>

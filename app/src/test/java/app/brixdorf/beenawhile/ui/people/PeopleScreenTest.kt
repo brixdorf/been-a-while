@@ -170,7 +170,7 @@ class PeopleScreenTest {
         composeTestRule.onNodeWithContentDescription("Remove Rohan Nair").performClick()
 
         text(
-            "Their 1 reach-out stays in your stats. You can add them back any time."
+            "Their reach-out stays in your stats. You can add them back any time."
         ).assertIsDisplayed()
     }
 
