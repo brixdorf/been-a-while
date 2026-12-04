@@ -3,7 +3,15 @@
 
 package app.brixdorf.beenawhile.ui.people
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -87,6 +95,41 @@ class PeopleScreenTest {
         text("Done").performClick()
         composeTestRule.onNodeWithContentDescription("Remove Mom").assertDoesNotExist()
         text("Edit").assertIsDisplayed()
+    }
+
+    @Test
+    fun steadyTextButton_keepsItsSizeAndRightEdge_whenTheLabelChanges() {
+        var label by mutableIntStateOf(0)
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                Row(Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.weight(1f))
+                    SteadyTextButton(
+                        labels = listOf(
+                            "Edit",
+                            "Done for now"
+                        ),
+                        shown = label,
+                        onClick = {
+                        }
+                    )
+                }
+            }
+        }
+        // The button node, then the visible word inside it.
+        fun bounds(text: String) = Pair(
+            composeTestRule.onNodeWithText(text).getUnclippedBoundsInRoot(),
+            composeTestRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        )
+
+        val (shortButton, shortWord) = bounds("Edit")
+        label = 1
+        val (longButton, longWord) = bounds("Done for now")
+
+        assertEquals(shortButton, longButton)
+        assertEquals(shortWord.right, longWord.right)
+        // Only the shown label is read out.
+        composeTestRule.onNodeWithText("Edit").assertDoesNotExist()
     }
 
     @Test

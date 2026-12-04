@@ -41,9 +41,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,16 +91,14 @@ fun PeopleScreen(
                 modifier = Modifier.weight(1f)
             )
             if (!people.isNullOrEmpty()) {
-                TextButton(onClick = { editing = !inEditMode }) {
-                    Text(
-                        stringResource(
-                            if (inEditMode) R.string.people_done else R.string.people_edit
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                SteadyTextButton(
+                    labels = listOf(
+                        stringResource(R.string.people_edit),
+                        stringResource(R.string.people_done)
+                    ),
+                    shown = if (inEditMode) 1 else 0,
+                    onClick = { editing = !inEditMode }
+                )
             }
         }
         when {
@@ -121,6 +121,33 @@ fun PeopleScreen(
             onClose = { pendingRemovalId = null },
             onRemove = { onRemove(person.id) }
         )
+    }
+}
+
+/**
+ * A text button as wide as its longest label, so swapping labels moves nothing.
+ * The words line up on the right. Only the [shown] label is visible and read out.
+ */
+@Composable
+internal fun SteadyTextButton(labels: List<String>, shown: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Box(contentAlignment = Alignment.CenterEnd) {
+            labels.forEachIndexed { index, label ->
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = if (index ==
+                        shown
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.alpha(0f).clearAndSetSemantics {}
+                    }
+                )
+            }
+        }
     }
 }
 
