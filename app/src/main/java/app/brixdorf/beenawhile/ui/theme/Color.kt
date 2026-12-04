@@ -22,7 +22,9 @@ val Sky = Color(0xFFCFE8F6)
 val Mint = Color(0xFFD9EEC9)
 val Butter = Color(0xFFFBE7A1)
 val Peach = Color(0xFFF8D5C6)
-val PeachD = Color(0xFFEF9F86)
+
+// The remove icon: the spec's --peach-d (#EF9F86) made darker, same hue, to reach 3:1 on paper.
+val PeachDeep = Color(0xFFE7704B)
 
 // Dark (warm greys)
 val ChalkDark = Color(0xFF1A1718)

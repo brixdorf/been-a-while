@@ -6,9 +6,11 @@ package app.brixdorf.beenawhile.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +31,12 @@ class ThemeColorsTest {
         }
         composeTestRule.waitForIdle()
         return scheme to extra
+    }
+
+    // WCAG contrast ratio between two colours.
+    private fun contrast(a: Color, b: Color): Float {
+        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (light + 0.05f) / (dark + 0.05f)
     }
 
     @Test
@@ -53,7 +61,9 @@ class ThemeColorsTest {
             listOf(Color(0xFFCFE8F6), Color(0xFFD9EEC9), Color(0xFFFBE7A1), Color(0xFFF8D5C6)),
             extra.avatars
         )
-        assertEquals(Color(0xFFEF9F86), extra.peachDeep)
+        // Darker than the spec's --peach-d (#EF9F86, 2.1:1), so the remove icon reaches 3:1 on cards.
+        assertEquals(Color(0xFFE7704B), extra.peachDeep)
+        assertTrue(contrast(extra.peachDeep, extra.card) >= 3f)
     }
 
     @Test

@@ -93,7 +93,7 @@ data class ExtraColors(
     val onTile: Color,
     /** Avatar backgrounds, in turn: sky, mint, butter, peach. Text on them is [onTile]. */
     val avatars: List<Color>,
-    /** The remove icon in edit mode (the spec's --peach-d). */
+    /** The remove icon in edit mode (the spec's --peach-d; darker in light mode for contrast). */
     val peachDeep: Color
 )
 
@@ -105,7 +105,7 @@ private val LightExtraColors = ExtraColors(
     peach = Peach,
     onTile = Ink,
     avatars = listOf(Sky, Mint, Butter, Peach),
-    peachDeep = PeachD
+    peachDeep = PeachDeep
 )
 
 private val DarkExtraColors = ExtraColors(
