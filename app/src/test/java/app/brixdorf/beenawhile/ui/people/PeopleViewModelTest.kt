@@ -92,7 +92,8 @@ class PeopleViewModelTest {
         person(2, "B"),
         person(5, "C")
     ) { viewModel ->
-        assertEquals(listOf(1, 2, 1), viewModel.people.value!!.map { it.colorIndex })
+        // The first person added (id 1) gets sky, as in the spec.
+        assertEquals(listOf(0, 1, 0), viewModel.people.value!!.map { it.colorIndex })
     }
 
     @Test

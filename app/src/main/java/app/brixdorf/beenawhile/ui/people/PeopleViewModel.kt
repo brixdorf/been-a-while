@@ -56,7 +56,7 @@ class PeopleViewModel(private val repository: PeopleRepository, private val cloc
             displayName = displayName,
             shortName = name?.substringBefore(' ') ?: phoneNumber,
             initial = name?.first()?.takeIf { it.isLetter() }?.uppercase(),
-            colorIndex = (id % 4).toInt(),
+            colorIndex = ((id - 1) % 4).toInt(),
             reachOutCount = reachOutCount,
             lastReachOut = lastReachOutAt?.let {
                 timeAgo(it.atZone(clock.zone).toLocalDate(), today)
