@@ -82,7 +82,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = HairDark
 )
 
-/** Colours Material 3 has no role for: cards and the big pastel tiles. */
+/** Colours Material 3 has no role for: cards, the big pastel tiles and avatars. */
 @Immutable
 data class ExtraColors(
     val card: Color,
@@ -90,7 +90,11 @@ data class ExtraColors(
     val mint: Color,
     val butter: Color,
     val peach: Color,
-    val onTile: Color
+    val onTile: Color,
+    /** Avatar backgrounds, in turn: sky, mint, butter, peach. Text on them is [onTile]. */
+    val avatars: List<Color>,
+    /** The remove icon in edit mode (the spec's --peach-d). */
+    val peachDeep: Color
 )
 
 private val LightExtraColors = ExtraColors(
@@ -99,7 +103,9 @@ private val LightExtraColors = ExtraColors(
     mint = Mint,
     butter = Butter,
     peach = Peach,
-    onTile = Ink
+    onTile = Ink,
+    avatars = listOf(Sky, Mint, Butter, Peach),
+    peachDeep = PeachD
 )
 
 private val DarkExtraColors = ExtraColors(
@@ -108,7 +114,9 @@ private val DarkExtraColors = ExtraColors(
     mint = MintDark,
     butter = ButterDark,
     peach = PeachDark,
-    onTile = Ink
+    onTile = Ink,
+    avatars = listOf(SkyBrightDark, MintBrightDark, ButterBrightDark, PeachAccentDark),
+    peachDeep = PeachDDark
 )
 
 private val LocalExtraColors = staticCompositionLocalOf { LightExtraColors }

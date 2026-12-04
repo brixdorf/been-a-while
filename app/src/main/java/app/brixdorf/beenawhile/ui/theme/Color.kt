@@ -22,6 +22,7 @@ val Sky = Color(0xFFCFE8F6)
 val Mint = Color(0xFFD9EEC9)
 val Butter = Color(0xFFFBE7A1)
 val Peach = Color(0xFFF8D5C6)
+val PeachD = Color(0xFFEF9F86)
 
 // Dark (warm greys)
 val ChalkDark = Color(0xFF1A1718)
@@ -39,3 +40,10 @@ val SkyDark = Color(0xFF93C3E2)
 val MintDark = Color(0xFFA5CF92)
 val ButterDark = Color(0xFFE6C76A)
 val PeachDark = Color(0xFFE4A993)
+
+// Dark mode pastels for avatars, brighter than the tiles (the spec's dark --sky, --mint, --butter;
+// its --peach is PeachAccentDark).
+val SkyBrightDark = Color(0xFFA9D7F3)
+val MintBrightDark = Color(0xFFB9E2A6)
+val ButterBrightDark = Color(0xFFF7DA7A)
+val PeachDDark = Color(0xFFF5A68C)

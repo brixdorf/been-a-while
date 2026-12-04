@@ -48,6 +48,12 @@ class ThemeColorsTest {
         assertEquals(Color(0xFFD9EEC9), extra.mint)
         assertEquals(Color(0xFFFBE7A1), extra.butter)
         assertEquals(Color(0xFFF8D5C6), extra.peach)
+        // Avatars use the tile pastels in light mode.
+        assertEquals(
+            listOf(Color(0xFFCFE8F6), Color(0xFFD9EEC9), Color(0xFFFBE7A1), Color(0xFFF8D5C6)),
+            extra.avatars
+        )
+        assertEquals(Color(0xFFEF9F86), extra.peachDeep)
     }
 
     @Test
@@ -68,5 +74,11 @@ class ThemeColorsTest {
         assertEquals(Color(0xFFE6C76A), extra.butter)
         assertEquals(Color(0xFFE4A993), extra.peach)
         assertEquals(Color(0xFF1E1F24), extra.onTile)
+        // Avatars stay brighter than the tiles in dark mode, as in the spec.
+        assertEquals(
+            listOf(Color(0xFFA9D7F3), Color(0xFFB9E2A6), Color(0xFFF7DA7A), Color(0xFFF6BBA5)),
+            extra.avatars
+        )
+        assertEquals(Color(0xFFF5A68C), extra.peachDeep)
     }
 }
