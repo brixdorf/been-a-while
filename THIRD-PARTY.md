@@ -31,6 +31,12 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Nunito Sans (`app/src/main/res/font/nunito_sans.ttf`), by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan, Alexei Vanyashin | 3.101 | SIL Open Font License 1.1 (`licences/NunitoSans-OFL.txt`) | https://fonts.google.com/specimen/Nunito+Sans |
 | Caveat (`app/src/main/res/font/caveat.ttf`), by Impallari Type | 2.000 | SIL Open Font License 1.1 (`licences/Caveat-OFL.txt`) | https://fonts.google.com/specimen/Caveat |
 
+## Icons inside the app
+
+| Name | Version | Licence | Link |
+|---|---|---|---|
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+
 ## Build and test tools only (not inside the app)
 
 | Name | Version | Licence | Link |
