@@ -75,7 +75,23 @@ class PeopleViewModelTest {
 
     @Test
     fun blankName_countsAsNoName() = runWithViewModel(person(1, "  ")) { viewModel ->
-        assertEquals("+44 7700 900123", viewModel.people.value!!.single().displayName)
+        val row = viewModel.people.value!!.single()
+
+        assertEquals("+44 7700 900123", row.displayName)
+        assertEquals("+44 7700 900123", row.shortName)
+        assertEquals(null, row.initial)
+    }
+
+    @Test
+    fun spacesAroundTheName_areTrimmedFirst() = runWithViewModel(
+        person(1, "  mom "),
+        person(2, " Arjun Kapoor")
+    ) { viewModel ->
+        val rows = viewModel.people.value!!
+
+        assertEquals(listOf("mom", "Arjun Kapoor"), rows.map { it.displayName })
+        assertEquals(listOf("mom", "Arjun"), rows.map { it.shortName })
+        assertEquals(listOf("M", "A"), rows.map { it.initial })
     }
 
     @Test
