@@ -96,6 +96,39 @@ class OfflinePeopleRepositoryTest {
     }
 
     @Test
+    fun reachOuts_countOnlyForTheirOwnPerson() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        val arjun = addPerson("Arjun Kapoor", "2026-11-29T09:00:00Z")
+        addPerson("Priya Sharma", "2026-11-30T09:00:00Z")
+        addReachOut(mom, "2026-12-01T18:00:00Z")
+        addReachOut(mom, "2026-12-03T18:00:00Z")
+        addReachOut(arjun, "2026-11-30T18:00:00Z")
+
+        val people = repository.observePeople().first()
+
+        assertEquals(listOf(2, 1, 0), people.map { it.reachOutCount })
+        assertEquals(
+            listOf(
+                Instant.parse("2026-12-03T18:00:00Z"),
+                Instant.parse("2026-11-30T18:00:00Z"),
+                null
+            ),
+            people.map { it.lastReachOutAt }
+        )
+    }
+
+    @Test
+    fun peopleAddedAtTheSameMoment_keepTheOrderTheyWereSaved() = runTest {
+        addPerson("Zara", "2026-11-28T09:00:00Z")
+        addPerson("Aarav", "2026-11-28T09:00:00Z")
+        addPerson("Meera", "2026-11-28T09:00:00Z")
+
+        val names = repository.observePeople().first().map { it.name }
+
+        assertEquals(listOf("Zara", "Aarav", "Meera"), names)
+    }
+
+    @Test
     fun personWithoutReachOuts_hasZeroCountAndNoLastTime() = runTest {
         addPerson("Mom", "2026-11-28T09:00:00Z")
 
