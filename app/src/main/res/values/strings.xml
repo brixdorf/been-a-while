@@ -1,3 +1,45 @@
 <resources>
     <string name="app_name">Been a While</string>
+
+    <string name="tab_today">Today</string>
+    <string name="tab_people">People</string>
+    <string name="tab_stats">Stats</string>
+
+    <string name="people_title">Your people</string>
+    <string name="people_edit">Edit</string>
+    <string name="people_done">Done</string>
+    <string name="people_empty_title">Your circle is empty</string>
+    <string name="people_empty_body">Add a few people and we\'ll pick one.</string>
+    <string name="people_no_reach_outs">No reach-outs yet</string>
+    <plurals name="people_reach_outs">
+        <item quantity="one">%d reach-out</item>
+        <item quantity="other">%d reach-outs</item>
+    </plurals>
+    <!-- Read out by screen readers for the minus button in edit mode. -->
+    <string name="people_remove_button">Remove %1$s</string>
+
+    <string name="time_today">Today</string>
+    <string name="time_yesterday">Yesterday</string>
+    <plurals name="time_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="time_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="time_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <string name="time_ago">ago</string>
+
+    <string name="remove_title">Remove %1$s?</string>
+    <plurals name="remove_reach_outs_stay">
+        <item quantity="one">Their %d reach-out stays in your stats. You can add them back any time.</item>
+        <item quantity="other">Their %d reach-outs stay in your stats. You can add them back any time.</item>
+    </plurals>
+    <string name="remove_add_back">You can add them back any time.</string>
+    <string name="remove_keep">Keep</string>
+    <string name="remove_confirm">Remove</string>
 </resources>
