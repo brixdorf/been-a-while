@@ -43,7 +43,8 @@ class PeopleScreenTest {
         // Like the ViewModel: a number stays whole.
         shortName = if (initial == null) name else name.substringBefore(' '),
         initial = initial,
-        colorIndex = (id % 4).toInt(),
+        // Like the ViewModel: the first person (id 1) gets sky.
+        colorIndex = ((id - 1) % 4).toInt(),
         reachOutCount = reachOutCount,
         lastReachOut = lastReachOut
     )
