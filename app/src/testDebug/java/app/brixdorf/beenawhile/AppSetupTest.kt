@@ -212,4 +212,23 @@ class AppSetupTest {
         waitFor("Been a while?")
         composeTestRule.onNodeWithText("Been a while?").assertIsDisplayed()
     }
+
+    // Material's shared axis: both steps slide 30dp to the left while the old one fades out
+    // and the new one fades in. A fade-through would leave the old step in place.
+    @Test
+    fun setupSteps_slideToTheLeft() {
+        waitFor("Been a while?")
+        val next = composeTestRule.onNodeWithText("Next")
+        val atRest = next.fetchSemanticsNode().boundsInRoot.left
+        val clock = composeTestRule.mainClock
+        clock.autoAdvance = false
+
+        next.performClick()
+        clock.advanceTimeBy(128)
+        val leaving = next.fetchSemanticsNode().boundsInRoot.left
+        clock.autoAdvance = true
+
+        assertTrue("$leaving < $atRest", leaving < atRest)
+        waitFor("Show my contacts")
+    }
 }
