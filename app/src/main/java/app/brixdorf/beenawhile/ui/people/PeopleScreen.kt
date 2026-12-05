@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -280,6 +281,9 @@ private fun LastReachOut(timeAgo: TimeAgo) {
     }
 }
 
+/** Lets tests find the person icon, which has no text. */
+internal const val AVATAR_ICON_TAG = "avatarIcon"
+
 /** The person's first letter on their pastel, or a person icon when there is no letter. */
 @Composable
 private fun Avatar(initial: String?, colorIndex: Int) {
@@ -304,7 +308,7 @@ private fun Avatar(initial: String?, colorIndex: Int) {
                 painterResource(R.drawable.ic_user),
                 contentDescription = null,
                 tint = extra.onTile,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp).testTag(AVATAR_ICON_TAG)
             )
         }
     }

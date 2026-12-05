@@ -3,19 +3,29 @@
 
 package app.brixdorf.beenawhile.ui.people
 
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.Assert.assertEquals
@@ -23,6 +33,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 // The test phone's screen size, so the whole sample list fits.
 @Config(qualifiers = "w411dp-h891dp")
@@ -184,6 +195,115 @@ class PeopleScreenTest {
 
         text("Remove +44 7700 900006?").assertIsDisplayed()
         text("You can add them back any time.").assertIsDisplayed()
+    }
+
+    @Test
+    fun ago_followsDaysWeeksAndMonths_butNotTodayOrYesterday() {
+        show()
+
+        // Three rows say "ago": 2 days, 5 weeks and 2 months.
+        composeTestRule.onAllNodesWithText("ago").assertCountEquals(3)
+    }
+
+    @Test
+    fun editMode_keepsTheReachOutCounts() {
+        show()
+
+        text("Edit").performClick()
+
+        text("12 reach-outs").assertIsDisplayed()
+        text("1 reach-out").assertIsDisplayed()
+        text("No reach-outs yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun avatars_showTheFirstLetter_orTheIconWithoutOne() {
+        show()
+
+        listOf("M", "P", "A", "R", "S").forEach { text(it).assertIsDisplayed() }
+        composeTestRule.onAllNodesWithTag(AVATAR_ICON_TAG).assertCountEquals(1)
+    }
+
+    @Test
+    fun removeSheet_showsThePersonsAvatar() {
+        show()
+        text("Edit").performClick()
+
+        composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
+
+        // One in the list, one on the sheet.
+        composeTestRule.onAllNodesWithText("A").assertCountEquals(2)
+    }
+
+    @Test
+    fun removeSheet_forSomeoneWithoutALetter_showsTheIcon() {
+        show()
+        text("Edit").performClick()
+
+        composeTestRule.onNodeWithContentDescription("Remove +44 7700 900006").performClick()
+
+        composeTestRule.onAllNodesWithTag(AVATAR_ICON_TAG).assertCountEquals(2)
+    }
+
+    private fun openRemoveSheetForArjun() {
+        show()
+        text("Edit").performClick()
+        composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
+        text("Remove Arjun?").assertIsDisplayed()
+    }
+
+    private fun assertSheetClosedWithoutRemoving() {
+        composeTestRule.waitForIdle()
+        text("Remove Arjun?").assertDoesNotExist()
+        assertEquals(emptyList<Long>(), removed)
+    }
+
+    @Test
+    fun swipingTheSheetDown_removesNobody() {
+        openRemoveSheetForArjun()
+
+        text("Remove Arjun?").performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 2000f)
+        }
+
+        assertSheetClosedWithoutRemoving()
+    }
+
+    @Test
+    fun tappingAboveTheSheet_removesNobody() {
+        openRemoveSheetForArjun()
+
+        text("Remove Arjun?").performTouchInput { click(Offset(centerX, -400f)) }
+
+        assertSheetClosedWithoutRemoving()
+    }
+
+    @Test
+    fun back_closesTheSheet_andRemovesNobody() {
+        openRemoveSheetForArjun()
+
+        // The sheet is its own window, so the Back key goes to it.
+        val sheetWindow = ShadowDialog.getLatestDialog()
+        sheetWindow.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+        sheetWindow.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+
+        assertSheetClosedWithoutRemoving()
+    }
+
+    @Test
+    fun editModeAndTheRemoveSheet_comeBackAfterTheScreenIsRebuilt() {
+        val restorationTester = StateRestorationTester(composeTestRule)
+        restorationTester.setContent {
+            BeenAWhileTheme { PeopleScreen(people = people, onRemove = { removed += it }) }
+        }
+        text("Edit").performClick()
+        composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        text("Remove Arjun?").assertIsDisplayed()
+        text("Done").assertExists()
+        composeTestRule.onNodeWithContentDescription("Remove Mom").assertExists()
     }
 
     @Test
