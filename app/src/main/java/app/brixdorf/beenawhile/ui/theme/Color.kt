@@ -23,6 +23,9 @@ val Mint = Color(0xFFD9EEC9)
 val Butter = Color(0xFFFBE7A1)
 val Peach = Color(0xFFF8D5C6)
 
+// The remove icon: the spec's --peach-d (#EF9F86) made darker, same hue, to reach 3:1 on paper.
+val PeachDeep = Color(0xFFE7704B)
+
 // Dark (warm greys)
 val ChalkDark = Color(0xFF1A1718)
 val MileDark = Color(0xFF1D1A1B)
@@ -39,3 +42,10 @@ val SkyDark = Color(0xFF93C3E2)
 val MintDark = Color(0xFFA5CF92)
 val ButterDark = Color(0xFFE6C76A)
 val PeachDark = Color(0xFFE4A993)
+
+// Dark mode pastels for avatars, brighter than the tiles (the spec's dark --sky, --mint, --butter;
+// its --peach is PeachAccentDark).
+val SkyBrightDark = Color(0xFFA9D7F3)
+val MintBrightDark = Color(0xFFB9E2A6)
+val ButterBrightDark = Color(0xFFF7DA7A)
+val PeachDDark = Color(0xFFF5A68C)

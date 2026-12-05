@@ -37,9 +37,13 @@ under Settings > Languages & Frameworks > Android SDK). Then:
 |---|---|
 | `./gradlew spotlessCheck check` | Formatting, Android Lint, unit tests and UI tests (on the computer, no phone needed) |
 | `./gradlew spotlessApply` | Fixes formatting and adds missing licence lines |
+| `./gradlew recordRoborazziDebug` | Saves new screenshots after a change to how a screen looks |
 | `./gradlew connectedDebugAndroidTest` | Tests on a connected phone |
 
 UI tests run on the computer with Robolectric and live in `app/src/test`.
+Screenshot tests (Roborazzi) compare each screen with the approved images in
+`app/src/test/screenshots`, and the check fails if any pixel changes. After a change
+to how a screen looks, record new images, look at them, and commit them with the change.
 Tests that need a real phone live in `app/src/androidTest`.
 
 ## Maintenance
