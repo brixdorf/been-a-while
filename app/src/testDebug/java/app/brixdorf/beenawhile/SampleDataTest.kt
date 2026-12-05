@@ -13,6 +13,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -63,12 +64,12 @@ class SampleDataTest {
         }
         // Waits until the list is being watched before adding anyone.
         withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { sizesSeen.isEmpty() }) Unit }
+            withTimeout(5_000) { while (synchronized(sizesSeen) { sizesSeen.isEmpty() }) delay(10) }
         }
 
         addSampleData(database, clock)
         withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { 6 !in sizesSeen }) Unit }
+            withTimeout(5_000) { while (synchronized(sizesSeen) { 6 !in sizesSeen }) delay(10) }
         }
         watching.cancel()
 
