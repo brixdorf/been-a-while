@@ -47,5 +47,7 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
     override suspend fun save(add: List<PickedContact>, remove: Set<String>) =
         dao.save(add, remove, clock.millis())
 
-    override suspend fun knownPeople(): List<KnownPerson> = emptyList()
+    override suspend fun knownPeople(): List<KnownPerson> = dao.everyone().map {
+        KnownPerson(it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
+    }
 }

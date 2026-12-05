@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
+import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.SetupRepository
@@ -67,7 +68,10 @@ class PickerViewModel(
 ) : ViewModel() {
     private val entries = MutableStateFlow<List<PickerEntry>?>(null)
 
-    /** The people on the list when the picker opened: lookup key to their number. */
+    /** Who each contact is, for contacts found to be someone ever added. */
+    private var matches = emptyMap<String, Match>()
+
+    /** Contacts ticked when the picker opened (people on the list): lookup key to number. */
     private var startingPicks = emptyMap<String, String>()
 
     /** Numbers chosen for contacts with several, kept if they are unticked and ticked again. */
@@ -100,10 +104,11 @@ class PickerViewModel(
         viewModelScope.launch {
             val loaded =
                 withContext(workDispatcher) { pickerEntries(contactsSource.loadContacts()) }
-            val keys = loaded.mapTo(HashSet()) { it.row.contact.lookupKey }
-            startingPicks = peopleRepository.observePeople().first()
-                .filter { it.lookupKey in keys }
-                .associate { it.lookupKey to it.phoneNumber }
+            val known = peopleRepository.knownPeople()
+            matches = withContext(workDispatcher) {
+                matchPeople(loaded.map { it.row.contact }, known, sameNumber)
+            }
+            startingPicks = matches.filterValues { it.person.onList }.mapValues { it.value.number }
             chosenNumbers.putAll(startingPicks)
             _picked.value = startingPicks
             entries.value = loaded
@@ -147,10 +152,17 @@ class PickerViewModel(
     fun save() {
         val picked = _picked.value
         val contacts = entries.value.orEmpty().map { it.row.contact }
-        val add = contacts
-            .filter { c -> picked[c.lookupKey]?.let { it != startingPicks[c.lookupKey] } == true }
-            .map { PickedContact(it.lookupKey, it.name, picked.getValue(it.lookupKey)) }
-        val remove = startingPicks.keys - picked.keys
+        val add = contacts.mapNotNull { contact ->
+            val key = contact.lookupKey
+            val number = picked[key] ?: return@mapNotNull null
+            // Someone matched by number takes their new lookup key, even with nothing else new.
+            val previousKey = matches[key]?.person?.lookupKey?.takeIf { it != key }
+            if (number == startingPicks[key] && previousKey == null) return@mapNotNull null
+            PickedContact(key, contact.name, number, previousKey)
+        }
+        // Only contacts ticked at the start and then unticked; never anyone not recognised.
+        val remove = (startingPicks.keys - picked.keys)
+            .mapTo(HashSet()) { matches.getValue(it).person.lookupKey }
         viewModelScope.launch {
             peopleRepository.save(add, remove)
             if (inSetup) setupRepository.markSetupDone()
@@ -172,6 +184,50 @@ class PickerViewModel(
             }
         }
     }
+}
+
+/** A contact found to be [person]; [number] is the one to tick them with. */
+class Match(val person: KnownPerson, val number: String)
+
+/**
+ * Finds which contacts are people ever added: by lookup key, else by number, but only for a
+ * person whose own contact is gone from the phone (as after contacts are merged), and only
+ * when exactly one contact not matched yet has that number. Two would be a guess (Mom and Dad
+ * can share a landline), and a possible duplicate is better than the wrong person.
+ * [known] comes people on the list first, so they win a number over people removed.
+ */
+internal fun matchPeople(
+    contacts: List<Contact>,
+    known: List<KnownPerson>,
+    sameNumber: (String, String) -> Boolean
+): Map<String, Match> {
+    val keys = contacts.mapTo(HashSet()) { it.lookupKey }
+    val matches = HashMap<String, Match>()
+    val gone = known.filter { person ->
+        val found = person.lookupKey in keys
+        if (found) matches.putIfAbsent(person.lookupKey, Match(person, person.phoneNumber))
+        !found
+    }
+    if (gone.isEmpty()) return matches
+    // The same number always ends in the same digits, so only those pairs go to the slower
+    // full comparison.
+    fun ending(number: String) = number.filter(Char::isDigit).takeLast(7)
+    val endings = contacts.associateWith { contact -> contact.numbers.map { ending(it.number) } }
+    for (person in gone) {
+        val personEnding = ending(person.phoneNumber)
+        val candidates = contacts.mapNotNull { contact ->
+            if (contact.lookupKey in matches) return@mapNotNull null
+            val number = contact.numbers.withIndex().firstOrNull { (i, n) ->
+                endings.getValue(contact)[i] == personEnding &&
+                    sameNumber(n.number, person.phoneNumber)
+            }?.value?.number ?: return@mapNotNull null
+            contact to number
+        }
+        candidates.singleOrNull()?.let { (contact, number) ->
+            matches[contact.lookupKey] = Match(person, number)
+        }
+    }
+    return matches
 }
 
 /** A contact made ready for searching. */
