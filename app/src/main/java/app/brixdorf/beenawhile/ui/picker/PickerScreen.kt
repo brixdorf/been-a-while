@@ -295,10 +295,8 @@ private fun ContactRow(row: PickerItem.Row, checked: Boolean, onToggle: (Contact
                 )
             }
         }
-        if (hasNumber) {
-            Spacer(Modifier.width(12.dp))
-            Tick(checked)
-        }
+        Spacer(Modifier.width(12.dp))
+        Tick(checked)
     }
 }
 
