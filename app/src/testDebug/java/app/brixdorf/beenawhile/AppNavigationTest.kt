@@ -63,7 +63,7 @@ class AppNavigationTest {
     fun tabs_fadeThrough() {
         composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
         val title = composeTestRule.onNodeWithText("Your people")
-        val fullWidth = title.fetchSemanticsNode().boundsInRoot.width
+        val fullHeight = title.fetchSemanticsNode().boundsInRoot.height
         val clock = composeTestRule.mainClock
 
         clock.autoAdvance = false
@@ -75,10 +75,10 @@ class AppNavigationTest {
 
         tab("People").performClick()
         clock.advanceTimeBy(150)
-        val growingWidth = title.fetchSemanticsNode().boundsInRoot.width
-        assertTrue("$growingWidth < $fullWidth", growingWidth < fullWidth)
+        val growingHeight = title.fetchSemanticsNode().boundsInRoot.height
+        assertTrue("$growingHeight < $fullHeight", growingHeight < fullHeight)
         clock.autoAdvance = true
         composeTestRule.waitForIdle()
-        assertTrue(title.fetchSemanticsNode().boundsInRoot.width == fullWidth)
+        assertTrue(title.fetchSemanticsNode().boundsInRoot.height == fullHeight)
     }
 }
