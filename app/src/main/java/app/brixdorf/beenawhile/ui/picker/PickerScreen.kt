@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
@@ -480,4 +483,32 @@ private fun PickerPreview() {
             )
         }
     }
+}
+
+@Composable
+fun PickerRoute(
+    inSetup: Boolean,
+    onBack: () -> Unit,
+    onDone: () -> Unit,
+    viewModel: PickerViewModel = viewModel(factory = PickerViewModel.factory(inSetup))
+) {
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val picked by viewModel.picked.collectAsStateWithLifecycle()
+    val numberChoice by viewModel.numberChoice.collectAsStateWithLifecycle()
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
+    LaunchedEffect(saved) { if (saved) onDone() }
+
+    PickerScreen(
+        items = items,
+        query = query,
+        picked = picked,
+        numberChoice = numberChoice,
+        onBack = onBack,
+        onQueryChange = viewModel::onQueryChange,
+        onToggle = viewModel::toggle,
+        onChooseNumber = viewModel::chooseNumber,
+        onDismissNumberChoice = viewModel::dismissNumberChoice,
+        onContinue = viewModel::save
+    )
 }

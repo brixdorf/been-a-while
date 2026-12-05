@@ -6,10 +6,15 @@ package app.brixdorf.beenawhile.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
@@ -27,12 +32,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -40,7 +49,13 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
+import app.brixdorf.beenawhile.ui.picker.PickerRoute
+import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
+import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
+import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
+import app.brixdorf.beenawhile.ui.setup.mayReadContacts
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -63,9 +78,124 @@ private enum class Tab(
     Stats(StatsKey, R.string.tab_stats, R.drawable.ic_chart_pie, R.drawable.ic_chart_pie_filled)
 }
 
+@Serializable
+data object WelcomeKey : NavKey
+
+@Serializable
+data object ContactsAskKey : NavKey
+
+@Serializable
+data class PickerKey(val inSetup: Boolean) : NavKey
+
+@Serializable
+data class OneByOneKey(val inSetup: Boolean) : NavKey
+
+/** The tabs with the bottom bar. */
+@Serializable
+data object HomeKey : NavKey
+
+/** First-time setup until it is done, then the tabs. Nothing shows while that is read. */
+@Composable
+fun BeenAWhileApp(setupRepository: SetupRepository) {
+    val setupDone by setupRepository.setupDone.collectAsStateWithLifecycle(initialValue = null)
+    setupDone?.let { done -> AppNavigation(startInSetup = !done) }
+}
+
+@Composable
+private fun AppNavigation(startInSetup: Boolean) {
+    val backStack = rememberNavBackStack(if (startInSetup) WelcomeKey else HomeKey)
+    val context = LocalContext.current
+    val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
+
+    // Setup is over: the tabs replace every setup screen, so Back leaves the app.
+    fun finishSetup() {
+        backStack.add(HomeKey)
+        backStack.subList(0, backStack.lastIndex).clear()
+    }
+
+    fun replaceLast(key: NavKey) {
+        backStack[backStack.lastIndex] = key
+    }
+
+    fun done(inSetup: Boolean) = if (inSetup) finishSetup() else backStack.removeLastOrNull()
+
+    NavDisplay(
+        backStack = backStack,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        transitionSpec = { sharedAxisX(slide, forward = true) },
+        popTransitionSpec = { sharedAxisX(slide, forward = false) },
+        predictivePopTransitionSpec = { sharedAxisX(slide, forward = false) },
+        entryProvider = entryProvider {
+            entry<WelcomeKey> { WelcomeScreen(onNext = { backStack.add(ContactsAskKey) }) }
+            entry<ContactsAskKey> {
+                ContactsAskRoute(
+                    onBack = { backStack.removeLastOrNull() },
+                    onContactsAllowed = { backStack.add(PickerKey(inSetup = true)) },
+                    onContactsRefused = { backStack.add(OneByOneKey(inSetup = true)) },
+                    onOneByOne = { backStack.add(OneByOneKey(inSetup = true)) }
+                )
+            }
+            entry<PickerKey> { key ->
+                PickerRoute(
+                    inSetup = key.inSetup,
+                    onBack = { backStack.removeLastOrNull() },
+                    onDone = { done(key.inSetup) }
+                )
+            }
+            entry<OneByOneKey> { key ->
+                OneByOneRoute(
+                    inSetup = key.inSetup,
+                    onBack = { backStack.removeLastOrNull() },
+                    onDone = { done(key.inSetup) },
+                    onContactsAllowed = { replaceLast(PickerKey(key.inSetup)) }
+                )
+            }
+            // Setup ending and the tabs are unrelated screens, so they fade through.
+            entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
+                HomeScreen(
+                    onAdd = {
+                        val mayRead = context.mayReadContacts()
+                        backStack.add(
+                            if (mayRead) {
+                                PickerKey(
+                                    inSetup = false
+                                )
+                            } else {
+                                OneByOneKey(inSetup = false)
+                            }
+                        )
+                    }
+                )
+            }
+        }
+    )
+}
+
+/**
+ * Material's shared axis on X, for steps of one task: the old screen fades out quickly while
+ * both slide [slide] pixels, then the new one fades in. [forward] slides to the left.
+ */
+private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
+    val millis = 300
+    val outMillis = 90
+    val direction = if (forward) 1 else -1
+    return (
+        slideInHorizontally(tween(millis, easing = FastOutSlowInEasing)) { slide * direction } +
+            fadeIn(
+                tween(millis - outMillis, delayMillis = outMillis, easing = LinearOutSlowInEasing)
+            )
+        ) togetherWith (
+        slideOutHorizontally(tween(millis, easing = FastOutSlowInEasing)) { -slide * direction } +
+            fadeOut(tween(outMillis, easing = FastOutLinearInEasing))
+        )
+}
+
 /** The bottom bar and the screen above it. Today and Stats stay blank until they are built. */
 @Composable
-fun BeenAWhileApp() {
+private fun HomeScreen(onAdd: () -> Unit) {
     // Holds one tab's key; picking a tab swaps it.
     val backStack = rememberNavBackStack(PeopleKey)
 
@@ -88,7 +218,7 @@ fun BeenAWhileApp() {
             transitionSpec = { fadeThrough() },
             entryProvider = entryProvider {
                 entry<TodayKey> {}
-                entry<PeopleKey> { PeopleRoute(onAdd = {}) }
+                entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
                 entry<StatsKey> {}
             }
         )

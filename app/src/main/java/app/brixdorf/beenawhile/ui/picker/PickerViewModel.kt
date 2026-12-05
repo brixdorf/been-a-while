@@ -4,7 +4,11 @@
 package app.brixdorf.beenawhile.ui.picker
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.SetupRepository
@@ -149,6 +153,20 @@ class PickerViewModel(
             peopleRepository.save(add, remove)
             if (inSetup) setupRepository.markSetupDone()
             _saved.value = true
+        }
+    }
+
+    companion object {
+        fun factory(inSetup: Boolean) = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
+                PickerViewModel(
+                    container.contactsSource,
+                    container.peopleRepository,
+                    container.setupRepository,
+                    inSetup
+                )
+            }
         }
     }
 }
