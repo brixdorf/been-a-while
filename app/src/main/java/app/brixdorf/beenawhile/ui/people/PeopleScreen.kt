@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import kotlinx.coroutines.launch
 
@@ -429,39 +430,6 @@ private fun LastReachOut(time: String, ago: String?, timeStyle: TextStyle, agoSt
         Text(time, style = timeStyle)
         if (ago != null) {
             Text(ago, style = agoStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** Lets tests find the person icon, which has no text. */
-internal const val AVATAR_ICON_TAG = "avatarIcon"
-
-/** The person's first letter on their pastel, or a person icon when there is no letter. */
-@Composable
-private fun Avatar(initial: String?, colorIndex: Int) {
-    val extra = BeenAWhileTheme.extraColors
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .background(extra.avatars[colorIndex], CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        if (initial != null) {
-            Text(
-                initial,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 19.sp,
-                    lineHeight = 24.sp
-                ),
-                color = extra.onTile
-            )
-        } else {
-            Icon(
-                painterResource(R.drawable.ic_user),
-                contentDescription = null,
-                tint = extra.onTile,
-                modifier = Modifier.size(24.dp).testTag(AVATAR_ICON_TAG)
-            )
         }
     }
 }

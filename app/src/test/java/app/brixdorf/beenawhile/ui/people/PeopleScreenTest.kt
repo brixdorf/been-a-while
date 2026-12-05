@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.ui.components.AVATAR_ICON_TAG
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
