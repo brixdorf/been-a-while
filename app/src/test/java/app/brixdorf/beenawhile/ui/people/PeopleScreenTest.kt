@@ -78,7 +78,8 @@ class PeopleScreenTest {
         }
     }
 
-    private fun text(value: String) = composeTestRule.onNodeWithText(value)
+    private fun text(value: String, unmerged: Boolean = false) =
+        composeTestRule.onNodeWithText(value, useUnmergedTree = unmerged)
 
     @Test
     fun list_showsEachPersonWithReachOutsAndHowLongAgo() {
@@ -110,18 +111,37 @@ class PeopleScreenTest {
         text("Edit").assertIsDisplayed()
     }
 
+    // Spec screen 30: the circle (22px, 28dp here) is drawn where avatars start in normal
+    // rows, 18dp in from the card's edge, then the usual gap (12px, 16dp) before the avatar.
+    // Its 48dp touch area reaches past the drawing on every side.
     @Test
-    fun editMode_rowsKeepTheSameSidePaddingAsNormalRows() {
+    fun editMode_minusCircleIsDrawnWhereAvatarsStart_withA48dpTouchArea() {
         show()
-        // The card starts where the title does; normal rows are 18dp in from its edge.
+        // The card starts where the title does.
         val cardLeft = text("Your people").fetchSemanticsNode().boundsInRoot.left
+        val avatarCentre = text("M", unmerged = true).fetchSemanticsNode().boundsInRoot.center.x
 
         text("Edit").performClick()
 
-        // The row starts where the button's 48dp touch area does.
-        val removeButton = composeTestRule.onNodeWithContentDescription("Remove Mom")
+        val circle = composeTestRule.onNodeWithContentDescription(
+            "Remove Mom",
+            useUnmergedTree = true
+        )
+            .fetchSemanticsNode().boundsInRoot
+        val touchArea = composeTestRule.onNodeWithContentDescription("Remove Mom")
             .fetchSemanticsNode().touchBoundsInRoot
-        assertEquals(with(composeTestRule.density) { 18.dp.toPx() }, removeButton.left - cardLeft)
+        val editAvatarCentre =
+            text("M", unmerged = true).fetchSemanticsNode().boundsInRoot.center.x
+        with(composeTestRule.density) {
+            assertEquals(18.dp.toPx(), circle.left - cardLeft, 0.5f)
+            assertEquals(28.dp.toPx(), circle.width, 0.5f)
+            assertEquals(48.dp.toPx(), touchArea.width, 0.5f)
+            assertEquals(48.dp.toPx(), touchArea.height, 0.5f)
+            assertEquals(circle.center.x, touchArea.center.x, 0.5f)
+            // The avatar's middle: half its 56dp width after the 16dp gap.
+            assertEquals((16 + 28).dp.toPx(), editAvatarCentre - circle.right, 0.5f)
+            assertEquals((18 + 28).dp.toPx(), avatarCentre - cardLeft, 0.5f)
+        }
     }
 
     @Test
