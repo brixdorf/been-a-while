@@ -217,7 +217,7 @@ private fun PersonListRow(person: PersonRow, inEditMode: Boolean, onRemoveClick:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (inEditMode) 6.dp else 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(if (inEditMode) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
