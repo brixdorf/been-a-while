@@ -9,12 +9,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.FakeContactsProvider
@@ -231,5 +235,20 @@ class AppSetupTest {
 
         assertTrue("$leaving < $atRest", leaving < atRest)
         waitFor("Show my contacts")
+    }
+
+    // Setup screens sit on no Surface of their own, so text without a colour must still get
+    // the theme's: light on dark.
+    @Config(qualifiers = "+night")
+    @Test
+    fun darkMode_headingsAreLight() {
+        waitFor("Been a while?")
+
+        val result = mutableListOf<TextLayoutResult>()
+        composeTestRule.onNodeWithText("Been a while?")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
+
+        val color = result.single().layoutInput.style.color
+        assertTrue("$color is too dark for dark mode", color.luminance() > 0.5f)
     }
 }
