@@ -3,7 +3,6 @@
 
 package app.brixdorf.beenawhile.ui.people
 
-import android.icu.lang.UCharacter
 import android.icu.text.BreakIterator
 
 /** [text] split into lines; [cut] is true when it was shortened and ends with "…". */
@@ -45,23 +44,8 @@ private fun withEllipsis(line: String, fits: (String) -> Boolean): String {
     return kept.substring(0, end) + "…"
 }
 
-/**
- * Where [word] can be cut without splitting a letter, as Android groups letters, but never
- * right after a virama (as in क्ष), which joins the letters around it. Android 13's rules
- * still allow a cut there; newer Unicode rules don't.
- */
+/** Where [word] can be cut without splitting a letter, by Android's rules (they keep क्ष whole). */
 private fun letterEnds(word: String): List<Int> {
     val letters = BreakIterator.getCharacterInstance().apply { setText(word) }
-    return generateSequence { letters.next().takeIf { it != BreakIterator.DONE } }
-        .filter { it == word.length || !endsWithVirama(word.substring(0, it)) }
-        .toList()
+    return generateSequence { letters.next().takeIf { it != BreakIterator.DONE } }.toList()
 }
-
-private fun endsWithVirama(text: String): Boolean {
-    val trimmed = text.trimEnd('\u200D')
-    if (trimmed.isEmpty()) return false
-    val last = trimmed.codePointBefore(trimmed.length)
-    return UCharacter.getCombiningClass(last) == VIRAMA_COMBINING_CLASS
-}
-
-private const val VIRAMA_COMBINING_CLASS = 9
