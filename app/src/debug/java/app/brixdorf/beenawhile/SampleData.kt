@@ -3,8 +3,11 @@
 
 package app.brixdorf.beenawhile
 
+import androidx.room3.immediateTransaction
+import androidx.room3.useWriterConnection
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
+import app.brixdorf.beenawhile.data.local.PersonDao
 import app.brixdorf.beenawhile.data.local.PersonEntity
 import app.brixdorf.beenawhile.data.local.ReachOutEntity
 import java.time.Clock
@@ -16,6 +19,13 @@ import java.time.Duration
  */
 suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock) {
     val dao = database.personDao()
+    // One transaction, so the list shows all six at once.
+    database.useWriterConnection { connection ->
+        connection.immediateTransaction { addSamplePeople(dao, clock) }
+    }
+}
+
+private suspend fun addSamplePeople(dao: PersonDao, clock: Clock) {
     if (dao.countEveryoneEverAdded() > 0) return
     val now = clock.instant()
     // Name, reach-outs, days since the last one.
