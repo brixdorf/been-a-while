@@ -291,6 +291,31 @@ class PeopleScreenTest {
     }
 
     @Test
+    fun removingTheLastPerson_showsTheEmptyCircle_andLeavesEditMode() {
+        var list by mutableStateOf(listOf(row(1, "Mom", 12, TimeAgo.Days(2))))
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                PeopleScreen(
+                    people = list,
+                    onRemove = { id -> list = list.filterNot { it.id == id } }
+                )
+            }
+        }
+        text("Edit").performClick()
+        composeTestRule.onNodeWithContentDescription("Remove Mom").performClick()
+
+        text("Remove").performClick()
+        composeTestRule.waitForIdle()
+        text("Your circle is empty").assertIsDisplayed()
+
+        // Someone added later shows up as a normal row, not in edit mode.
+        list = listOf(row(2, "Priya Sharma", 6, TimeAgo.Today))
+        composeTestRule.waitForIdle()
+        text("Edit").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Remove Priya Sharma").assertDoesNotExist()
+    }
+
+    @Test
     fun editModeAndTheRemoveSheet_comeBackAfterTheScreenIsRebuilt() {
         val restorationTester = StateRestorationTester(composeTestRule)
         restorationTester.setContent {
