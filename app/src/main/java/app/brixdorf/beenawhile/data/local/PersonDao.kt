@@ -13,6 +13,7 @@ data class PersonWithReachOuts(
     val id: Long,
     val name: String?,
     val phoneNumber: String,
+    val lookupKey: String,
     val reachOutCount: Int,
     val lastReachOutAt: Long?
 )
@@ -21,7 +22,7 @@ data class PersonWithReachOuts(
 interface PersonDao {
     @Query(
         """
-        SELECT person.id, person.name, person.phoneNumber,
+        SELECT person.id, person.name, person.phoneNumber, person.lookupKey,
             COUNT(reach_out.id) AS reachOutCount, MAX(reach_out.at) AS lastReachOutAt
         FROM person LEFT JOIN reach_out ON reach_out.personId = person.id
         WHERE person.removedAt IS NULL

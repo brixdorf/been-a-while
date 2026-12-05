@@ -14,10 +14,16 @@ import app.brixdorf.beenawhile.data.local.ReachOutEntity
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,5 +175,95 @@ class OfflinePeopleRepositoryTest {
         repository.remove(mom)
 
         assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $mom"))
+    }
+
+    private fun picked(
+        name: String?,
+        number: String = "+44 7700 900001",
+        key: String = "key-$name"
+    ) = PickedContact(lookupKey = key, name = name, phoneNumber = number)
+
+    @Test
+    fun person_carriesTheirContactsLookupKey() = runTest {
+        addPerson("Mom", "2026-11-28T09:00:00Z")
+
+        assertEquals("key-Mom", repository.observePeople().first().single().lookupKey)
+    }
+
+    @Test
+    fun save_addsNewPeople_afterThoseAlreadyThere_inTheOrderGiven() = runTest {
+        addPerson("Mom", "2026-11-28T09:00:00Z")
+
+        repository.save(listOf(picked("Zara", "+44 7700 900002"), picked(null, "+44 7700 900003")))
+
+        val people = repository.observePeople().first()
+        assertEquals(listOf("Mom", "Zara", null), people.map { it.name })
+        assertEquals("+44 7700 900002", people[1].phoneNumber)
+        assertEquals("key-null", people[2].lookupKey)
+        assertEquals(now.toEpochMilli(), readLong("SELECT addedAt FROM person WHERE name = 'Zara'"))
+    }
+
+    @Test
+    fun save_bringsBackSomeoneRemoved_withTheirReachOutsAndNewNumber() = runTest {
+        val arjun = addPerson("Arjun Kapoor", "2026-11-28T09:00:00Z")
+        addReachOut(arjun, "2026-12-01T18:00:00Z")
+        addReachOut(arjun, "2026-12-02T18:00:00Z")
+        repository.remove(arjun)
+
+        repository.save(listOf(picked("Arjun K", "+44 7700 900099", key = "key-Arjun Kapoor")))
+
+        val person = repository.observePeople().first().single()
+        assertEquals(arjun, person.id)
+        assertEquals("Arjun K", person.name)
+        assertEquals("+44 7700 900099", person.phoneNumber)
+        assertEquals(2, person.reachOutCount)
+        assertEquals(1L, readLong("SELECT COUNT(*) FROM person"))
+    }
+
+    @Test
+    fun save_forSomeoneAlreadyOnTheList_updatesThem_withoutAddingThemTwice() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+
+        repository.save(listOf(picked("Mom", "+44 7700 900042")))
+
+        val person = repository.observePeople().first().single()
+        assertEquals(mom, person.id)
+        assertEquals("+44 7700 900042", person.phoneNumber)
+        assertEquals(
+            Instant.parse("2026-11-28T09:00:00Z").toEpochMilli(),
+            readLong("SELECT addedAt FROM person")
+        )
+    }
+
+    @Test
+    fun save_removesByLookupKey_keepingReachOuts_andRemovalTime() = runTest {
+        addPerson("Mom", "2026-11-28T09:00:00Z")
+        val arjun = addPerson("Arjun Kapoor", "2026-11-29T09:00:00Z")
+        addReachOut(arjun, "2026-12-01T18:00:00Z")
+
+        repository.save(add = listOf(picked("Zara")), remove = setOf("key-Arjun Kapoor"))
+
+        assertEquals(listOf("Mom", "Zara"), repository.observePeople().first().map { it.name })
+        assertEquals(1L, readLong("SELECT COUNT(*) FROM reach_out"))
+        assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $arjun"))
+    }
+
+    @Test
+    fun save_showsEveryoneAtOnce() = runTest {
+        val sizesSeen = mutableListOf<Int>()
+        val watching = launch(Dispatchers.Default) {
+            repository.observePeople().collect { synchronized(sizesSeen) { sizesSeen += it.size } }
+        }
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (synchronized(sizesSeen) { sizesSeen.isEmpty() }) delay(10) }
+        }
+
+        repository.save((1..5).map { picked("Person $it") })
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (synchronized(sizesSeen) { 5 !in sizesSeen }) delay(10) }
+        }
+        watching.cancel()
+
+        assertTrue("List sizes seen: $sizesSeen", sizesSeen.all { it == 0 || it == 5 })
     }
 }

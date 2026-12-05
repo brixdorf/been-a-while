@@ -15,6 +15,13 @@ interface PeopleRepository {
 
     /** Takes someone off the list. Their reach-outs stay. */
     suspend fun remove(personId: Long)
+
+    /**
+     * In one go: adds [add] to the list, bringing back anyone removed earlier with their
+     * reach-outs and updating names and numbers, and takes off the people whose contacts'
+     * lookup keys are in [remove] (their reach-outs stay).
+     */
+    suspend fun save(add: List<PickedContact>, remove: Set<String> = emptySet())
 }
 
 class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clock) :
@@ -25,6 +32,7 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
                 id = it.id,
                 name = it.name,
                 phoneNumber = it.phoneNumber,
+                lookupKey = it.lookupKey,
                 reachOutCount = it.reachOutCount,
                 lastReachOutAt = it.lastReachOutAt?.let(Instant::ofEpochMilli)
             )
@@ -32,4 +40,6 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
     }
 
     override suspend fun remove(personId: Long) = dao.markRemoved(personId, clock.millis())
+
+    override suspend fun save(add: List<PickedContact>, remove: Set<String>) = Unit
 }
