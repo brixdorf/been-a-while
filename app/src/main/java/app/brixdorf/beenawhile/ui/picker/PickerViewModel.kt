@@ -61,6 +61,8 @@ class PickerViewModel(
     private val peopleRepository: PeopleRepository,
     private val setupRepository: SetupRepository,
     private val inSetup: Boolean,
+    /** Whether two phone numbers are the same, in the phone's country. */
+    private val sameNumber: (String, String) -> Boolean,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
     private val entries = MutableStateFlow<List<PickerEntry>?>(null)
@@ -150,7 +152,7 @@ class PickerViewModel(
             .map { PickedContact(it.lookupKey, it.name, picked.getValue(it.lookupKey)) }
         val remove = startingPicks.keys - picked.keys
         viewModelScope.launch {
-            peopleRepository.save(add, remove, contacts.mapTo(HashSet()) { it.lookupKey })
+            peopleRepository.save(add, remove)
             if (inSetup) setupRepository.markSetupDone()
             _saved.value = true
         }
@@ -164,7 +166,8 @@ class PickerViewModel(
                     container.contactsSource,
                     container.peopleRepository,
                     container.setupRepository,
-                    inSetup
+                    inSetup,
+                    container.phoneNumbers::same
                 )
             }
         }

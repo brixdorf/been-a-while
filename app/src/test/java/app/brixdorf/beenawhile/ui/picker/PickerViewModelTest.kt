@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.ui.picker
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.contacts.Contact
@@ -54,6 +55,7 @@ class PickerViewModelTest {
             repository,
             setup,
             inSetup,
+            sameNumber = lastTenDigits,
             workDispatcher = mainDispatcherRule.dispatcher
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -288,13 +290,173 @@ class PickerViewModelTest {
         assertTrue("Median ${times[10]} ms", times[10] < 8.0)
     }
 
-    // So someone whose contact was merged into another is matched by number, not added twice.
+    // Number matching, with a stand-in for Android's comparison: the last ten digits.
+    private val lastTenDigits = { a: String, b: String ->
+        a.filter(Char::isDigit).takeLast(10) == b.filter(Char::isDigit).takeLast(10)
+    }
+
+    private fun known(key: String, number: String, onList: Boolean = true) =
+        KnownPerson(key, number, onList)
+
+    private val merged = contact("Mom", "98765 43210", key = "k-merged")
+    private val dad = contact("Dad", "+91 98765 43210")
+
+    private fun runMatching(
+        contacts: List<Contact>,
+        known: List<KnownPerson>,
+        block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
+    ) = runTest {
+        val repository = FakePeopleRepository(known = known)
+        val viewModel = PickerViewModel(
+            FakeContactsSource(contacts),
+            repository,
+            setup,
+            inSetup = false,
+            sameNumber = lastTenDigits,
+            workDispatcher = mainDispatcherRule.dispatcher
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.items.collect {}
+        }
+        block(viewModel, repository)
+    }
+
     @Test
-    fun save_givesEveryContactOnThePhone() = run { viewModel, repository ->
-        viewModel.toggle(mom)
+    fun mergedContact_isTicked_byNumber_whenTheirOldContactIsGone() = runMatching(
+        contacts = listOf(merged, anita),
+        known = listOf(known("k-old-mom", "+91 98765 43210"))
+    ) { viewModel, _ ->
+        assertEquals(mapOf("k-merged" to "98765 43210"), viewModel.picked.value)
+    }
+
+    // Mom and Dad saved with the same home number are two people.
+    @Test
+    fun sameNumber_whileTheirContactIsStillThere_isNotTicked() = runMatching(
+        contacts = listOf(dad, mom),
+        known = listOf(known("k-Mom", "+91 98765 43210"))
+    ) { viewModel, _ ->
+        assertEquals(setOf("k-Mom"), viewModel.picked.value.keys)
+    }
+
+    // Two contacts could be the merged one: better a possible duplicate than the wrong person.
+    @Test
+    fun twoContactsWithTheGoneNumber_neitherIsTicked() = runMatching(
+        contacts = listOf(dad, merged),
+        known = listOf(known("k-old-mom", "+91 98765 43210"))
+    ) { viewModel, _ ->
+        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
+    }
+
+    @Test
+    fun aContactMatchedByKey_isNotAlsoTakenByNumber() = runMatching(
+        contacts = listOf(merged),
+        known = listOf(
+            known("k-merged", "+44 7700 900001"),
+            known("k-old-mom", "+91 98765 43210")
+        )
+    ) { viewModel, repository ->
+        assertEquals(mapOf("k-merged" to "+44 7700 900001"), viewModel.picked.value)
 
         viewModel.save()
 
-        assertEquals(listOf(all.map { it.lookupKey }.toSet()), repository.savedContactKeys)
+        assertEquals(emptyList<PickedContact>(), repository.saved.single().add)
+    }
+
+    @Test
+    fun numberMatch_prefersSomeoneStillOnTheList() = runMatching(
+        contacts = listOf(merged),
+        known = listOf(
+            known("k-mom", "+91 98765 43210"),
+            known("k-mom-before", "+91 98765 43210", onList = false)
+        )
+    ) { viewModel, repository ->
+        viewModel.save()
+
+        assertEquals(
+            listOf(PickedContact("k-merged", "Mom", "98765 43210", previousLookupKey = "k-mom")),
+            repository.saved.single().add
+        )
+    }
+
+    @Test
+    fun save_keepsAMergedContact_takingOverThePerson_byTheirOldKey() = runMatching(
+        contacts = listOf(merged, anita),
+        known = listOf(known("k-old-mom", "+91 98765 43210"))
+    ) { viewModel, repository ->
+        viewModel.save()
+
+        assertEquals(
+            listOf(
+                FakePeopleRepository.Saved(
+                    add = listOf(
+                        PickedContact(
+                            "k-merged",
+                            "Mom",
+                            "98765 43210",
+                            previousLookupKey = "k-old-mom"
+                        )
+                    ),
+                    remove = emptySet()
+                )
+            ),
+            repository.saved
+        )
+    }
+
+    @Test
+    fun save_untickingAMergedContact_removesThePerson_byTheirStoredKey() = runMatching(
+        contacts = listOf(merged),
+        known = listOf(known("k-old-mom", "+91 98765 43210"))
+    ) { viewModel, repository ->
+        viewModel.toggle(merged)
+
+        viewModel.save()
+
+        assertEquals(
+            listOf(FakePeopleRepository.Saved(add = emptyList(), remove = setOf("k-old-mom"))),
+            repository.saved
+        )
+    }
+
+    // Someone the picker can't find (contact deleted, or a sample person) is never removed.
+    @Test
+    fun save_neverRemovesSomeoneThePickerDidNotRecognise() = runMatching(
+        contacts = listOf(mom, anita),
+        known = listOf(
+            known("k-Mom", "+44 7700 900001"),
+            known("k-deleted", "+91 90000 00000")
+        )
+    ) { viewModel, repository ->
+        viewModel.toggle(anita)
+
+        viewModel.save()
+
+        assertEquals(
+            listOf(
+                FakePeopleRepository.Saved(
+                    add = listOf(PickedContact("k-Anita Nair", "Anita Nair", "+91 99887 66554")),
+                    remove = emptySet()
+                )
+            ),
+            repository.saved
+        )
+    }
+
+    @Test
+    fun tickingAContact_thatIsSomeoneRemoved_byNumber_bringsThemBack() = runMatching(
+        contacts = listOf(merged),
+        known = listOf(known("k-old-mom", "+91 98765 43210", onList = false))
+    ) { viewModel, repository ->
+        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
+        viewModel.toggle(merged)
+
+        viewModel.save()
+
+        assertEquals(
+            listOf(
+                PickedContact("k-merged", "Mom", "98765 43210", previousLookupKey = "k-old-mom")
+            ),
+            repository.saved.single().add
+        )
     }
 }

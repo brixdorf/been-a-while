@@ -180,8 +180,9 @@ class OfflinePeopleRepositoryTest {
     private fun picked(
         name: String?,
         number: String = "+44 7700 900001",
-        key: String = "key-$name"
-    ) = PickedContact(lookupKey = key, name = name, phoneNumber = number)
+        key: String = "key-$name",
+        previousKey: String? = null
+    ) = PickedContact(key, name, number, previousLookupKey = previousKey)
 
     @Test
     fun person_carriesTheirContactsLookupKey() = runTest {
@@ -267,83 +268,64 @@ class OfflinePeopleRepositoryTest {
         assertTrue("List sizes seen: $sizesSeen", sizesSeen.all { it == 0 || it == 5 })
     }
 
-    // A merged contact gets a new lookup key and the old one disappears from the phone.
+    // The picker found a merged contact (new lookup key) to be this person.
     @Test
-    fun save_matchesByNumber_whenTheirOldContactIsGone() = runTest {
+    fun save_withTheirOldKey_takesOverThatPerson_withTheNewKey() = runTest {
         val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
         addReachOut(mom, "2026-12-01T18:00:00Z")
 
         repository.save(
-            listOf(picked("Mum", "+44 7700-900 001", key = "key-merged")),
-            contactKeys = setOf("key-merged", "key-Dad")
+            listOf(picked("Mum", "+91 98765 43210", key = "key-merged", previousKey = "key-Mom"))
         )
 
         val person = repository.observePeople().first().single()
         assertEquals(mom, person.id)
         assertEquals("Mum", person.name)
+        assertEquals("+91 98765 43210", person.phoneNumber)
         assertEquals("key-merged", person.lookupKey)
         assertEquals(1, person.reachOutCount)
         assertEquals(1L, readLong("SELECT COUNT(*) FROM person"))
     }
 
     @Test
-    fun save_bringsBackSomeoneRemoved_byNumber_whenTheirOldContactIsGone() = runTest {
+    fun save_withTheirOldKey_bringsBackSomeoneRemoved() = runTest {
         val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
         repository.remove(mom)
 
-        repository.save(
-            listOf(picked("Mom", key = "key-merged")),
-            contactKeys = setOf("key-merged")
-        )
+        repository.save(listOf(picked("Mom", key = "key-merged", previousKey = "key-Mom")))
 
         assertEquals(mom, repository.observePeople().first().single().id)
     }
 
     // Mom and Dad saved with the same home number are two people.
     @Test
-    fun save_sameNumber_whileTheirContactIsStillThere_addsANewPerson() = runTest {
+    fun save_sameNumber_differentContact_addsANewPerson() = runTest {
         addPerson("Mom", "2026-11-28T09:00:00Z")
 
-        repository.save(
-            listOf(picked("Dad")),
-            contactKeys = setOf("key-Mom", "key-Dad")
-        )
+        repository.save(listOf(picked("Dad")))
 
         assertEquals(listOf("Mom", "Dad"), repository.observePeople().first().map { it.name })
-    }
-
-    // The one-by-one screen can't see the phone's contacts, so it never matches by number.
-    @Test
-    fun save_withoutTheContactsList_neverMatchesByNumber() = runTest {
-        addPerson("Mom", "2026-11-28T09:00:00Z")
-
-        repository.save(listOf(picked("Mum", key = "key-merged")))
-
-        assertEquals(listOf("Mom", "Mum"), repository.observePeople().first().map { it.name })
     }
 
     @Test
     fun save_twoNewContactsSharingANumber_areBothAdded() = runTest {
-        repository.save(
-            listOf(picked("Mom"), picked("Dad")),
-            contactKeys = setOf("key-Mom", "key-Dad")
-        )
+        repository.save(listOf(picked("Mom"), picked("Dad")))
 
         assertEquals(listOf("Mom", "Dad"), repository.observePeople().first().map { it.name })
     }
 
     @Test
-    fun save_numberMatch_prefersSomeoneStillOnTheList() = runTest {
-        val old = addPerson("Mom (old)", "2026-11-27T09:00:00Z")
+    fun knownPeople_isEveryoneEverAdded_onTheListFirst() = runTest {
+        val old = addPerson("Old friend", "2026-11-27T09:00:00Z")
         repository.remove(old)
-        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        addPerson("Mom", "2026-11-28T09:00:00Z")
 
-        repository.save(
-            listOf(picked("Mum", key = "key-merged")),
-            contactKeys = setOf("key-merged")
+        assertEquals(
+            listOf(
+                KnownPerson("key-Mom", "+44 7700 900001", onList = true),
+                KnownPerson("key-Old friend", "+44 7700 900001", onList = false)
+            ),
+            repository.knownPeople()
         )
-
-        assertEquals(mom, repository.observePeople().first().single().id)
-        assertEquals(2L, readLong("SELECT COUNT(*) FROM person"))
     }
 }

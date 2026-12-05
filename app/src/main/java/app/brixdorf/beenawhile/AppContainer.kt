@@ -11,6 +11,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.brixdorf.beenawhile.data.DataStoreSetupRepository
 import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
+import app.brixdorf.beenawhile.data.PhoneNumbers
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
@@ -33,6 +34,8 @@ class AppContainer(context: Context) {
     val setupRepository: SetupRepository = DataStoreSetupRepository(
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
     )
+
+    val phoneNumbers = PhoneNumbers("")
 
     val contactsSource: ContactsSource =
         AndroidContactsSource(context.contentResolver, context.resources)

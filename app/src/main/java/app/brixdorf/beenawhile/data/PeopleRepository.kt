@@ -19,15 +19,12 @@ interface PeopleRepository {
     /**
      * In one go: adds [add] to the list, bringing back anyone removed earlier with their
      * reach-outs and updating names and numbers, and takes off the people whose contacts'
-     * lookup keys are in [remove] (their reach-outs stay). [contactKeys] is every contact on the
-     * phone, when known: someone not matched by lookup key then takes over a person with the same
-     * number whose own contact is gone from the phone, as after contacts are merged.
+     * lookup keys are in [remove] (their reach-outs stay).
      */
-    suspend fun save(
-        add: List<PickedContact>,
-        remove: Set<String> = emptySet(),
-        contactKeys: Set<String>? = null
-    )
+    suspend fun save(add: List<PickedContact>, remove: Set<String> = emptySet())
+
+    /** Everyone ever added, people on the list first, then by when they were added. */
+    suspend fun knownPeople(): List<KnownPerson>
 }
 
 class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clock) :
@@ -47,9 +44,8 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
 
     override suspend fun remove(personId: Long) = dao.markRemoved(personId, clock.millis())
 
-    override suspend fun save(
-        add: List<PickedContact>,
-        remove: Set<String>,
-        contactKeys: Set<String>?
-    ) = dao.save(add, remove, clock.millis(), contactKeys)
+    override suspend fun save(add: List<PickedContact>, remove: Set<String>) =
+        dao.save(add, remove, clock.millis())
+
+    override suspend fun knownPeople(): List<KnownPerson> = emptyList()
 }

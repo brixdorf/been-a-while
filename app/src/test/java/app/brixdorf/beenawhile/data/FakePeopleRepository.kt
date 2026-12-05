@@ -8,25 +8,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Keeps people in memory, for tests. */
-class FakePeopleRepository(people: List<Person> = emptyList()) : PeopleRepository {
+class FakePeopleRepository(
+    people: List<Person> = emptyList(),
+    /** Everyone ever added; by default, [people]. */
+    private val known: List<KnownPerson> = people.map {
+        KnownPerson(it.lookupKey, it.phoneNumber, true)
+    }
+) : PeopleRepository {
     private val people = MutableStateFlow(people)
 
     override fun observePeople(): Flow<List<Person>> = people
 
-    override suspend fun save(
-        add: List<PickedContact>,
-        remove: Set<String>,
-        contactKeys: Set<String>?
-    ) {
+    override suspend fun knownPeople() = known
+
+    override suspend fun save(add: List<PickedContact>, remove: Set<String>) {
         saved += Saved(add, remove)
-        savedContactKeys += contactKeys
     }
 
     /** Each call to [save], in order. */
     val saved = mutableListOf<Saved>()
-
-    /** The phone's contact keys given with each call to [save]. */
-    val savedContactKeys = mutableListOf<Set<String>?>()
 
     data class Saved(val add: List<PickedContact>, val remove: Set<String>)
 

@@ -149,16 +149,4 @@ class OneByOneViewModelTest {
         assertEquals(emptyList<FakePeopleRepository.Saved>(), people.saved)
         assertEquals(OneByOneViewModel.Done.ToPicker, viewModel.done.value)
     }
-
-    // Without contacts access the phone's contacts are unknown, so there is no number matching.
-    @Test
-    fun finish_givesNoContactsList() = runTest {
-        val viewModel = viewModel()
-        viewModel.pick(mom)
-
-        viewModel.finish()
-        viewModel.switchToPicker()
-
-        assertEquals(listOf<Set<String>?>(null, null), people.savedContactKeys)
-    }
 }
