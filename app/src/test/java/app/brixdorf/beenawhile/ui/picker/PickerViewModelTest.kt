@@ -186,8 +186,8 @@ class PickerViewModelTest {
         viewModel.onQueryChange("JOSE")
         assertEquals(listOf("# J", "José Silva"), viewModel.titles())
 
-        viewModel.onQueryChange("ar")
-        assertEquals(listOf("# A", "Anita Nair", "Arjun Kapoor"), viewModel.titles())
+        viewModel.onQueryChange("na")
+        assertEquals(listOf("# A", "Anita Nair", "# M", "Meera Khanna"), viewModel.titles())
 
         viewModel.onQueryChange("nobody")
         assertEquals(emptyList<String>(), viewModel.titles())
