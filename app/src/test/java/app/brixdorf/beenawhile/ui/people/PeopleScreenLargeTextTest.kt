@@ -3,6 +3,7 @@
 
 package app.brixdorf.beenawhile.ui.people
 
+import android.icu.text.BreakIterator
 import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -73,7 +74,7 @@ class PeopleScreenLargeTextTest {
         return shown to layouts.single()
     }
 
-    private fun assertNoWordBroken(fullText: String) {
+    private fun assertWrappedOnlyWhereAndroidAllows(fullText: String) {
         val (shown, layout) = shown(fullText)
         val lines = shown.lines()
         // At most two lines, and Android added no line breaks of its own.
@@ -84,19 +85,37 @@ class PeopleScreenLargeTextTest {
         val space = layout.layoutInput.constraints.maxWidth
         val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
         assertTrue("'$shown' is $widest px wide in $space px", widest <= space)
-        // Every word shown is whole, except one cut short with "…" at the very end.
-        val words = fullText.split(' ')
-        val shownWords = shown.removeSuffix("…").split(' ', '\n')
-        shownWords.dropLast(1).forEach { assertTrue("'$it' in '$shown' is broken", it in words) }
-        if (!shown.endsWith("…")) assertTrue("'$shown' is broken", shownWords.last() in words)
+        // Each line ends where Android's line-break rules allow a new line, and a cut with
+        // "…" at the very end never splits a letter.
+        val lineBreaks = BreakIterator.getLineInstance().apply { setText(fullText) }
+        val letters = BreakIterator.getCharacterInstance().apply { setText(fullText) }
+        var start = 0
+        lines.forEachIndexed { index, line ->
+            val kept = line.removeSuffix("…")
+            assertTrue("'$shown' doesn't match '$fullText'", fullText.startsWith(kept, start))
+            val end = start + kept.length
+            val nextStart = end + fullText.drop(end).takeWhile { it == ' ' }.length
+            when {
+                end == fullText.length -> Unit
+
+                index == lines.lastIndex && line.endsWith("…") ->
+                    assertTrue("'$shown' splits a letter", letters.isBoundary(end))
+
+                else -> assertTrue(
+                    "'$shown' starts a line where Android wouldn't",
+                    lineBreaks.isBoundary(nextStart)
+                )
+            }
+            start = nextStart
+        }
     }
 
     @Test
     fun longName_andItsCount_wrapBetweenWords() {
         show(listOf(longName))
 
-        assertNoWordBroken("Venkataraghavan Subramanian Iyer")
-        assertNoWordBroken("128 reach-outs")
+        assertWrappedOnlyWhereAndroidAllows("Venkataraghavan Subramanian Iyer")
+        assertWrappedOnlyWhereAndroidAllows("128 reach-outs")
     }
 
     @Test
@@ -105,7 +124,7 @@ class PeopleScreenLargeTextTest {
 
         val (shown, _) = shown("Wolfeschlegelsteinhausenbergerdorff")
         assertTrue("'$shown' should end with …", shown.endsWith("…"))
-        assertNoWordBroken("Wolfeschlegelsteinhausenbergerdorff")
+        assertWrappedOnlyWhereAndroidAllows("Wolfeschlegelsteinhausenbergerdorff")
     }
 
     @Test
@@ -140,7 +159,7 @@ class PeopleScreenLargeTextTest {
         text("Edit").performClick()
         composeTestRule.waitForIdle()
 
-        assertNoWordBroken("Venkataraghavan Subramanian Iyer")
-        assertNoWordBroken("128 reach-outs")
+        assertWrappedOnlyWhereAndroidAllows("Venkataraghavan Subramanian Iyer")
+        assertWrappedOnlyWhereAndroidAllows("128 reach-outs")
     }
 }

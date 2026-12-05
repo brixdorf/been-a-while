@@ -55,9 +55,10 @@ class WrapWordsTest {
     fun extraSpaces_areIgnored() =
         assertEquals(WrappedText("Mom Dad", cut = false), wrap("Mom  Dad", 10))
 
+    // Android lets lines break between emoji.
     @Test
-    fun cuttingAWord_neverSplitsAnEmoji() =
-        assertEquals(WrappedText("🌻🌻…", cut = true), wrap("🌻🌻🌻🌻", 3))
+    fun emoji_wrapAndAreCutOnlyBetweenWholeEmoji() =
+        assertEquals(WrappedText("🌻🌻🌻\n🌻🌻…", cut = true), wrap("🌻🌻🌻🌻🌻🌻🌻", 3))
 
     // लक्ष्मीप्रिया: ल, then क्ष्मी (क, virama, ष, virama, म, vowel sign), then प्रि, then या.
     @Test
@@ -83,9 +84,30 @@ class WrapWordsTest {
         wrap("लक्ष्मी प्रिया शर्मा", 13)
     )
 
-    // Chinese has no spaces, so the whole name counts as one word: it is cut with "…"
-    // on the first line and never wraps to a second.
+    // Chinese has no spaces; Android lets lines break between any two characters.
     @Test
-    fun chineseName_withoutSpaces_isCutOnOneLine() =
-        assertEquals(WrappedText("司马…", cut = true), wrap("司马相如", 3))
+    fun chineseName_wrapsBetweenCharacters() =
+        assertEquals(WrappedText("司马相\n如", cut = false), wrap("司马相如", 3))
+
+    @Test
+    fun longChineseName_endsWithEllipsisAfterAWholeCharacter() =
+        assertEquals(WrappedText("欧阳司\n马相…", cut = true), wrap("欧阳司马相如长卿", 3))
+
+    // Thai has no spaces between words; Android finds them with its dictionary:
+    // สมชาย, then ใจดี. Breaking between letters would give "สมชายใ" on the first line.
+    @Test
+    fun thaiName_wrapsBetweenWords_withoutSpaces() =
+        assertEquals(WrappedText("สมชาย\nใจดี", cut = false), wrap("สมชายใจดี", 6))
+
+    // ประเสริฐ and ศักดิ์ are two words with no space between them, then ศรีสุข.
+    @Test
+    fun longThaiName_endsWithEllipsisAfterAWholeWord() = assertEquals(
+        WrappedText("ประเสริฐ\nศักดิ์…", cut = true),
+        wrap("ประเสริฐศักดิ์ ศรีสุข", 9)
+    )
+
+    // ศักดิ์ is the letters ศั, ก and ดิ์. Not "ศักด…", which would split ด from its marks.
+    @Test
+    fun thaiWordTooLongForTheLine_isCutBetweenWholeLetters() =
+        assertEquals(WrappedText("ศัก…", cut = true), wrap("ศักดิ์", 5))
 }
