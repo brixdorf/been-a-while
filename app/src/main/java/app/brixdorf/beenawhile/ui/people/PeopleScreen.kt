@@ -8,13 +8,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -43,13 +47,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -223,66 +235,130 @@ private fun PersonListRow(person: PersonRow, inEditMode: Boolean, onRemoveClick:
             }
         }
         Avatar(person.initial, person.colorIndex)
-        Column(
+        PersonText(
+            person = person,
+            showTime = !inEditMode,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = if (inEditMode) 12.dp else 0.dp)
-        ) {
-            Text(person.displayName, style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (person.reachOutCount == 0) {
-                    stringResource(R.string.people_no_reach_outs)
-                } else {
-                    pluralStringResource(
-                        R.plurals.people_reach_outs,
-                        person.reachOutCount,
-                        person.reachOutCount
-                    )
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (!inEditMode && person.lastReachOut != null) LastReachOut(person.lastReachOut)
+        )
     }
 }
 
+/**
+ * The name and reach-out count, each wrapped between words in up to two lines, with how
+ * long ago beside them. When the time would leave too little room, so that a word would
+ * have to be cut, it moves under the count instead, on one line.
+ */
 @Composable
-private fun LastReachOut(timeAgo: TimeAgo) {
-    Column(horizontalAlignment = Alignment.End) {
-        Text(
-            when (timeAgo) {
-                TimeAgo.Today -> stringResource(R.string.time_today)
-
-                TimeAgo.Yesterday -> stringResource(R.string.time_yesterday)
-
-                is TimeAgo.Days -> pluralStringResource(
-                    R.plurals.time_days,
-                    timeAgo.count,
-                    timeAgo.count
-                )
-
-                is TimeAgo.Weeks -> pluralStringResource(
-                    R.plurals.time_weeks,
-                    timeAgo.count,
-                    timeAgo.count
-                )
-
-                is TimeAgo.Months -> pluralStringResource(
-                    R.plurals.time_months,
-                    timeAgo.count,
-                    timeAgo.count
-                )
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold
+private fun PersonText(person: PersonRow, showTime: Boolean, modifier: Modifier = Modifier) {
+    val typography = MaterialTheme.typography
+    val nameStyle = typography.titleMedium
+    val countStyle = typography.bodySmall
+    val timeStyle = typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+    val agoStyle = typography.bodySmall
+    val count = if (person.reachOutCount == 0) {
+        stringResource(R.string.people_no_reach_outs)
+    } else {
+        pluralStringResource(
+            R.plurals.people_reach_outs,
+            person.reachOutCount,
+            person.reachOutCount
         )
-        if (timeAgo != TimeAgo.Today && timeAgo != TimeAgo.Yesterday) {
-            Text(
-                stringResource(R.string.time_ago),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    }
+    val timeAgo = person.lastReachOut?.takeIf { showTime }
+    val time = timeAgo?.let { timeAgoText(it) }
+    val ago = stringResource(R.string.time_ago)
+        .takeIf { timeAgo != null && timeAgo != TimeAgo.Today && timeAgo != TimeAgo.Yesterday }
+    val measurer = rememberTextMeasurer()
+    val gap = 16.dp
+
+    BoxWithConstraints(modifier) {
+        fun width(text: String, style: TextStyle) =
+            measurer.measure(text, style, softWrap = false).size.width
+        fun wrap(text: String, style: TextStyle, space: Int) =
+            wrapWords(text, maxLines = 2) { width(it, style) <= space }
+
+        val fullSpace = constraints.maxWidth
+        val besideSpace = if (time == null) {
+            fullSpace
+        } else {
+            val timeWidth = maxOf(width(time, timeStyle), ago?.let { width(it, agoStyle) } ?: 0)
+            fullSpace - timeWidth - with(LocalDensity.current) { gap.roundToPx() }
+        }
+        val timeBeside = time != null &&
+            !wrap(person.displayName, nameStyle, besideSpace).cut &&
+            !wrap(count, countStyle, besideSpace).cut
+        val space = if (timeBeside || time == null) besideSpace else fullSpace
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                WrappedLines(
+                    wrap(person.displayName, nameStyle, space),
+                    person.displayName,
+                    nameStyle
+                )
+                WrappedLines(
+                    wrap(count, countStyle, space),
+                    count,
+                    countStyle,
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (time != null && !timeBeside) {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(
+                                timeStyle.toSpanStyle().copy(color = LocalContentColor.current)
+                            ) {
+                                append(time)
+                            }
+                            if (ago != null) append(" $ago")
+                        },
+                        style = agoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (time != null && timeBeside) {
+                Spacer(Modifier.width(gap))
+                LastReachOut(time, ago, timeStyle, agoStyle)
+            }
+        }
+    }
+}
+
+/** Lines from [wrapWords], shown as they are. Screen readers read the [full] text. */
+@Composable
+private fun WrappedLines(
+    wrapped: WrappedText,
+    full: String,
+    style: TextStyle,
+    color: Color = Color.Unspecified
+) {
+    Text(
+        wrapped.text,
+        style = style,
+        color = color,
+        softWrap = false,
+        modifier = Modifier.semantics { contentDescription = full }
+    )
+}
+
+@Composable
+private fun timeAgoText(timeAgo: TimeAgo): String = when (timeAgo) {
+    TimeAgo.Today -> stringResource(R.string.time_today)
+    TimeAgo.Yesterday -> stringResource(R.string.time_yesterday)
+    is TimeAgo.Days -> pluralStringResource(R.plurals.time_days, timeAgo.count, timeAgo.count)
+    is TimeAgo.Weeks -> pluralStringResource(R.plurals.time_weeks, timeAgo.count, timeAgo.count)
+    is TimeAgo.Months -> pluralStringResource(R.plurals.time_months, timeAgo.count, timeAgo.count)
+}
+
+@Composable
+private fun LastReachOut(time: String, ago: String?, timeStyle: TextStyle, agoStyle: TextStyle) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(time, style = timeStyle)
+        if (ago != null) {
+            Text(ago, style = agoStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
