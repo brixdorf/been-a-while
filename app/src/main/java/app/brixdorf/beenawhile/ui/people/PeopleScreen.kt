@@ -4,6 +4,16 @@
 package app.brixdorf.beenawhile.ui.people
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -179,6 +189,8 @@ private fun PeopleList(
     onRemoveClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // One for the whole list, so every row's circle and time move together.
+    val editTransition = updateTransition(inEditMode, label = "edit mode")
     // One for the whole list, so rows scrolling back into view don't measure their text again.
     val measurer = rememberTextMeasurer()
     val lineWrapper = remember(measurer) {
@@ -195,7 +207,7 @@ private fun PeopleList(
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 PersonListRow(
                     person,
-                    inEditMode,
+                    editTransition,
                     lineWrapper,
                     onRemoveClick = { onRemoveClick(person.id) }
                 )
@@ -207,39 +219,53 @@ private fun PeopleList(
 @Composable
 private fun PersonListRow(
     person: PersonRow,
-    inEditMode: Boolean,
+    editTransition: Transition<Boolean>,
     lineWrapper: LineWrapper,
     onRemoveClick: () -> Unit
 ) {
+    val motion = MaterialTheme.motionScheme
+    // In edit mode the remove button's 48dp touch area reaches 10dp into the padding,
+    // so its circle is drawn 18dp in, where avatars start (spec screen 30).
+    val startPadding by editTransition.animateDp(
+        transitionSpec = { motion.defaultSpatialSpec() },
+        label = "start padding"
+    ) { editing -> if (editing) 8.dp else 18.dp }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // In edit mode the remove button's 48dp touch area reaches 10dp into the padding,
-            // so its circle is drawn 18dp in, where avatars start (spec screen 30).
-            .padding(start = if (inEditMode) 8.dp else 18.dp, end = 18.dp)
+            .padding(start = startPadding, end = 18.dp)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (inEditMode) {
-            IconButton(onClick = onRemoveClick) {
-                Icon(
-                    painterResource(R.drawable.ic_circle_minus),
-                    contentDescription = stringResource(
-                        R.string.people_remove_button,
-                        person.displayName
-                    ),
-                    tint = BeenAWhileTheme.extraColors.peachDeep,
-                    modifier = Modifier.size(28.dp)
-                )
+        // Revealed from its right side, so the circle slides in from the left.
+        editTransition.AnimatedVisibility(
+            visible = { editing -> editing },
+            enter = fadeIn(motion.defaultEffectsSpec()) +
+                expandHorizontally(motion.defaultSpatialSpec(), expandFrom = Alignment.End),
+            exit = fadeOut(motion.defaultEffectsSpec()) +
+                shrinkHorizontally(motion.defaultSpatialSpec(), shrinkTowards = Alignment.End)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onRemoveClick) {
+                    Icon(
+                        painterResource(R.drawable.ic_circle_minus),
+                        contentDescription = stringResource(
+                            R.string.people_remove_button,
+                            person.displayName
+                        ),
+                        tint = BeenAWhileTheme.extraColors.peachDeep,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                // 16dp after the circle, less the 10dp of touch area around it.
+                Spacer(Modifier.width(6.dp))
             }
-            // 16dp after the circle, less the 10dp of touch area around it.
-            Spacer(Modifier.width(6.dp))
         }
         Avatar(person.initial, person.colorIndex)
         Spacer(Modifier.width(16.dp))
         PersonText(
             person = person,
-            showTime = !inEditMode,
+            editTransition = editTransition,
             lineWrapper = lineWrapper,
             modifier = Modifier.weight(1f)
         )
@@ -249,12 +275,13 @@ private fun PersonListRow(
 /**
  * The name and reach-out count, each wrapped between words in up to two lines, with how
  * long ago beside them. When the time would leave too little room, so that a word would
- * have to be cut, it moves under the count instead, on one line.
+ * have to be cut, it moves under the count instead, on one line. The time fades out in
+ * edit mode, keeping its room until it has gone.
  */
 @Composable
 private fun PersonText(
     person: PersonRow,
-    showTime: Boolean,
+    editTransition: Transition<Boolean>,
     lineWrapper: LineWrapper,
     modifier: Modifier = Modifier
 ) {
@@ -272,7 +299,9 @@ private fun PersonText(
             person.reachOutCount
         )
     }
-    val timeAgo = person.lastReachOut?.takeIf { showTime }
+    val motion = MaterialTheme.motionScheme
+    val timeShown = !(editTransition.currentState && editTransition.targetState)
+    val timeAgo = person.lastReachOut?.takeIf { timeShown }
     val time = timeAgo?.let { timeAgoText(it) }
     val ago = stringResource(R.string.time_ago)
         .takeIf { timeAgo != null && timeAgo != TimeAgo.Today && timeAgo != TimeAgo.Yesterday }
@@ -308,23 +337,37 @@ private fun PersonText(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (time != null && !timeBeside) {
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(
-                                timeStyle.toSpanStyle().copy(color = LocalContentColor.current)
-                            ) {
-                                append(time)
-                            }
-                            if (ago != null) append(" $ago")
-                        },
-                        style = agoStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    editTransition.AnimatedVisibility(
+                        visible = { editing -> !editing },
+                        enter = fadeIn(motion.defaultEffectsSpec()) +
+                            expandVertically(motion.defaultSpatialSpec()),
+                        exit = fadeOut(motion.defaultEffectsSpec()) +
+                            shrinkVertically(motion.defaultSpatialSpec())
+                    ) {
+                        Text(
+                            buildAnnotatedString {
+                                withStyle(
+                                    timeStyle.toSpanStyle().copy(color = LocalContentColor.current)
+                                ) {
+                                    append(time)
+                                }
+                                if (ago != null) append(" $ago")
+                            },
+                            style = agoStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             if (time != null && timeBeside) {
                 Spacer(Modifier.width(gap))
-                LastReachOut(time, ago, timeStyle, agoStyle)
+                editTransition.AnimatedVisibility(
+                    visible = { editing -> !editing },
+                    enter = fadeIn(motion.defaultEffectsSpec()),
+                    exit = fadeOut(motion.defaultEffectsSpec())
+                ) {
+                    LastReachOut(time, ago, timeStyle, agoStyle)
+                }
             }
         }
     }
