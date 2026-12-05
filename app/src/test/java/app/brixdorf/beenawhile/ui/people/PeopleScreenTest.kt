@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.Assert.assertEquals
@@ -107,6 +108,20 @@ class PeopleScreenTest {
         text("Done").performClick()
         composeTestRule.onNodeWithContentDescription("Remove Mom").assertDoesNotExist()
         text("Edit").assertIsDisplayed()
+    }
+
+    @Test
+    fun editMode_rowsKeepTheSameSidePaddingAsNormalRows() {
+        show()
+        // The card starts where the title does; normal rows are 18dp in from its edge.
+        val cardLeft = text("Your people").fetchSemanticsNode().boundsInRoot.left
+
+        text("Edit").performClick()
+
+        // The row starts where the button's 48dp touch area does.
+        val removeButton = composeTestRule.onNodeWithContentDescription("Remove Mom")
+            .fetchSemanticsNode().touchBoundsInRoot
+        assertEquals(with(composeTestRule.density) { 18.dp.toPx() }, removeButton.left - cardLeft)
     }
 
     @Test
