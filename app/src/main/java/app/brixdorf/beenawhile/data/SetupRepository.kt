@@ -5,8 +5,10 @@ package app.brixdorf.beenawhile.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Whether first-time setup has been finished, so it shows only once. */
 interface SetupRepository {
@@ -16,7 +18,11 @@ interface SetupRepository {
 }
 
 class DataStoreSetupRepository(private val dataStore: DataStore<Preferences>) : SetupRepository {
-    override val setupDone: Flow<Boolean> = flowOf(false)
+    private val key = booleanPreferencesKey("setup_done")
 
-    override suspend fun markSetupDone() = Unit
+    override val setupDone: Flow<Boolean> = dataStore.data.map { it[key] == true }
+
+    override suspend fun markSetupDone() {
+        dataStore.edit { it[key] = true }
+    }
 }
