@@ -4,9 +4,18 @@
 package app.brixdorf.beenawhile.ui.people
 
 import android.icu.text.BreakIterator
+import androidx.compose.ui.text.TextStyle
 
 /** [text] split into lines; [cut] is true when it was shortened and ends with "…". */
 data class WrappedText(val text: String, val cut: Boolean)
+
+/** Not finished: measures every time. [measure] gives a text's width in pixels. */
+class LineWrapper(private val measure: (String, TextStyle) -> Int) {
+    fun width(text: String, style: TextStyle): Int = measure(text, style)
+
+    fun wrap(text: String, style: TextStyle, space: Int): WrappedText =
+        wrapWords(text, maxLines = 2) { width(it, style) <= space }
+}
 
 /**
  * Wraps [text] between words, never inside one, into at most [maxLines] lines that each [fits].
