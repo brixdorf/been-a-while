@@ -91,10 +91,16 @@ data class ExtraColors(
     val butter: Color,
     val peach: Color,
     val onTile: Color,
+    /** Quieter text on the pastels. */
+    val onTileVariant: Color,
     /** Avatar backgrounds, in turn: sky, mint, butter, peach. Text on them is [onTile]. */
     val avatars: List<Color>,
     /** The remove icon in edit mode (the spec's --peach-d; darker in light mode for contrast). */
-    val peachDeep: Color
+    val peachDeep: Color,
+    /** Icons on butter cards (the spec's --butter-d). */
+    val butterDeep: Color,
+    /** The welcome screen's glows, top left, right and bottom: sky, peach, butter. */
+    val welcomeGlows: List<Color>
 )
 
 private val LightExtraColors = ExtraColors(
@@ -104,8 +110,11 @@ private val LightExtraColors = ExtraColors(
     butter = Butter,
     peach = Peach,
     onTile = Ink,
+    onTileVariant = Ink2,
     avatars = listOf(Sky, Mint, Butter, Peach),
-    peachDeep = PeachDeep
+    peachDeep = PeachDeep,
+    butterDeep = ButterDeep,
+    welcomeGlows = listOf(Sky, Peach, Butter)
 )
 
 private val DarkExtraColors = ExtraColors(
@@ -115,8 +124,11 @@ private val DarkExtraColors = ExtraColors(
     butter = ButterDark,
     peach = PeachDark,
     onTile = Ink,
+    onTileVariant = Ink2,
     avatars = listOf(SkyBrightDark, MintBrightDark, ButterBrightDark, PeachAccentDark),
-    peachDeep = PeachDDark
+    peachDeep = PeachDDark,
+    butterDeep = ButterDeepDark,
+    welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark)
 )
 
 private val LocalExtraColors = staticCompositionLocalOf { LightExtraColors }

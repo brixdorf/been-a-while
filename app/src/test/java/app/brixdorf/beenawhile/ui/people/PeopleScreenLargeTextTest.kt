@@ -59,7 +59,7 @@ class PeopleScreenLargeTextTest {
 
     private fun show(list: List<PersonRow>) {
         composeTestRule.setContent {
-            BeenAWhileTheme { Surface { PeopleScreen(people = list, onRemove = {}) } }
+            BeenAWhileTheme { Surface { PeopleScreen(people = list, onRemove = {}, onAdd = {}) } }
         }
     }
 

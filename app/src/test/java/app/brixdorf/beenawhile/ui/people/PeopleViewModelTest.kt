@@ -35,6 +35,7 @@ class PeopleViewModelTest {
         id = id,
         name = name,
         phoneNumber = "+44 7700 900123",
+        lookupKey = "key-$id",
         reachOutCount = reachOutCount,
         lastReachOutAt = lastReachOutAt
     )

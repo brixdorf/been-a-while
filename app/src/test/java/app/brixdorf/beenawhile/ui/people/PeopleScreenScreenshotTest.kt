@@ -39,7 +39,7 @@ class PeopleScreenScreenshotTest {
     private fun show(darkTheme: Boolean, list: List<PersonRow> = people) {
         composeTestRule.setContent {
             BeenAWhileTheme(darkTheme = darkTheme) {
-                Surface { PeopleScreen(people = list, onRemove = {}) }
+                Surface { PeopleScreen(people = list, onRemove = {}, onAdd = {}) }
             }
         }
     }

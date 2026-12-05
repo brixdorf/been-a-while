@@ -81,14 +81,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.components.Avatar
+import app.brixdorf.beenawhile.ui.components.IconSquareButton
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import kotlinx.coroutines.launch
 
 /** Screens 29 to 31 of the spec: the list, edit mode, and the remove sheet. */
 @Composable
-fun PeopleRoute(viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory)) {
+fun PeopleRoute(
+    onAdd: () -> Unit,
+    viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory)
+) {
     val people by viewModel.people.collectAsStateWithLifecycle()
-    PeopleScreen(people = people, onRemove = viewModel::remove)
+    PeopleScreen(people = people, onRemove = viewModel::remove, onAdd = onAdd)
 }
 
 /** [people] is null while the list loads. */
@@ -96,11 +101,13 @@ fun PeopleRoute(viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel
 fun PeopleScreen(
     people: List<PersonRow>?,
     onRemove: (Long) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var pendingRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
     val inEditMode = editing && !people.isNullOrEmpty()
+    val motion = MaterialTheme.motionScheme
 
     // Edit mode ends with the last person, so whoever is added next shows as a normal row.
     LaunchedEffect(people?.isEmpty()) {
@@ -139,6 +146,16 @@ fun PeopleScreen(
                     )
                 }
             }
+            AddButton(visible = people != null && !inEditMode, onAdd = onAdd)
+        }
+        AnimatedVisibility(
+            visible = people != null && !inEditMode,
+            enter =
+                fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+            exit =
+                fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
+        ) {
+            RoomForMore(onAdd)
         }
         when {
             people == null -> Unit
@@ -172,6 +189,69 @@ private fun <T : Any> rememberLastNonNull(value: T?): T? {
     if (value != null) last[0] = value
     @Suppress("UNCHECKED_CAST")
     return last[0] as T?
+}
+
+/** The + by Edit. It keeps its space while hidden, so Edit and Done stay in the same place. */
+@Composable
+private fun AddButton(visible: Boolean, onAdd: () -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    Box(Modifier.padding(start = 7.dp).size(48.dp)) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.defaultEffectsSpec())
+        ) {
+            IconSquareButton(R.drawable.ic_plus, stringResource(R.string.people_add), onAdd)
+        }
+    }
+}
+
+/** Spec screen 29's butter card: another way to add people. */
+@Composable
+private fun RoomForMore(onAdd: () -> Unit) {
+    val extra = BeenAWhileTheme.extraColors
+    Surface(
+        onClick = onAdd,
+        shape = RoundedCornerShape(26.dp),
+        color = extra.butter,
+        contentColor = extra.onTile,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(46.dp).background(extra.card, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_sparkles),
+                    contentDescription = null,
+                    tint = extra.butterDeep,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.people_room_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    stringResource(R.string.people_room_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extra.onTileVariant
+                )
+            }
+            Text(
+                stringResource(R.string.people_room_add),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
 }
 
 @Composable
@@ -433,39 +513,6 @@ private fun LastReachOut(time: String, ago: String?, timeStyle: TextStyle, agoSt
     }
 }
 
-/** Lets tests find the person icon, which has no text. */
-internal const val AVATAR_ICON_TAG = "avatarIcon"
-
-/** The person's first letter on their pastel, or a person icon when there is no letter. */
-@Composable
-private fun Avatar(initial: String?, colorIndex: Int) {
-    val extra = BeenAWhileTheme.extraColors
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .background(extra.avatars[colorIndex], CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        if (initial != null) {
-            Text(
-                initial,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 19.sp,
-                    lineHeight = 24.sp
-                ),
-                color = extra.onTile
-            )
-        } else {
-            Icon(
-                painterResource(R.drawable.ic_user),
-                contentDescription = null,
-                tint = extra.onTile,
-                modifier = Modifier.size(24.dp).testTag(AVATAR_ICON_TAG)
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> Unit) {
@@ -557,7 +604,8 @@ private fun PeopleScreenPreview() {
                     PersonRow(2, "Priya Sharma", "Priya", "P", 2, 6, TimeAgo.Today),
                     PersonRow(3, "+44 7700 900003", "+44 7700 900003", null, 3, 0, null)
                 ),
-                onRemove = {}
+                onRemove = {},
+                onAdd = {}
             )
         }
     }
