@@ -4,10 +4,16 @@
 package app.brixdorf.beenawhile
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.brixdorf.beenawhile.data.DataStoreSetupRepository
 import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
+import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
+import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import java.time.Clock
 
@@ -23,4 +29,11 @@ class AppContainer(context: Context) {
     ).setDriver(AndroidSQLiteDriver()).build()
 
     val peopleRepository: PeopleRepository = OfflinePeopleRepository(database.personDao(), clock)
+
+    val setupRepository: SetupRepository = DataStoreSetupRepository(
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+    )
+
+    val contactsSource: ContactsSource =
+        AndroidContactsSource(context.contentResolver, context.resources)
 }
