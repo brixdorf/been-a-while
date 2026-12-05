@@ -233,8 +233,10 @@ private fun PersonListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (inEditMode) 4.dp else 16.dp),
+            // In edit mode the remove button's 48dp touch area reaches 10dp into the padding,
+            // so its circle is drawn 18dp in, where avatars start (spec screen 30).
+            .padding(start = if (inEditMode) 8.dp else 18.dp, end = 18.dp)
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (inEditMode) {
@@ -249,15 +251,16 @@ private fun PersonListRow(
                     modifier = Modifier.size(28.dp)
                 )
             }
+            // 16dp after the circle, less the 10dp of touch area around it.
+            Spacer(Modifier.width(6.dp))
         }
         Avatar(person.initial, person.colorIndex)
+        Spacer(Modifier.width(16.dp))
         PersonText(
             person = person,
             showTime = !inEditMode,
             lineWrapper = lineWrapper,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = if (inEditMode) 12.dp else 0.dp)
+            modifier = Modifier.weight(1f)
         )
     }
 }
