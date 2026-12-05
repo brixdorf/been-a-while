@@ -13,6 +13,6 @@ class BeenAWhileApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        MainScope().launch { addSampleData(container.database.personDao(), container.clock) }
+        MainScope().launch { addSampleData(container.database, container.clock) }
     }
 }

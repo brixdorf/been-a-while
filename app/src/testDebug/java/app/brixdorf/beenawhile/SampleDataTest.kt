@@ -40,7 +40,7 @@ class SampleDataTest {
 
     @Test
     fun emptyDatabase_getsTheSamplePeople() = runTest {
-        addSampleData(database.personDao(), clock)
+        addSampleData(database, clock)
 
         val people = repository.observePeople().first()
         assertEquals(
@@ -52,18 +52,18 @@ class SampleDataTest {
 
     @Test
     fun secondStart_addsNothingMore() = runTest {
-        addSampleData(database.personDao(), clock)
-        addSampleData(database.personDao(), clock)
+        addSampleData(database, clock)
+        addSampleData(database, clock)
 
         assertEquals(6, repository.observePeople().first().size)
     }
 
     @Test
     fun afterRemovingEveryone_theyDoNotComeBack() = runTest {
-        addSampleData(database.personDao(), clock)
+        addSampleData(database, clock)
         repository.observePeople().first().forEach { repository.remove(it.id) }
 
-        addSampleData(database.personDao(), clock)
+        addSampleData(database, clock)
 
         assertEquals(0, repository.observePeople().first().size)
     }

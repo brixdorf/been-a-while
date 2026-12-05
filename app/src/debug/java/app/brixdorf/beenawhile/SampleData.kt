@@ -4,7 +4,7 @@
 package app.brixdorf.beenawhile
 
 import app.brixdorf.beenawhile.data.ReachOutMethod
-import app.brixdorf.beenawhile.data.local.PersonDao
+import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import app.brixdorf.beenawhile.data.local.PersonEntity
 import app.brixdorf.beenawhile.data.local.ReachOutEntity
 import java.time.Clock
@@ -14,7 +14,8 @@ import java.time.Duration
  * Debug builds only: fills an empty database with the people from the design spec,
  * until adding people exists. Numbers are from a range kept for TV and films (+44 7700 900xxx).
  */
-suspend fun addSampleData(dao: PersonDao, clock: Clock) {
+suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock) {
+    val dao = database.personDao()
     if (dao.countEveryoneEverAdded() > 0) return
     val now = clock.instant()
     // Name, reach-outs, days since the last one.
