@@ -3,8 +3,6 @@
 
 package app.brixdorf.beenawhile.data.contacts
 
-import android.content.ContentResolver
-import android.content.res.Resources
 import android.net.Uri
 import app.brixdorf.beenawhile.data.PickedContact
 
@@ -31,13 +29,4 @@ interface ContactsSource {
      * or null when it can't be read.
      */
     suspend fun readPicked(uri: Uri): PickedContact?
-}
-
-class AndroidContactsSource(
-    private val resolver: ContentResolver,
-    private val resources: Resources
-) : ContactsSource {
-    override suspend fun loadContacts(): List<Contact> = emptyList()
-
-    override suspend fun readPicked(uri: Uri): PickedContact? = null
 }
