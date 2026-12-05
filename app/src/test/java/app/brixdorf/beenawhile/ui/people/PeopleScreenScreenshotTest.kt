@@ -95,25 +95,42 @@ class PeopleScreenScreenshotTest {
         captureScreenRoboImage("people_remove_sheet_dark.png")
     }
 
+    // A long name, a word too long for any line, and a short name.
+    private val longNames = listOf(
+        PersonRow(
+            1,
+            "Venkataraghavan Subramanian Iyer",
+            "Venkataraghavan",
+            "V",
+            0,
+            128,
+            TimeAgo.Months(11)
+        ),
+        PersonRow(
+            2,
+            "Wolfeschlegelsteinhausenbergerdorff",
+            "Wolfeschlegelsteinhausenbergerdorff",
+            "W",
+            1,
+            3,
+            TimeAgo.Days(4)
+        ),
+        people[2]
+    )
+
     // 2.0 is the largest font size Android offers (Android 14 and newer).
     @Config(qualifiers = "w411dp-h891dp-xhdpi", fontScale = 2.0f)
     @Test
-    fun longName_largestFont() {
-        show(
-            darkTheme = false,
-            list = listOf(
-                PersonRow(
-                    1,
-                    "Venkataraghavan Subramanian Iyer",
-                    "Venkataraghavan",
-                    "V",
-                    0,
-                    128,
-                    TimeAgo.Months(11)
-                ),
-                people[1]
-            )
-        )
+    fun longNames_largestFont() {
+        show(darkTheme = false, list = longNames)
         captureScreenRoboImage("people_long_name_largest_font.png")
+    }
+
+    @Config(qualifiers = "w411dp-h891dp-xhdpi", fontScale = 2.0f)
+    @Test
+    fun longNames_largestFont_editMode() {
+        show(darkTheme = false, list = longNames)
+        openEditMode()
+        captureScreenRoboImage("people_long_name_largest_font_edit.png")
     }
 }
