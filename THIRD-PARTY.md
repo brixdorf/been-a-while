@@ -19,6 +19,8 @@ lists every library inside the app, including the ones these pull in.
 | Room 3 (room3-runtime) | 3.0.3 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/room3 |
 | AndroidX SQLite (sqlite-framework) | 2.7.1 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/sqlite |
 | kotlinx.serialization (core) | 1.13.0 | Apache 2.0 | https://github.com/Kotlin/kotlinx.serialization |
+| DataStore Preferences (datastore-preferences) | 1.3.0 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/datastore |
+| Protocol Buffers, a copy bundled by DataStore (datastore-preferences-external-protobuf) | 1.3.0 | BSD 3-Clause (`licences/Protobuf-BSD-3-Clause.txt`, the text shipped inside the library; it asks for this notice in binary copies) | https://github.com/protocolbuffers/protobuf |
 
 ## Fonts inside the app
 
@@ -35,7 +37,13 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+
+## Pictures inside the app
+
+| Name | By | Licence | Link |
+|---|---|---|---|
+| Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` whose white parts are `#3a3b4a`), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 
 ## Build and test tools only (not inside the app)
 
