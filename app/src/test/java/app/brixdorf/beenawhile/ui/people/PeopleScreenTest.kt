@@ -223,6 +223,9 @@ class PeopleScreenTest {
         text("Edit").performClick()
         composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
         text("Remove Arjun?").assertIsDisplayed()
+        fun top(name: String) = text(name).fetchSemanticsNode().boundsInRoot.top
+        val arjunTop = top("Arjun Kapoor")
+        val rohanTop = top("Rohan Nair")
         val clock = composeTestRule.mainClock
 
         clock.autoAdvance = false
@@ -232,13 +235,17 @@ class PeopleScreenTest {
         assertEquals(listOf(3L), removed)
         // Still sliding away, still about Arjun.
         text("Remove Arjun?").assertExists()
-        // The row is folding up, not gone at once.
-        text("Arjun Kapoor").assertExists()
+        // The row is folding up: the next one is on its way up, not there at once.
+        // (A fading row is only drawn, so tests can't find it by its text.)
+        val rohanPartway = top("Rohan Nair")
+        assertTrue("$arjunTop < $rohanPartway < $rohanTop", rohanPartway in arjunTop..rohanTop)
+        assertTrue(rohanPartway != arjunTop && rohanPartway != rohanTop)
 
         clock.autoAdvance = true
         composeTestRule.waitForIdle()
         text("Remove Arjun?").assertDoesNotExist()
         text("Arjun Kapoor").assertDoesNotExist()
+        assertEquals(arjunTop, top("Rohan Nair"), 0.5f)
     }
 
     @Test
