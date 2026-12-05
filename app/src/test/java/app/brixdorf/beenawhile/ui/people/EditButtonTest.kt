@@ -40,7 +40,8 @@ class EditButtonTest {
                 Surface {
                     PeopleScreen(
                         people = listOf(PersonRow(1, "Mom", "Mom", "M", 0, 12, TimeAgo.Days(2))),
-                        onRemove = {}
+                        onRemove = {},
+                        onAdd = {}
                     )
                 }
             }

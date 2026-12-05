@@ -87,9 +87,12 @@ import kotlinx.coroutines.launch
 
 /** Screens 29 to 31 of the spec: the list, edit mode, and the remove sheet. */
 @Composable
-fun PeopleRoute(viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory)) {
+fun PeopleRoute(
+    onAdd: () -> Unit,
+    viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory)
+) {
     val people by viewModel.people.collectAsStateWithLifecycle()
-    PeopleScreen(people = people, onRemove = viewModel::remove)
+    PeopleScreen(people = people, onRemove = viewModel::remove, onAdd = onAdd)
 }
 
 /** [people] is null while the list loads. */
@@ -97,6 +100,7 @@ fun PeopleRoute(viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel
 fun PeopleScreen(
     people: List<PersonRow>?,
     onRemove: (Long) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -525,7 +529,8 @@ private fun PeopleScreenPreview() {
                     PersonRow(2, "Priya Sharma", "Priya", "P", 2, 6, TimeAgo.Today),
                     PersonRow(3, "+44 7700 900003", "+44 7700 900003", null, 3, 0, null)
                 ),
-                onRemove = {}
+                onRemove = {},
+                onAdd = {}
             )
         }
     }

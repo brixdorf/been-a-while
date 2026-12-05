@@ -70,7 +70,9 @@ class PeopleScreenTest {
 
     private fun show(list: List<PersonRow>? = people) {
         composeTestRule.setContent {
-            BeenAWhileTheme { PeopleScreen(people = list, onRemove = { removed += it }) }
+            BeenAWhileTheme {
+                PeopleScreen(people = list, onRemove = { removed += it }, onAdd = {})
+            }
         }
     }
 
@@ -217,7 +219,8 @@ class PeopleScreenTest {
                     onRemove = { id ->
                         removed += id
                         list = list.filterNot { it.id == id }
-                    }
+                    },
+                    onAdd = {}
                 )
             }
         }
@@ -372,7 +375,8 @@ class PeopleScreenTest {
             BeenAWhileTheme {
                 PeopleScreen(
                     people = list,
-                    onRemove = { id -> list = list.filterNot { it.id == id } }
+                    onRemove = { id -> list = list.filterNot { it.id == id } },
+                    onAdd = {}
                 )
             }
         }
@@ -394,7 +398,9 @@ class PeopleScreenTest {
     fun editModeAndTheRemoveSheet_comeBackAfterTheScreenIsRebuilt() {
         val restorationTester = StateRestorationTester(composeTestRule)
         restorationTester.setContent {
-            BeenAWhileTheme { PeopleScreen(people = people, onRemove = { removed += it }) }
+            BeenAWhileTheme {
+                PeopleScreen(people = people, onRemove = { removed += it }, onAdd = {})
+            }
         }
         text("Edit").performClick()
         composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
@@ -422,5 +428,43 @@ class PeopleScreenTest {
         text("Your people").assertIsDisplayed()
         text("Your circle is empty").assertDoesNotExist()
         text("Edit").assertDoesNotExist()
+    }
+
+    private var addTaps = 0
+
+    private fun showWithAdd(list: List<PersonRow>) {
+        composeTestRule.setContent {
+            BeenAWhileTheme { PeopleScreen(people = list, onRemove = {}, onAdd = { addTaps++ }) }
+        }
+    }
+
+    @Test
+    fun roomForMoreCard_andThePlus_bothOpenThePicker() {
+        showWithAdd(people)
+
+        text("Room for more").assertIsDisplayed()
+        text("Anyone else on your mind?").assertIsDisplayed()
+        text("Add").performClick()
+        composeTestRule.onNodeWithContentDescription("Add people").performClick()
+
+        assertEquals(2, addTaps)
+    }
+
+    @Test
+    fun editMode_hidesTheCardAndThePlus() {
+        showWithAdd(people)
+
+        text("Edit").performClick()
+
+        text("Room for more").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Add people").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyList_stillShowsTheCard() {
+        showWithAdd(emptyList())
+
+        text("Room for more").assertIsDisplayed()
+        text("Your circle is empty").assertIsDisplayed()
     }
 }

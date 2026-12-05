@@ -88,7 +88,7 @@ fun BeenAWhileApp() {
             transitionSpec = { fadeThrough() },
             entryProvider = entryProvider {
                 entry<TodayKey> {}
-                entry<PeopleKey> { PeopleRoute() }
+                entry<PeopleKey> { PeopleRoute(onAdd = {}) }
                 entry<StatsKey> {}
             }
         )
