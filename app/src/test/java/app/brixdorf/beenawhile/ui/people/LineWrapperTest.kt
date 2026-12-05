@@ -5,9 +5,13 @@ package app.brixdorf.beenawhile.ui.people
 
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
 
+// Robolectric, because wrapping uses Android's line-break rules (android.icu).
+@RunWith(AndroidJUnit4::class)
 class LineWrapperTest {
     private val measured = mutableListOf<String>()
 
