@@ -27,39 +27,51 @@ class LineWrapper(private val measure: (String, TextStyle) -> Int) {
 }
 
 /**
- * Wraps [text] between words, never inside one, into at most [maxLines] lines that each [fits].
- * Text that needs more lines ends after a whole word with "…". A word too long for a line
- * is cut short with "…", and nothing after it is shown.
+ * Wraps [text] into at most [maxLines] lines that each [fits], breaking only where Android's
+ * line-break rules allow: at spaces, between Chinese or Japanese characters, between Thai
+ * words. Text that needs more lines ends after a whole piece with "…". A piece too long for a
+ * line is cut between whole letters with "…", and nothing after it is shown.
  */
 fun wrapWords(text: String, maxLines: Int, fits: (String) -> Boolean): WrappedText {
-    val lines = mutableListOf<String>()
-    for (word in text.split(' ').filter { it.isNotEmpty() }) {
+    val lines = mutableListOf<List<String>>()
+    for (piece in linePieces(text.split(' ').filter { it.isNotEmpty() }.joinToString(" "))) {
         val last = lines.lastOrNull()
         when {
-            last != null && fits("$last $word") -> lines[lines.lastIndex] = "$last $word"
+            last != null && fits(shown(last + piece)) -> lines[lines.lastIndex] = last + piece
 
-            lines.size < maxLines && fits(word) -> lines += word
+            lines.size < maxLines && fits(piece.trimEnd()) -> lines += listOf(piece)
 
             else -> {
-                if (lines.size < maxLines) lines += word
-                lines[lines.lastIndex] = withEllipsis(lines.last(), fits)
-                return WrappedText(lines.joinToString("\n"), cut = true)
+                if (lines.size < maxLines) lines += listOf(piece)
+                val shownLines = lines.dropLast(1).map(::shown) + withEllipsis(lines.last(), fits)
+                return WrappedText(shownLines.joinToString("\n"), cut = true)
             }
         }
     }
-    return WrappedText(lines.joinToString("\n"), cut = false)
+    return WrappedText(lines.joinToString("\n", transform = ::shown), cut = false)
 }
 
-/** Ends [line] with "…" after its last whole word that leaves room, or cuts a lone word short. */
-private fun withEllipsis(line: String, fits: (String) -> Boolean): String {
-    var words = line.split(' ')
-    while (words.size > 1 && !fits(words.joinToString(" ") + "…")) words = words.dropLast(1)
-    val kept = words.joinToString(" ")
-    if (fits("$kept…")) return "$kept…"
+/** [text] in pieces, each ending where Android's line-break rules allow a new line. */
+private fun linePieces(text: String): List<String> {
+    val breaks = BreakIterator.getLineInstance().apply { setText(text) }
+    return generateSequence(breaks.first()) { breaks.next().takeIf { it != BreakIterator.DONE } }
+        .zipWithNext { start, end -> text.substring(start, end) }
+        .toList()
+}
+
+/** A line as shown: its pieces, without the space at the end. */
+private fun shown(pieces: List<String>) = pieces.joinToString("").trimEnd()
+
+/** Ends a line with "…" after its last whole piece that leaves room, or cuts a lone piece short. */
+private fun withEllipsis(pieces: List<String>, fits: (String) -> Boolean): String {
+    var kept = pieces
+    while (kept.size > 1 && !fits(shown(kept) + "…")) kept = kept.dropLast(1)
+    val line = shown(kept)
+    if (fits("$line…")) return "$line…"
     // Keep as many whole letters as fit, and always at least one.
-    val ends = letterEnds(kept)
-    val end = ends.lastOrNull { fits(kept.substring(0, it) + "…") } ?: ends.first()
-    return kept.substring(0, end) + "…"
+    val ends = letterEnds(line)
+    val end = ends.lastOrNull { fits(line.substring(0, it) + "…") } ?: ends.first()
+    return line.substring(0, end) + "…"
 }
 
 /** Where [word] can be cut without splitting a letter, by Android's rules (they keep क्ष whole). */
