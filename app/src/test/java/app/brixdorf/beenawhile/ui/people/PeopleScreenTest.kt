@@ -206,6 +206,42 @@ class PeopleScreenTest {
     }
 
     @Test
+    fun confirmingRemove_startsRemovingWhileTheSheetSlidesAway_andTheRowFoldsUp() {
+        // Like the database: removing someone takes them off the list.
+        var list by mutableStateOf(people)
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                PeopleScreen(
+                    people = list,
+                    onRemove = { id ->
+                        removed += id
+                        list = list.filterNot { it.id == id }
+                    }
+                )
+            }
+        }
+        text("Edit").performClick()
+        composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
+        text("Remove Arjun?").assertIsDisplayed()
+        val clock = composeTestRule.mainClock
+
+        clock.autoAdvance = false
+        text("Remove").performClick()
+        clock.advanceTimeBy(50)
+
+        assertEquals(listOf(3L), removed)
+        // Still sliding away, still about Arjun.
+        text("Remove Arjun?").assertExists()
+        // The row is folding up, not gone at once.
+        text("Arjun Kapoor").assertExists()
+
+        clock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        text("Remove Arjun?").assertDoesNotExist()
+        text("Arjun Kapoor").assertDoesNotExist()
+    }
+
+    @Test
     fun removeSheet_withOneReachOut_usesSingular() {
         show()
         text("Edit").performClick()
