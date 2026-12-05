@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +76,11 @@ fun PeopleScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var pendingRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
     val inEditMode = editing && !people.isNullOrEmpty()
+
+    // Edit mode ends with the last person, so whoever is added next shows as a normal row.
+    LaunchedEffect(people?.isEmpty()) {
+        if (people?.isEmpty() == true) editing = false
+    }
 
     Column(
         modifier = modifier
