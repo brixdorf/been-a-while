@@ -35,7 +35,7 @@ class AppContainer(context: Context) {
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
     )
 
-    val phoneNumbers = PhoneNumbers("")
+    val phoneNumbers = PhoneNumbers(PhoneNumbers.countryOf(context))
 
     val contactsSource: ContactsSource =
         AndroidContactsSource(context.contentResolver, context.resources)
