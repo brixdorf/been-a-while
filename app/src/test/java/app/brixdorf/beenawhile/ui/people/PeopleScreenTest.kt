@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,6 +137,42 @@ class PeopleScreenTest {
             assertEquals((16 + 28).dp.toPx(), editAvatarCentre - circle.right, 0.5f)
             assertEquals((18 + 28).dp.toPx(), avatarCentre - cardLeft, 0.5f)
         }
+    }
+
+    private fun avatarLeft(letter: String = "M") =
+        text(letter, unmerged = true).fetchSemanticsNode().boundsInRoot.left
+
+    @Test
+    fun editMode_circlesSlideAndTheTimeFades_insteadOfJumping() {
+        show()
+        val clock = composeTestRule.mainClock
+        val normalLeft = avatarLeft()
+
+        clock.autoAdvance = false
+        text("Edit").performClick()
+        clock.advanceTimeBy(100)
+        // Partway in: the circle is arriving, the time is still fading out.
+        composeTestRule.onNodeWithContentDescription("Remove Mom").assertExists()
+        text("2 days").assertExists()
+        val partwayIn = avatarLeft()
+        clock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        val editLeft = avatarLeft()
+        text("2 days").assertDoesNotExist()
+        assertTrue("$normalLeft < $partwayIn < $editLeft", partwayIn in normalLeft..editLeft)
+        assertTrue(partwayIn != normalLeft && partwayIn != editLeft)
+
+        clock.autoAdvance = false
+        text("Done").performClick()
+        clock.advanceTimeBy(100)
+        // Partway out: the circle is leaving, the time is fading back in.
+        composeTestRule.onNodeWithContentDescription("Remove Mom").assertExists()
+        text("2 days").assertExists()
+        val partwayOut = avatarLeft()
+        clock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Remove Mom").assertDoesNotExist()
+        assertTrue(partwayOut > normalLeft && partwayOut < editLeft)
     }
 
     @Test
