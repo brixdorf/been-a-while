@@ -150,7 +150,7 @@ class PickerViewModel(
             .map { PickedContact(it.lookupKey, it.name, picked.getValue(it.lookupKey)) }
         val remove = startingPicks.keys - picked.keys
         viewModelScope.launch {
-            peopleRepository.save(add, remove)
+            peopleRepository.save(add, remove, contacts.mapTo(HashSet()) { it.lookupKey })
             if (inSetup) setupRepository.markSetupDone()
             _saved.value = true
         }

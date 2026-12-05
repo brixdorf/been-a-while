@@ -51,5 +51,5 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
         add: List<PickedContact>,
         remove: Set<String>,
         contactKeys: Set<String>?
-    ) = dao.save(add, remove, clock.millis())
+    ) = dao.save(add, remove, clock.millis(), contactKeys)
 }
