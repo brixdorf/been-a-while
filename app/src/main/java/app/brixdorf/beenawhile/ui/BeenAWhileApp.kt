@@ -5,6 +5,12 @@ package app.brixdorf.beenawhile.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,6 +85,7 @@ fun BeenAWhileApp() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator()
             ),
+            transitionSpec = { fadeThrough() },
             entryProvider = entryProvider {
                 entry<TodayKey> {}
                 entry<PeopleKey> { PeopleRoute() }
@@ -86,6 +93,19 @@ fun BeenAWhileApp() {
             }
         )
     }
+}
+
+/**
+ * Material's fade-through, for screens that aren't related, like tabs: the old screen fades
+ * out quickly, then the new one fades in while growing from 92%.
+ */
+private fun fadeThrough(): ContentTransform {
+    val outMillis = 90
+    val inMillis = 210
+    return (
+        fadeIn(tween(inMillis, delayMillis = outMillis)) +
+            scaleIn(tween(inMillis, delayMillis = outMillis), initialScale = 0.92f)
+        ) togetherWith fadeOut(tween(outMillis))
 }
 
 /** A floating bar on paper (raised in dark mode), as in the spec. */
