@@ -29,7 +29,7 @@ class LineWrapper(private val measure: (String, TextStyle) -> Int) {
 /**
  * Wraps [text] into at most [maxLines] lines that each [fits], breaking only where Android's
  * line-break rules allow: at spaces, between Chinese or Japanese characters, between Thai
- * words. Text that needs more lines ends after a whole piece with "…". A piece too long for a
+ * words. Never after a hyphen, so Mary-Jane and reach-outs stay whole. Text that needs more lines ends after a whole piece with "…". A piece too long for a
  * line is cut between whole letters with "…", and nothing after it is shown.
  */
 fun wrapWords(text: String, maxLines: Int, fits: (String) -> Boolean): WrappedText {
@@ -51,10 +51,14 @@ fun wrapWords(text: String, maxLines: Int, fits: (String) -> Boolean): WrappedTe
     return WrappedText(lines.joinToString("\n", transform = ::shown), cut = false)
 }
 
-/** [text] in pieces, each ending where Android's line-break rules allow a new line. */
+/**
+ * [text] in pieces, each ending where Android's line-break rules allow a new line, except
+ * after a hyphen.
+ */
 private fun linePieces(text: String): List<String> {
     val breaks = BreakIterator.getLineInstance().apply { setText(text) }
     return generateSequence(breaks.first()) { breaks.next().takeIf { it != BreakIterator.DONE } }
+        .filter { it == 0 || it == text.length || text[it - 1] != '-' }
         .zipWithNext { start, end -> text.substring(start, end) }
         .toList()
 }
