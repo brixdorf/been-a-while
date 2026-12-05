@@ -54,6 +54,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Compose UI Test (ui-test-junit4, ui-test-manifest, ui-tooling) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | Robolectric | 4.18.1 | MIT | https://github.com/robolectric/robolectric |
 | kotlinx.coroutines test | 1.11.0 | Apache 2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| Roborazzi (Gradle plugin and library) | 1.81.0 | Apache 2.0 | https://github.com/takahirom/roborazzi |
 
 ## Pictures in this repository only (not inside the app)
 
