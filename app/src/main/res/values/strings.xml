@@ -94,4 +94,10 @@
     <string name="number_body">Used for calls and WhatsApp. You can change it later.</string>
     <string name="number_use">Use this number</string>
 
+    <!-- Spec screen 29 -->
+    <string name="people_room_title">Room for more</string>
+    <string name="people_room_body">Anyone else on your mind?</string>
+    <string name="people_room_add">Add</string>
+    <!-- Read out by screen readers for the + button. -->
+    <string name="people_add">Add people</string>
 </resources>

@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.ui.components.Avatar
+import app.brixdorf.beenawhile.ui.components.IconSquareButton
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import kotlinx.coroutines.launch
 
@@ -106,6 +107,7 @@ fun PeopleScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var pendingRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
     val inEditMode = editing && !people.isNullOrEmpty()
+    val motion = MaterialTheme.motionScheme
 
     // Edit mode ends with the last person, so whoever is added next shows as a normal row.
     LaunchedEffect(people?.isEmpty()) {
@@ -144,6 +146,16 @@ fun PeopleScreen(
                     )
                 }
             }
+            AddButton(visible = people != null && !inEditMode, onAdd = onAdd)
+        }
+        AnimatedVisibility(
+            visible = people != null && !inEditMode,
+            enter =
+                fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+            exit =
+                fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
+        ) {
+            RoomForMore(onAdd)
         }
         when {
             people == null -> Unit
@@ -177,6 +189,69 @@ private fun <T : Any> rememberLastNonNull(value: T?): T? {
     if (value != null) last[0] = value
     @Suppress("UNCHECKED_CAST")
     return last[0] as T?
+}
+
+/** The + by Edit. It keeps its space while hidden, so Edit and Done stay in the same place. */
+@Composable
+private fun AddButton(visible: Boolean, onAdd: () -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    Box(Modifier.padding(start = 7.dp).size(48.dp)) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.defaultEffectsSpec())
+        ) {
+            IconSquareButton(R.drawable.ic_plus, stringResource(R.string.people_add), onAdd)
+        }
+    }
+}
+
+/** Spec screen 29's butter card: another way to add people. */
+@Composable
+private fun RoomForMore(onAdd: () -> Unit) {
+    val extra = BeenAWhileTheme.extraColors
+    Surface(
+        onClick = onAdd,
+        shape = RoundedCornerShape(26.dp),
+        color = extra.butter,
+        contentColor = extra.onTile,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(46.dp).background(extra.card, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_sparkles),
+                    contentDescription = null,
+                    tint = extra.butterDeep,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.people_room_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    stringResource(R.string.people_room_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extra.onTileVariant
+                )
+            }
+            Text(
+                stringResource(R.string.people_room_add),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
 }
 
 @Composable
