@@ -41,5 +41,6 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
 
     override suspend fun remove(personId: Long) = dao.markRemoved(personId, clock.millis())
 
-    override suspend fun save(add: List<PickedContact>, remove: Set<String>) = Unit
+    override suspend fun save(add: List<PickedContact>, remove: Set<String>) =
+        dao.save(add, remove, clock.millis())
 }

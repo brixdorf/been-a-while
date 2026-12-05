@@ -6,6 +6,9 @@ package app.brixdorf.beenawhile.data.local
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
+import app.brixdorf.beenawhile.data.PickedContact
 import kotlinx.coroutines.flow.Flow
 
 /** A person on the list, with what the list shows about their reach-outs. */
@@ -40,6 +43,47 @@ interface PersonDao {
 
     @Query("UPDATE person SET removedAt = :removedAt WHERE id = :id")
     suspend fun markRemoved(id: Long, removedAt: Long)
+
+    @Query("SELECT * FROM person WHERE lookupKey = :lookupKey LIMIT 1")
+    suspend fun findByLookupKey(lookupKey: String): PersonEntity?
+
+    @Update
+    suspend fun updatePerson(person: PersonEntity)
+
+    @Query(
+        "UPDATE person SET removedAt = :removedAt WHERE removedAt IS NULL AND lookupKey IN (:lookupKeys)"
+    )
+    suspend fun markRemovedByLookupKey(lookupKeys: Set<String>, removedAt: Long)
+
+    /**
+     * Adds [add] (bringing back anyone removed, with their reach-outs, and updating names and
+     * numbers) and removes [remove] by lookup key, all at once.
+     */
+    @Transaction
+    suspend fun save(add: List<PickedContact>, remove: Set<String>, now: Long) {
+        if (remove.isNotEmpty()) markRemovedByLookupKey(remove, now)
+        add.forEach { contact ->
+            val existing = findByLookupKey(contact.lookupKey)
+            if (existing == null) {
+                insertPerson(
+                    PersonEntity(
+                        name = contact.name,
+                        phoneNumber = contact.phoneNumber,
+                        lookupKey = contact.lookupKey,
+                        addedAt = now
+                    )
+                )
+            } else {
+                updatePerson(
+                    existing.copy(
+                        name = contact.name,
+                        phoneNumber = contact.phoneNumber,
+                        removedAt = null
+                    )
+                )
+            }
+        }
+    }
 
     /** Everyone ever added, removed people included. */
     @Query("SELECT COUNT(*) FROM person")
