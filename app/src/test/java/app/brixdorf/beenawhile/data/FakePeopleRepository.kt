@@ -13,12 +13,20 @@ class FakePeopleRepository(people: List<Person> = emptyList()) : PeopleRepositor
 
     override fun observePeople(): Flow<List<Person>> = people
 
-    override suspend fun save(add: List<PickedContact>, remove: Set<String>) {
+    override suspend fun save(
+        add: List<PickedContact>,
+        remove: Set<String>,
+        contactKeys: Set<String>?
+    ) {
         saved += Saved(add, remove)
+        savedContactKeys += contactKeys
     }
 
     /** Each call to [save], in order. */
     val saved = mutableListOf<Saved>()
+
+    /** The phone's contact keys given with each call to [save]. */
+    val savedContactKeys = mutableListOf<Set<String>?>()
 
     data class Saved(val add: List<PickedContact>, val remove: Set<String>)
 

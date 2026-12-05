@@ -287,4 +287,14 @@ class PickerViewModelTest {
         // Well under one 16 ms frame, and it runs off the main thread anyway.
         assertTrue("Median ${times[10]} ms", times[10] < 8.0)
     }
+
+    // So someone whose contact was merged into another is matched by number, not added twice.
+    @Test
+    fun save_givesEveryContactOnThePhone() = run { viewModel, repository ->
+        viewModel.toggle(mom)
+
+        viewModel.save()
+
+        assertEquals(listOf(all.map { it.lookupKey }.toSet()), repository.savedContactKeys)
+    }
 }
