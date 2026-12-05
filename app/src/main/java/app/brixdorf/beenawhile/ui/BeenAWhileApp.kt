@@ -119,59 +119,62 @@ private fun AppNavigation(startInSetup: Boolean) {
 
     fun done(inSetup: Boolean) = if (inSetup) finishSetup() else backStack.removeLastOrNull()
 
-    NavDisplay(
-        backStack = backStack,
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator()
-        ),
-        transitionSpec = { sharedAxisX(slide, forward = true) },
-        popTransitionSpec = { sharedAxisX(slide, forward = false) },
-        predictivePopTransitionSpec = { sharedAxisX(slide, forward = false) },
-        entryProvider = entryProvider {
-            entry<WelcomeKey> { WelcomeScreen(onNext = { backStack.add(ContactsAskKey) }) }
-            entry<ContactsAskKey> {
-                ContactsAskRoute(
-                    onBack = { backStack.removeLastOrNull() },
-                    onContactsAllowed = { backStack.add(PickerKey(inSetup = true)) },
-                    onContactsRefused = { backStack.add(OneByOneKey(inSetup = true)) },
-                    onOneByOne = { backStack.add(OneByOneKey(inSetup = true)) }
-                )
+    // The screen's background, and the theme's text colour for every screen on it.
+    Surface(color = MaterialTheme.colorScheme.background) {
+        NavDisplay(
+            backStack = backStack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
+            transitionSpec = { sharedAxisX(slide, forward = true) },
+            popTransitionSpec = { sharedAxisX(slide, forward = false) },
+            predictivePopTransitionSpec = { sharedAxisX(slide, forward = false) },
+            entryProvider = entryProvider {
+                entry<WelcomeKey> { WelcomeScreen(onNext = { backStack.add(ContactsAskKey) }) }
+                entry<ContactsAskKey> {
+                    ContactsAskRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        onContactsAllowed = { backStack.add(PickerKey(inSetup = true)) },
+                        onContactsRefused = { backStack.add(OneByOneKey(inSetup = true)) },
+                        onOneByOne = { backStack.add(OneByOneKey(inSetup = true)) }
+                    )
+                }
+                entry<PickerKey> { key ->
+                    PickerRoute(
+                        inSetup = key.inSetup,
+                        onBack = { backStack.removeLastOrNull() },
+                        onDone = { done(key.inSetup) }
+                    )
+                }
+                entry<OneByOneKey> { key ->
+                    OneByOneRoute(
+                        inSetup = key.inSetup,
+                        onBack = { backStack.removeLastOrNull() },
+                        onDone = { done(key.inSetup) },
+                        onContactsAllowed = { replaceLast(PickerKey(key.inSetup)) }
+                    )
+                }
+                // Setup ending and the tabs are unrelated screens, so they fade through.
+                entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
+                    HomeScreen(
+                        onAdd = {
+                            val mayRead = context.mayReadContacts()
+                            backStack.add(
+                                if (mayRead) {
+                                    PickerKey(
+                                        inSetup = false
+                                    )
+                                } else {
+                                    OneByOneKey(inSetup = false)
+                                }
+                            )
+                        }
+                    )
+                }
             }
-            entry<PickerKey> { key ->
-                PickerRoute(
-                    inSetup = key.inSetup,
-                    onBack = { backStack.removeLastOrNull() },
-                    onDone = { done(key.inSetup) }
-                )
-            }
-            entry<OneByOneKey> { key ->
-                OneByOneRoute(
-                    inSetup = key.inSetup,
-                    onBack = { backStack.removeLastOrNull() },
-                    onDone = { done(key.inSetup) },
-                    onContactsAllowed = { replaceLast(PickerKey(key.inSetup)) }
-                )
-            }
-            // Setup ending and the tabs are unrelated screens, so they fade through.
-            entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
-                HomeScreen(
-                    onAdd = {
-                        val mayRead = context.mayReadContacts()
-                        backStack.add(
-                            if (mayRead) {
-                                PickerKey(
-                                    inSetup = false
-                                )
-                            } else {
-                                OneByOneKey(inSetup = false)
-                            }
-                        )
-                    }
-                )
-            }
-        }
-    )
+        )
+    }
 }
 
 /**
