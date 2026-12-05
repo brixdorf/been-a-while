@@ -79,7 +79,11 @@ class PeopleScreenLargeTextTest {
         // At most two lines, and Android added no line breaks of its own.
         assertTrue("'$shown' has more than 2 lines", lines.size <= 2)
         assertEquals("'$shown' was wrapped again", lines.size, layout.lineCount)
-        assertTrue("'$shown' is wider than its space", !layout.didOverflowWidth)
+        // Every line fits its space. (Not didOverflowWidth: for text that doesn't wrap, it
+        // compares with the whole space, so it says "too wide" even when the text fits.)
+        val space = layout.layoutInput.constraints.maxWidth
+        val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
+        assertTrue("'$shown' is $widest px wide in $space px", widest <= space)
         // Every word shown is whole, except one cut short with "…" at the very end.
         val words = fullText.split(' ')
         val shownWords = shown.removeSuffix("…").split(' ', '\n')
