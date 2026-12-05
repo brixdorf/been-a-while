@@ -84,6 +84,15 @@ class WrapWordsTest {
         wrap("लक्ष्मी प्रिया शर्मा", 13)
     )
 
+    // Android would allow "Ann Mary-" on the first line; a hyphen is never a place to break.
+    @Test
+    fun hyphenatedName_neverBreaksAtTheHyphen() =
+        assertEquals(WrappedText("Ann\nMary-Jane", cut = false), wrap("Ann Mary-Jane", 9))
+
+    @Test
+    fun count_neverBreaksAtTheHyphen() =
+        assertEquals(WrappedText("12\nreach-outs", cut = false), wrap("12 reach-outs", 10))
+
     // Chinese has no spaces; Android lets lines break between any two characters.
     @Test
     fun chineseName_wrapsBetweenCharacters() =

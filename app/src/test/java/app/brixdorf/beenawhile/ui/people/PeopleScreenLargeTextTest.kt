@@ -54,6 +54,8 @@ class PeopleScreenLargeTextTest {
         TimeAgo.Days(4)
     )
     private val shortName = PersonRow(3, "Mom", "Mom", "M", 2, 12, TimeAgo.Days(2))
+    private val hyphenatedName =
+        PersonRow(4, "Mary-Jane Fernandes", "Mary-Jane", "M", 3, 12, TimeAgo.Days(2))
 
     private fun show(list: List<PersonRow>) {
         composeTestRule.setContent {
@@ -150,6 +152,18 @@ class PeopleScreenLargeTextTest {
         val time = text("2 days").getUnclippedBoundsInRoot()
         text("ago").assertIsDisplayed()
         assertTrue("time should be right of the name", time.left >= name.right)
+    }
+
+    // On the phone, Android's rules gave "12 reach-" and "outs" here.
+    @Test
+    fun hyphenatedNameAndCount_neverBreakAtTheHyphen() {
+        show(listOf(hyphenatedName))
+
+        for (fullText in listOf("Mary-Jane Fernandes", "12 reach-outs")) {
+            val (shown, _) = shown(fullText)
+            assertTrue("'$shown' breaks at a hyphen", shown.lines().none { it.endsWith("-") })
+            assertWrappedOnlyWhereAndroidAllows(fullText)
+        }
     }
 
     @Test
