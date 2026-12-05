@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -197,6 +198,11 @@ private fun PeopleList(
     onRemoveClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // One for the whole list, so rows scrolling back into view don't measure their text again.
+    val measurer = rememberTextMeasurer()
+    val lineWrapper = remember(measurer) {
+        LineWrapper { text, style -> measurer.measure(text, style, softWrap = false).size.width }
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -206,14 +212,24 @@ private fun PeopleList(
         LazyColumn {
             itemsIndexed(people, key = { _, person -> person.id }) { index, person ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PersonListRow(person, inEditMode, onRemoveClick = { onRemoveClick(person.id) })
+                PersonListRow(
+                    person,
+                    inEditMode,
+                    lineWrapper,
+                    onRemoveClick = { onRemoveClick(person.id) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PersonListRow(person: PersonRow, inEditMode: Boolean, onRemoveClick: () -> Unit) {
+private fun PersonListRow(
+    person: PersonRow,
+    inEditMode: Boolean,
+    lineWrapper: LineWrapper,
+    onRemoveClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -238,6 +254,7 @@ private fun PersonListRow(person: PersonRow, inEditMode: Boolean, onRemoveClick:
         PersonText(
             person = person,
             showTime = !inEditMode,
+            lineWrapper = lineWrapper,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = if (inEditMode) 12.dp else 0.dp)
@@ -251,7 +268,12 @@ private fun PersonListRow(person: PersonRow, inEditMode: Boolean, onRemoveClick:
  * have to be cut, it moves under the count instead, on one line.
  */
 @Composable
-private fun PersonText(person: PersonRow, showTime: Boolean, modifier: Modifier = Modifier) {
+private fun PersonText(
+    person: PersonRow,
+    showTime: Boolean,
+    lineWrapper: LineWrapper,
+    modifier: Modifier = Modifier
+) {
     val typography = MaterialTheme.typography
     val nameStyle = typography.titleMedium
     val countStyle = typography.bodySmall
@@ -270,14 +292,11 @@ private fun PersonText(person: PersonRow, showTime: Boolean, modifier: Modifier 
     val time = timeAgo?.let { timeAgoText(it) }
     val ago = stringResource(R.string.time_ago)
         .takeIf { timeAgo != null && timeAgo != TimeAgo.Today && timeAgo != TimeAgo.Yesterday }
-    val measurer = rememberTextMeasurer()
     val gap = 16.dp
 
     BoxWithConstraints(modifier) {
-        fun width(text: String, style: TextStyle) =
-            measurer.measure(text, style, softWrap = false).size.width
-        fun wrap(text: String, style: TextStyle, space: Int) =
-            wrapWords(text, maxLines = 2) { width(it, style) <= space }
+        val width = lineWrapper::width
+        val wrap = lineWrapper::wrap
 
         val fullSpace = constraints.maxWidth
         val besideSpace = if (time == null) {
@@ -327,7 +346,7 @@ private fun PersonText(person: PersonRow, showTime: Boolean, modifier: Modifier 
     }
 }
 
-/** Lines from [wrapWords], shown as they are. Screen readers read the [full] text. */
+/** Lines from [LineWrapper.wrap], shown as they are. Screen readers read the [full] text. */
 @Composable
 private fun WrappedLines(
     wrapped: WrappedText,

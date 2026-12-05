@@ -9,12 +9,21 @@ import androidx.compose.ui.text.TextStyle
 /** [text] split into lines; [cut] is true when it was shortened and ends with "…". */
 data class WrappedText(val text: String, val cut: Boolean)
 
-/** Not finished: measures every time. [measure] gives a text's width in pixels. */
+/**
+ * Wraps text into lines and keeps every width and result, per text, font size and width, so
+ * rows that scroll back into view don't measure again. [measure] gives a text's width in pixels.
+ */
 class LineWrapper(private val measure: (String, TextStyle) -> Int) {
-    fun width(text: String, style: TextStyle): Int = measure(text, style)
+    private val widths = HashMap<Pair<String, TextStyle>, Int>()
+    private val wrapped = HashMap<Triple<String, TextStyle, Int>, WrappedText>()
+
+    fun width(text: String, style: TextStyle): Int =
+        widths.getOrPut(text to style) { measure(text, style) }
 
     fun wrap(text: String, style: TextStyle, space: Int): WrappedText =
-        wrapWords(text, maxLines = 2) { width(it, style) <= space }
+        wrapped.getOrPut(Triple(text, style, space)) {
+            wrapWords(text, maxLines = 2) { width(it, style) <= space }
+        }
 }
 
 /**
