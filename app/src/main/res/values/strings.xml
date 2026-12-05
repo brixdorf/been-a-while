@@ -42,4 +42,56 @@
     <string name="remove_add_back">You can add them back any time.</string>
     <string name="remove_keep">Keep</string>
     <string name="remove_confirm">Remove</string>
+    <!-- Shared -->
+    <string name="back">Back</string>
+    <string name="continue_button">Continue</string>
+
+    <!-- Spec screen 2 -->
+    <string name="welcome_title_start">Been a</string>
+    <!-- Drawn with a pen circle around it. -->
+    <string name="welcome_title_circled">while?</string>
+    <string name="welcome_body">The people who care about you are one call away. This app helps you actually make that call.</string>
+    <string name="welcome_next">Next</string>
+
+    <!-- Spec screen 3 -->
+    <string name="contacts_ask_title_start">First, find</string>
+    <!-- Drawn with a pen circle around it. -->
+    <string name="contacts_ask_title_circled">your people</string>
+    <string name="contacts_ask_body">We\'ll show your contacts so you can pick who to stay close to. They never leave your phone.</string>
+    <string name="contacts_ask_show">Show my contacts</string>
+    <string name="contacts_ask_one_by_one">Add people one by one</string>
+
+    <!-- Spec screen 5 -->
+    <string name="one_by_one_title">That\'s okay</string>
+    <string name="one_by_one_body">Add people one at a time instead. Android only shares the person you pick.</string>
+    <string name="one_by_one_add">Add a person</string>
+    <string name="one_by_one_settings">Allow contacts in Settings</string>
+    <string name="one_by_one_no_chooser">No app on your phone can pick a contact. You can allow contacts in Settings instead.</string>
+    <!-- %d is shown in bold. -->
+    <plurals name="one_by_one_added">
+        <item quantity="one">%d added</item>
+        <item quantity="other">%d added</item>
+    </plurals>
+
+    <!-- Spec screens 7 and 8 -->
+    <string name="picker_title">Choose your people</string>
+    <!-- Handwritten. The hyphen in 7-10 doesn\'t break. -->
+    <string name="picker_hint">Select as many people as you want, 7‑10 is a good starting point</string>
+    <string name="picker_search">Search contacts</string>
+    <plurals name="picker_numbers">
+        <item quantity="one">%d number</item>
+        <item quantity="other">%d numbers</item>
+    </plurals>
+    <string name="picker_no_number">No number</string>
+    <string name="picker_no_match">No contacts match</string>
+    <string name="picker_no_contacts">No contacts on this phone yet. Add some in your Contacts app, then come back.</string>
+    <!-- %d is shown in bold. -->
+    <plurals name="picker_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="number_title">Which number for %1$s?</string>
+    <string name="number_body">Used for calls and WhatsApp. You can change it later.</string>
+    <string name="number_use">Use this number</string>
+
 </resources>
