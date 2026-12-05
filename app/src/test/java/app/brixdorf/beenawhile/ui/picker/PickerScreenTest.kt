@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -77,7 +78,7 @@ class PickerScreenTest {
         text("Choose your people").assertIsDisplayed()
         text("Select as many people as you want, 7‑10 is a good starting point").assertIsDisplayed()
         text("Search contacts").assertIsDisplayed()
-        text("A").assertIsDisplayed()
+        composeTestRule.onNode(hasText("A") and isHeading()).assertIsDisplayed()
         text("Arjun Kapoor").assertIsDisplayed()
         text("2 numbers").assertIsDisplayed()
         text("Mom").assertIsDisplayed()

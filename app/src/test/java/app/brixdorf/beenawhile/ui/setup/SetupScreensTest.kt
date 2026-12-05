@@ -58,7 +58,8 @@ class SetupScreensTest {
             )
         }
 
-        text("First, find your people").assertIsDisplayed()
+        // A no-break space keeps the circled words on one line.
+        text("First, find your\u00A0people").assertIsDisplayed()
         text(
             "We'll show your contacts so you can pick who to stay close to. They never leave your phone."
         ).assertIsDisplayed()
