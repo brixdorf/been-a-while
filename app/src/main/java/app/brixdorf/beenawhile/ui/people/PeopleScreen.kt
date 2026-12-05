@@ -5,6 +5,7 @@ package app.brixdorf.beenawhile.ui.people
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.updateTransition
@@ -153,13 +154,24 @@ fun PeopleScreen(
         }
     }
 
-    people?.find { it.id == pendingRemovalId }?.let { person ->
+    // Removing starts while the sheet slides away, so it keeps the person it was opened for.
+    val sheetPerson = rememberLastNonNull(people?.find { it.id == pendingRemovalId })
+    sheetPerson?.takeIf { it.id == pendingRemovalId }?.let { person ->
         RemoveSheet(
             person = person,
             onClose = { pendingRemovalId = null },
             onRemove = { onRemove(person.id) }
         )
     }
+}
+
+/** [value], or the last value that wasn't null. */
+@Composable
+private fun <T : Any> rememberLastNonNull(value: T?): T? {
+    val last = remember { arrayOfNulls<Any>(1) }
+    if (value != null) last[0] = value
+    @Suppress("UNCHECKED_CAST")
+    return last[0] as T?
 }
 
 @Composable
@@ -196,21 +208,33 @@ private fun PeopleList(
     val lineWrapper = remember(measurer) {
         LineWrapper { text, style -> measurer.measure(text, style, softWrap = false).size.width }
     }
+    val motion = MaterialTheme.motionScheme
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        // Shrinks with the rows sliding up, so a removed row folds away.
+        modifier = modifier.fillMaxWidth().animateContentSize(motion.defaultSpatialSpec()),
         shape = RoundedCornerShape(28.dp),
         color = BeenAWhileTheme.extraColors.card,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         LazyColumn {
             itemsIndexed(people, key = { _, person -> person.id }) { index, person ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PersonListRow(
-                    person,
-                    editTransition,
-                    lineWrapper,
-                    onRemoveClick = { onRemoveClick(person.id) }
-                )
+                Column(
+                    Modifier.animateItem(
+                        fadeInSpec = motion.defaultEffectsSpec(),
+                        placementSpec = motion.defaultSpatialSpec(),
+                        fadeOutSpec = motion.defaultEffectsSpec()
+                    )
+                ) {
+                    if (index > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    PersonListRow(
+                        person,
+                        editTransition,
+                        lineWrapper,
+                        onRemoveClick = { onRemoveClick(person.id) }
+                    )
+                }
             }
         }
     }
@@ -449,12 +473,8 @@ private fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> 
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
 
-    // Slides the sheet away first, then acts.
-    fun hideThen(action: () -> Unit) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
-            onClose()
-            action()
-        }
+    fun hide() {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() }
     }
 
     ModalBottomSheet(
@@ -492,7 +512,7 @@ private fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> 
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
-                    onClick = { hideThen {} },
+                    onClick = { hide() },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = colors.surfaceContainerHigh,
@@ -503,7 +523,10 @@ private fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> 
                     Text(stringResource(R.string.remove_keep), fontWeight = FontWeight.SemiBold)
                 }
                 Button(
-                    onClick = { hideThen(onRemove) },
+                    onClick = {
+                        onRemove()
+                        hide()
+                    },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 ) {
                     Icon(
