@@ -38,7 +38,7 @@ class AppNavigationTest {
 
     @Test
     fun appOpensOnYourPeople_withTheSamplePeople() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
 
         composeTestRule.onNodeWithText("Your people").assertIsDisplayed()
         tab("People").assertIsSelected()
@@ -48,7 +48,7 @@ class AppNavigationTest {
 
     @Test
     fun tabs_switchScreens() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
 
         tab("Today").performClick()
         composeTestRule.waitForIdle()
@@ -60,7 +60,7 @@ class AppNavigationTest {
         tab("Stats").assertIsSelected()
 
         tab("People").performClick()
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
         composeTestRule.onNodeWithText("Your people").assertIsDisplayed()
     }
 
@@ -68,7 +68,7 @@ class AppNavigationTest {
     // fades in and grows from 92% (210 ms). Navigation 3's own fade takes 700 ms.
     @Test
     fun tabs_fadeThrough() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
         val title = composeTestRule.onNodeWithText("Your people")
         val fullHeight = title.fetchSemanticsNode().boundsInRoot.height
         val clock = composeTestRule.mainClock
@@ -92,19 +92,19 @@ class AppNavigationTest {
     @Test
     fun plus_withContactsAllowed_opensThePicker_andBackReturns() {
         shadowOf(composeTestRule.activity.application).grantPermissions(READ_CONTACTS)
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
 
         composeTestRule.onNodeWithContentDescription("Add people").performClick()
         composeTestRule.waitUntilExactlyOneExists(hasText("Choose your people"))
         Espresso.pressBack()
 
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
         composeTestRule.onNodeWithText("Choose your people").assertDoesNotExist()
     }
 
     @Test
     fun roomForMore_withoutContacts_opensOneByOne() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"))
+        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
 
         composeTestRule.onNodeWithText("Room for more").performClick()
 

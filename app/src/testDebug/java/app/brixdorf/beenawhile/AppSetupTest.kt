@@ -60,7 +60,8 @@ class AppSetupTest {
         )
     }
 
-    private fun waitFor(text: String) = composeTestRule.waitUntilExactlyOneExists(hasText(text))
+    private fun waitFor(text: String) =
+        composeTestRule.waitUntilExactlyOneExists(hasText(text), APP_START_MILLIS)
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
 

@@ -7,6 +7,12 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
 
+/**
+ * How long to wait for the app's first screen. The first test in a run starts it cold, loading
+ * Room and DataStore, which can take seconds; Compose's own wait allows one.
+ */
+const val APP_START_MILLIS = 5_000L
+
 /** Marks first-time setup as done before the app starts, so it opens on Your people. */
 class SetupDoneRule : ExternalResource() {
     override fun before() = runBlocking {
