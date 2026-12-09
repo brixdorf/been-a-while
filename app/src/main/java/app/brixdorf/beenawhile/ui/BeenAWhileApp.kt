@@ -107,17 +107,15 @@ private fun AppNavigation(startInSetup: Boolean) {
     val context = LocalContext.current
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
 
-    // Setup is over: the tabs replace every setup screen, so Back leaves the app.
-    fun finishSetup() {
-        backStack.add(HomeKey)
-        backStack.subList(0, backStack.lastIndex).clear()
+    fun done(inSetup: Boolean) {
+        if (inSetup) {
+            // Setup is over: the tabs replace every setup screen, so Back leaves the app.
+            backStack.add(HomeKey)
+            backStack.subList(0, backStack.lastIndex).clear()
+        } else {
+            backStack.removeLastOrNull()
+        }
     }
-
-    fun replaceLast(key: NavKey) {
-        backStack[backStack.lastIndex] = key
-    }
-
-    fun done(inSetup: Boolean) = if (inSetup) finishSetup() else backStack.removeLastOrNull()
 
     // The screen's background, and the theme's text colour for every screen on it.
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -152,19 +150,18 @@ private fun AppNavigation(startInSetup: Boolean) {
                         inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) },
-                        onContactsAllowed = { replaceLast(PickerKey(key.inSetup)) }
+                        onContactsAllowed = {
+                            backStack[backStack.lastIndex] = PickerKey(key.inSetup)
+                        }
                     )
                 }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(
                         onAdd = {
-                            val mayRead = context.mayReadContacts()
                             backStack.add(
-                                if (mayRead) {
-                                    PickerKey(
-                                        inSetup = false
-                                    )
+                                if (context.mayReadContacts()) {
+                                    PickerKey(inSetup = false)
                                 } else {
                                     OneByOneKey(inSetup = false)
                                 }
@@ -205,8 +202,7 @@ private fun HomeScreen(onAdd: () -> Unit) {
     Scaffold(
         bottomBar = {
             BottomBar(current = backStack.last(), onSelect = {
-                backStack[backStack.lastIndex] =
-                    it
+                backStack[backStack.lastIndex] = it
             })
         }
     ) { padding ->

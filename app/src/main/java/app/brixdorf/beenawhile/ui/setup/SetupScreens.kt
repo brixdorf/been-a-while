@@ -5,11 +5,6 @@ package app.brixdorf.beenawhile.ui.setup
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +47,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,11 +58,15 @@ import app.brixdorf.beenawhile.ui.components.BadgeRing
 import app.brixdorf.beenawhile.ui.components.CircledHeading
 import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
+import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.components.WelcomeCircle
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
+import app.brixdorf.beenawhile.ui.components.foldIn
+import app.brixdorf.beenawhile.ui.components.foldOut
+import app.brixdorf.beenawhile.ui.components.initialOf
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
 /**
@@ -101,32 +99,32 @@ private fun SetupFrame(
 }
 
 /** The welcome screens' soft glows of sky, peach and butter on chalk (the spec's --g-welcome). */
-private fun Modifier.welcomeGlow(glows: List<Color>, base: Color) = background(base).drawBehind {
-    // Each glow: its centre, its width and height as parts of the screen, and where it fades out.
-    fun glow(color: Color, center: Offset, width: Float, height: Float, fade: Float) {
-        val radius = size.height * height
-        scale(scaleX = size.width * width / radius, scaleY = 1f, pivot = center) {
-            // The glow's whole circle, so stretching it never shows an edge.
-            drawRect(
-                Brush.radialGradient(
-                    0f to color,
-                    fade to color.copy(alpha = 0f),
-                    center = center,
-                    radius = radius
-                ),
-                topLeft = center - Offset(radius, radius),
-                size = Size(radius * 2, radius * 2)
-            )
-        }
-    }
-    glow(glows[0], Offset(0f, 0f), 1.2f, 0.7f, 0.62f)
-    glow(glows[1], Offset(size.width * 1.05f, size.height * 0.35f), 1f, 0.6f, 0.58f)
-    glow(glows[2], Offset(size.width * 0.4f, size.height * 1.05f), 1.1f, 0.6f, 0.62f)
-}
-
 @Composable
-private fun Modifier.welcomeBackground() =
-    welcomeGlow(BeenAWhileTheme.extraColors.welcomeGlows, MaterialTheme.colorScheme.background)
+private fun Modifier.welcomeBackground(): Modifier {
+    val glows = BeenAWhileTheme.extraColors.welcomeGlows
+    return background(MaterialTheme.colorScheme.background).drawBehind {
+        // Each glow: its centre, its width and height as parts of the screen, and where it fades out.
+        fun glow(color: Color, center: Offset, width: Float, height: Float, fade: Float) {
+            val radius = size.height * height
+            scale(scaleX = size.width * width / radius, scaleY = 1f, pivot = center) {
+                // The glow's whole circle, so stretching it never shows an edge.
+                drawRect(
+                    Brush.radialGradient(
+                        0f to color,
+                        fade to color.copy(alpha = 0f),
+                        center = center,
+                        radius = radius
+                    ),
+                    topLeft = center - Offset(radius, radius),
+                    size = Size(radius * 2, radius * 2)
+                )
+            }
+        }
+        glow(glows[0], Offset(0f, 0f), 1.2f, 0.7f, 0.62f)
+        glow(glows[1], Offset(size.width * 1.05f, size.height * 0.35f), 1f, 0.6f, 0.58f)
+        glow(glows[2], Offset(size.width * 0.4f, size.height * 1.05f), 1.1f, 0.6f, 0.62f)
+    }
+}
 
 /** Spec screen 2. */
 @Composable
@@ -262,7 +260,6 @@ fun OneByOneScreen(
     onOpenSettings: () -> Unit,
     onContinue: () -> Unit
 ) {
-    val motion = MaterialTheme.motionScheme
     SetupFrame(
         bottom = {
             PenLinkButton(stringResource(R.string.one_by_one_settings), onClick = onOpenSettings)
@@ -293,13 +290,7 @@ fun OneByOneScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary
         )
-        AnimatedVisibility(
-            visible = added.isNotEmpty(),
-            enter =
-                fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
-            exit =
-                fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
-        ) {
+        AnimatedVisibility(visible = added.isNotEmpty(), enter = foldIn(), exit = foldOut()) {
             AddedList(added, onRemove)
         }
         SoftButton(
@@ -308,13 +299,7 @@ fun OneByOneScreen(
             icon = R.drawable.ic_user_plus,
             modifier = Modifier.fillMaxWidth()
         )
-        AnimatedVisibility(
-            visible = chooserMissing,
-            enter =
-                fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
-            exit =
-                fadeOut(motion.defaultEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
-        ) {
+        AnimatedVisibility(visible = chooserMissing, enter = foldIn(), exit = foldOut()) {
             Text(
                 stringResource(R.string.one_by_one_no_chooser),
                 style = MaterialTheme.typography.bodyMedium,
@@ -327,12 +312,7 @@ fun OneByOneScreen(
 @Composable
 private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = BeenAWhileTheme.extraColors.card,
-        border = BorderStroke(1.dp, colors.outlineVariant)
-    ) {
+    ListCard {
         Column {
             added.forEachIndexed { index, person ->
                 if (index > 0) HorizontalDivider(color = colors.outlineVariant)
@@ -348,7 +328,7 @@ private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Avatar(
-                        initial = name?.first()?.takeIf { it.isLetter() }?.uppercase(),
+                        initial = initialOf(name),
                         colorIndex = index % 4,
                         size = 46.dp,
                         letterSize = 17.sp

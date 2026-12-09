@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -22,8 +21,8 @@ import androidx.compose.ui.unit.sp
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
-/** Lets tests find the person icon, which has no text. */
-const val AVATAR_ICON_TAG = "avatarIcon"
+/** The name's first letter, capitalised, or null when it doesn't start with a letter. */
+fun initialOf(name: String?): String? = name?.firstOrNull()?.takeIf { it.isLetter() }?.uppercase()
 
 /**
  * A first letter on a pastel circle, or a person icon when there is no letter. [colorIndex]
@@ -52,7 +51,7 @@ fun Avatar(initial: String?, colorIndex: Int, size: Dp = 56.dp, letterSize: Text
                 painterResource(R.drawable.ic_user),
                 contentDescription = null,
                 tint = extra.onTile,
-                modifier = Modifier.size(24.dp).testTag(AVATAR_ICON_TAG)
+                modifier = Modifier.size(24.dp)
             )
         }
     }

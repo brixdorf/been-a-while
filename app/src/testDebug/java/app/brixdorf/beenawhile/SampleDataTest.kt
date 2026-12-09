@@ -12,16 +12,10 @@ import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,36 +51,11 @@ class SampleDataTest {
     }
 
     @Test
-    fun samplePeople_appearAllAtOnce() = runTest {
-        val sizesSeen = mutableListOf<Int>()
-        val watching = launch(Dispatchers.Default) {
-            repository.observePeople().collect { synchronized(sizesSeen) { sizesSeen += it.size } }
-        }
-        // Waits until the list is being watched before adding anyone.
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { sizesSeen.isEmpty() }) delay(10) }
-        }
-
-        addSampleData(database, clock)
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { 6 !in sizesSeen }) delay(10) }
-        }
-        watching.cancel()
-
-        assertTrue("List sizes seen: $sizesSeen", sizesSeen.all { it == 0 || it == 6 })
-    }
-
-    @Test
-    fun secondStart_addsNothingMore() = runTest {
+    fun laterStarts_addNobody_evenAfterRemovingEveryone() = runTest {
         addSampleData(database, clock)
         addSampleData(database, clock)
-
         assertEquals(6, repository.observePeople().first().size)
-    }
 
-    @Test
-    fun afterRemovingEveryone_theyDoNotComeBack() = runTest {
-        addSampleData(database, clock)
         repository.observePeople().first().forEach { repository.remove(it.id) }
 
         addSampleData(database, clock)

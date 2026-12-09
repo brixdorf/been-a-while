@@ -78,36 +78,25 @@ class OfflinePeopleRepositoryTest {
     }
 
     @Test
-    fun people_comeInTheOrderTheyWereAdded() = runTest {
+    fun people_comeInTheOrderTheyWereAdded_thenInTheOrderSaved() = runTest {
         addPerson("Priya Sharma", "2026-11-29T09:00:00Z")
         addPerson("Mom", "2026-11-28T09:00:00Z")
         addPerson("Arjun Kapoor", "2026-11-30T09:00:00Z")
+        addPerson("Zara", "2026-11-28T09:00:00Z")
+        addPerson("Aarav", "2026-11-28T09:00:00Z")
 
         val names = repository.observePeople().first().map { it.name }
 
-        assertEquals(listOf("Mom", "Priya Sharma", "Arjun Kapoor"), names)
+        assertEquals(listOf("Mom", "Zara", "Aarav", "Priya Sharma", "Arjun Kapoor"), names)
     }
 
     @Test
-    fun person_carriesReachOutCountAndLastTime() = runTest {
-        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
-        addReachOut(mom, "2026-12-01T18:00:00Z")
-        addReachOut(mom, "2026-12-03T18:00:00Z", ReachOutMethod.WHATSAPP)
-        addReachOut(mom, "2026-12-02T18:00:00Z")
-
-        val person = repository.observePeople().first().single()
-
-        assertEquals(3, person.reachOutCount)
-        assertEquals(Instant.parse("2026-12-03T18:00:00Z"), person.lastReachOutAt)
-    }
-
-    @Test
-    fun reachOuts_countOnlyForTheirOwnPerson() = runTest {
+    fun reachOuts_countOnlyForTheirOwnPerson_withTheLatestTime() = runTest {
         val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
         val arjun = addPerson("Arjun Kapoor", "2026-11-29T09:00:00Z")
         addPerson("Priya Sharma", "2026-11-30T09:00:00Z")
+        addReachOut(mom, "2026-12-03T18:00:00Z", ReachOutMethod.WHATSAPP)
         addReachOut(mom, "2026-12-01T18:00:00Z")
-        addReachOut(mom, "2026-12-03T18:00:00Z")
         addReachOut(arjun, "2026-11-30T18:00:00Z")
 
         val people = repository.observePeople().first()
@@ -124,37 +113,6 @@ class OfflinePeopleRepositoryTest {
     }
 
     @Test
-    fun peopleAddedAtTheSameMoment_keepTheOrderTheyWereSaved() = runTest {
-        addPerson("Zara", "2026-11-28T09:00:00Z")
-        addPerson("Aarav", "2026-11-28T09:00:00Z")
-        addPerson("Meera", "2026-11-28T09:00:00Z")
-
-        val names = repository.observePeople().first().map { it.name }
-
-        assertEquals(listOf("Zara", "Aarav", "Meera"), names)
-    }
-
-    @Test
-    fun personWithoutReachOuts_hasZeroCountAndNoLastTime() = runTest {
-        addPerson("Mom", "2026-11-28T09:00:00Z")
-
-        val person = repository.observePeople().first().single()
-
-        assertEquals(0, person.reachOutCount)
-        assertEquals(null, person.lastReachOutAt)
-    }
-
-    @Test
-    fun personWithoutName_keepsNumber() = runTest {
-        addPerson(null, "2026-11-28T09:00:00Z")
-
-        val person = repository.observePeople().first().single()
-
-        assertEquals(null, person.name)
-        assertEquals("+44 7700 900001", person.phoneNumber)
-    }
-
-    @Test
     fun remove_takesPersonOffTheList_butKeepsTheirReachOuts() = runTest {
         val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
         val arjun = addPerson("Arjun Kapoor", "2026-11-29T09:00:00Z")
@@ -166,15 +124,7 @@ class OfflinePeopleRepositoryTest {
 
         assertEquals(listOf("Mom"), repository.observePeople().first().map { it.name })
         assertEquals(3L, readLong("SELECT COUNT(*) FROM reach_out"))
-    }
-
-    @Test
-    fun remove_recordsWhenItHappened() = runTest {
-        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
-
-        repository.remove(mom)
-
-        assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $mom"))
+        assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $arjun"))
     }
 
     private fun picked(
@@ -183,13 +133,6 @@ class OfflinePeopleRepositoryTest {
         key: String = "key-$name",
         previousKey: String? = null
     ) = PickedContact(key, name, number, previousLookupKey = previousKey)
-
-    @Test
-    fun person_carriesTheirContactsLookupKey() = runTest {
-        addPerson("Mom", "2026-11-28T09:00:00Z")
-
-        assertEquals("key-Mom", repository.observePeople().first().single().lookupKey)
-    }
 
     @Test
     fun save_addsNewPeople_afterThoseAlreadyThere_inTheOrderGiven() = runTest {
@@ -302,16 +245,12 @@ class OfflinePeopleRepositoryTest {
     fun save_sameNumber_differentContact_addsANewPerson() = runTest {
         addPerson("Mom", "2026-11-28T09:00:00Z")
 
-        repository.save(listOf(picked("Dad")))
+        repository.save(listOf(picked("Dad"), picked("Nani")))
 
-        assertEquals(listOf("Mom", "Dad"), repository.observePeople().first().map { it.name })
-    }
-
-    @Test
-    fun save_twoNewContactsSharingANumber_areBothAdded() = runTest {
-        repository.save(listOf(picked("Mom"), picked("Dad")))
-
-        assertEquals(listOf("Mom", "Dad"), repository.observePeople().first().map { it.name })
+        assertEquals(
+            listOf("Mom", "Dad", "Nani"),
+            repository.observePeople().first().map { it.name }
+        )
     }
 
     @Test

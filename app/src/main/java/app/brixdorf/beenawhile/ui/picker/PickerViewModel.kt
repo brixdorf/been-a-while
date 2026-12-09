@@ -15,6 +15,7 @@ import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
+import app.brixdorf.beenawhile.ui.components.initialOf
 import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -97,7 +98,6 @@ class PickerViewModel(
 
     private val _saved = MutableStateFlow(false)
 
-    /** True once the picks are saved. */
     val saved: StateFlow<Boolean> = _saved.asStateFlow()
 
     init {
@@ -127,12 +127,8 @@ class PickerViewModel(
             contact.numbers.size == 1 -> _picked.update { it + (key to contact.numbers[0].number) }
 
             contact.numbers.size > 1 -> {
-                val remembered = chosenNumbers[key]?.takeIf { n ->
-                    contact.numbers.any {
-                        it.number ==
-                            n
-                    }
-                }
+                val remembered =
+                    chosenNumbers[key]?.takeIf { n -> contact.numbers.any { it.number == n } }
                 _numberChoice.value = NumberChoice(contact, remembered ?: contact.numbers[0].number)
             }
         }
@@ -239,7 +235,7 @@ internal fun pickerEntries(contacts: List<Contact>): List<PickerEntry> =
         PickerEntry(
             row = PickerItem.Row(
                 contact = contact,
-                initial = name?.first()?.takeIf { it.isLetter() }?.uppercase(),
+                initial = initialOf(name),
                 colorIndex = index % 4
             ),
             searchText = searchable(name ?: contact.numbers.firstOrNull()?.number.orEmpty())

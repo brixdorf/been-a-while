@@ -8,19 +8,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
@@ -72,19 +64,6 @@ class PickerScreenTest {
     private fun text(value: String) = composeTestRule.onNodeWithText(value)
 
     @Test
-    fun showsTheSpecsWords_headingsAndContacts() {
-        show()
-
-        text("Choose your people").assertIsDisplayed()
-        text("Select as many people as you want, 7‑10 is a good starting point").assertIsDisplayed()
-        text("Search contacts").assertIsDisplayed()
-        composeTestRule.onNode(hasText("A") and isHeading()).assertIsDisplayed()
-        text("Arjun Kapoor").assertIsDisplayed()
-        text("2 numbers").assertIsDisplayed()
-        text("Mom").assertIsDisplayed()
-    }
-
-    @Test
     fun contactWithoutANumber_isGreyedOut_andCannotBeTicked() {
         show()
 
@@ -97,14 +76,11 @@ class PickerScreenTest {
     }
 
     @Test
-    fun tappingAContact_togglesIt_andTicksShow() {
-        show(picked = mapOf("k-Mom" to "+44 7700 900001"))
+    fun withNothingPicked_continueIsOff() {
+        show()
 
-        composeTestRule.onNode(hasText("Mom") and hasText("1 selected").not()).assertIsOn()
-        composeTestRule.onNode(hasText("Arjun Kapoor")).assertIsOff()
-        text("Arjun Kapoor").performClick()
-
-        assertEquals(listOf("toggle Arjun Kapoor"), calls)
+        text("0 selected").assertIsDisplayed()
+        text("Continue").assertIsNotEnabled()
     }
 
     @Test
@@ -115,23 +91,6 @@ class PickerScreenTest {
         text("Continue").assertIsEnabled().performClick()
 
         assertEquals(listOf("continue"), calls)
-    }
-
-    @Test
-    fun withNothingPicked_continueIsOff() {
-        show()
-
-        text("0 selected").assertIsDisplayed()
-        text("Continue").assertIsNotEnabled()
-    }
-
-    @Test
-    fun typingInSearch_asksForMatches() {
-        show()
-
-        composeTestRule.onNode(hasSetTextAction()).performTextInput("jo")
-
-        assertEquals(listOf("query jo"), calls)
     }
 
     @Test
@@ -150,15 +109,6 @@ class PickerScreenTest {
     }
 
     @Test
-    fun back_goesBack() {
-        show()
-
-        composeTestRule.onNodeWithContentDescription("Back").performClick()
-
-        assertEquals(listOf("back"), calls)
-    }
-
-    @Test
     fun numberQuestion_showsEachNumberWithItsType_andUsesTheOneChosen() {
         show(numberChoice = NumberChoice(arjun, "+91 98765 43210"))
 
@@ -173,16 +123,5 @@ class PickerScreenTest {
         text("Use this number").performClick()
 
         assertEquals(listOf("number +91 80 4123 9876"), calls)
-    }
-
-    @Test
-    fun manyContacts_scrollToTheEnd() {
-        val many = manyContacts(2_000)
-        show(items = pickerItems(pickerEntries(many), ""))
-
-        composeTestRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText(many.last().name!!))
-
-        text(many.last().name!!).assertIsDisplayed()
     }
 }

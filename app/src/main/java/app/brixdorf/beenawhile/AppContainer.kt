@@ -20,7 +20,6 @@ import java.time.Clock
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
 class AppContainer(context: Context) {
-    /** The phone's clock and time zone. */
     val clock: Clock = Clock.systemDefaultZone()
 
     val database: BeenAWhileDatabase = Room.databaseBuilder(

@@ -6,7 +6,6 @@ package app.brixdorf.beenawhile.ui.picker
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,12 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -72,10 +69,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
+import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
+import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.theme.PenNote
 import kotlinx.coroutines.launch
@@ -195,12 +194,7 @@ private fun ContactList(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = BeenAWhileTheme.extraColors.card,
-        border = BorderStroke(1.dp, colors.outlineVariant)
-    ) {
+    ListCard(modifier) {
         when {
             items == null -> Unit
 
@@ -353,66 +347,52 @@ private fun NumberSheet(
     val shortName = contact.name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() }
         ?: contact.numbers.first().number
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surfaceContainerHigh,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.outlineVariant) }
-    ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                stringResource(R.string.number_title, shortName),
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = BeenAWhileTheme.extraColors.card,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Column(Modifier.selectableGroup()) {
-                    contact.numbers.forEachIndexed { index, number ->
-                        if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = number.number == selected,
-                                    role = Role.RadioButton,
-                                    onClick = { selected = number.number }
-                                )
-                                .padding(horizontal = 18.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(number.number, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    number.label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant
-                                )
-                            }
-                            Radio(number.number == selected)
+    AppSheet(sheetState, onDismiss) {
+        Text(
+            stringResource(R.string.number_title, shortName),
+            style = MaterialTheme.typography.headlineSmall
+        )
+        ListCard {
+            Column(Modifier.selectableGroup()) {
+                contact.numbers.forEachIndexed { index, number ->
+                    if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = number.number == selected,
+                                role = Role.RadioButton,
+                                onClick = { selected = number.number }
+                            )
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(number.number, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                number.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant
+                            )
                         }
+                        Radio(number.number == selected)
                     }
                 }
             }
-            Text(
-                stringResource(R.string.number_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
-            InkButton(
-                stringResource(R.string.number_use),
-                onClick = {
-                    onUse(selected)
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onHidden() }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
         }
+        Text(
+            stringResource(R.string.number_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+        InkButton(
+            stringResource(R.string.number_use),
+            onClick = {
+                onUse(selected)
+                scope.launch { sheetState.hide() }.invokeOnCompletion { onHidden() }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

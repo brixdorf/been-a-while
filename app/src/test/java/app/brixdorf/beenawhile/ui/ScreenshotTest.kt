@@ -1,0 +1,166 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.ui
+
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.ui.people.PeopleScreen
+import app.brixdorf.beenawhile.ui.people.PersonRow
+import app.brixdorf.beenawhile.ui.people.TimeAgo
+import app.brixdorf.beenawhile.ui.picker.NumberChoice
+import app.brixdorf.beenawhile.ui.picker.PickerScreen
+import app.brixdorf.beenawhile.ui.picker.contact
+import app.brixdorf.beenawhile.ui.picker.pickerEntries
+import app.brixdorf.beenawhile.ui.picker.pickerItems
+import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
+import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
+import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
+import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** One image per screen, to compare with the spec's mockups. Images: app/src/test/screenshots. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+// The test phone's size, drawn at twice the pixels so the images are sharp.
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
+@RunWith(AndroidJUnit4::class)
+abstract class ScreenshotTest(private val mode: String) {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    protected fun capture(name: String, actions: () -> Unit = {}, content: @Composable () -> Unit) {
+        composeTestRule.setContent { BeenAWhileTheme { Surface { content() } } }
+        actions()
+        composeTestRule.waitForIdle()
+        captureScreenRoboImage("${name}_$mode.png")
+    }
+
+    // The spec's screen 7 contacts, all made up.
+    private val arjun = contact("Arjun Kapoor", "+91 98765 43210", "+91 80 4123 9876")
+    private val contacts = listOf(
+        contact("Aai", "+91 99000 00001"),
+        contact("Anita Nair", "+91 99887 66554"),
+        arjun,
+        contact("Dad", "+91 99000 00002"),
+        contact("Meera Khanna"),
+        contact("Mom", "+44 7700 900001"),
+        contact("Priya Sharma", "+44 7700 900002"),
+        contact("Rohan Nair", "+91 90000 11111"),
+        contact("Sara D'Souza", "+91 90000 22222")
+    )
+
+    private fun picker(name: String, numberChoice: NumberChoice?) = capture(name) {
+        PickerScreen(
+            items = pickerItems(pickerEntries(contacts), ""),
+            query = "",
+            picked = mapOf(
+                "k-Aai" to "+91 99000 00001",
+                "k-Mom" to "+44 7700 900001",
+                "k-Priya Sharma" to "+44 7700 900002"
+            ),
+            numberChoice = numberChoice,
+            onBack = {},
+            onQueryChange = {},
+            onToggle = {},
+            onChooseNumber = {},
+            onDismissNumberChoice = {},
+            onContinue = {}
+        )
+    }
+
+    // The spec's list, plus someone saved without a name.
+    private val people = listOf(
+        PersonRow(1, "Mom", "Mom", "M", 0, 12, TimeAgo.Days(2)),
+        PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Today),
+        PersonRow(3, "Arjun Kapoor", "Arjun", "A", 2, 4, TimeAgo.Days(9)),
+        PersonRow(4, "Rohan Nair", "Rohan", "R", 3, 2, TimeAgo.Weeks(5)),
+        PersonRow(5, "Sara D'Souza", "Sara", "S", 0, 3, TimeAgo.Days(17)),
+        PersonRow(6, "+44 7700 900006", "+44 7700 900006", null, 1, 0, null)
+    )
+
+    protected fun people(name: String, list: List<PersonRow>? = people, actions: () -> Unit = {}) =
+        capture(name, actions) { PeopleScreen(people = list, onRemove = {}, onAdd = {}) }
+
+    private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
+
+    @Test
+    fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
+
+    @Test
+    fun contactsAsk() = capture("setup_contacts") {
+        ContactsAskScreen(onBack = {}, onShowContacts = {}, onOneByOne = {})
+    }
+
+    @Test
+    fun oneByOne() = capture("setup_one_by_one") {
+        OneByOneScreen(
+            added = listOf(
+                PickedContact("1", "Mom", "+44 7700 900001"),
+                PickedContact("2", "Priya Sharma", "+44 7700 900002"),
+                PickedContact("3", null, "+44 7700 900003")
+            ),
+            chooserMissing = false,
+            onBack = {},
+            onAdd = {},
+            onRemove = {},
+            onOpenSettings = {},
+            onContinue = {}
+        )
+    }
+
+    @Test
+    fun picker() = picker("setup_picker", numberChoice = null)
+
+    @Test
+    fun numberSheet() = picker("setup_number", NumberChoice(arjun, "+91 98765 43210"))
+
+    @Test
+    fun peopleList() = people("people_list")
+
+    @Test
+    fun peopleEditMode() = people("people_edit") { tap("Edit") }
+
+    @Test
+    fun removeSheet() = people("people_remove_sheet") {
+        tap("Edit")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Remove Arjun Kapoor").performClick()
+    }
+}
+
+class LightScreenshotTest : ScreenshotTest("light") {
+    // A hyphenated name, a word too long for any line, and a short name. 2.0 is the largest
+    // font size Android offers (Android 14 and newer).
+    @Config(fontScale = 2.0f)
+    @Test
+    fun peopleAtTheLargestFont() = people(
+        "people_largest_font",
+        listOf(
+            PersonRow(
+                1,
+                "Mary-Jane Venkataraghavan Iyer",
+                "Mary-Jane",
+                "M",
+                0,
+                128,
+                TimeAgo.Months(11)
+            ),
+            PersonRow(2, "Wolfeschlegelsteinhausenbergerdorff", "W", "W", 1, 3, TimeAgo.Days(4)),
+            PersonRow(3, "Arjun Kapoor", "Arjun", "A", 2, 4, TimeAgo.Yesterday)
+        )
+    )
+}
+
+@Config(qualifiers = "+night")
+class DarkScreenshotTest : ScreenshotTest("dark")

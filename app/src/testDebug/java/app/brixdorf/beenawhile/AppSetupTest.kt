@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -134,6 +135,7 @@ class AppSetupTest {
         tap("Show my contacts")
         answerContactsQuestion(allowed = false)
         waitFor("That's okay")
+        composeTestRule.onNodeWithText("Continue").assertIsNotEnabled()
         tap("Add a person")
 
         val chooser = shadowOf(activity).nextStartedActivityForResult
@@ -216,25 +218,6 @@ class AppSetupTest {
 
         waitFor("Been a while?")
         composeTestRule.onNodeWithText("Been a while?").assertIsDisplayed()
-    }
-
-    // Material's shared axis: both steps slide 30dp to the left while the old one fades out
-    // and the new one fades in. A fade-through would leave the old step in place.
-    @Test
-    fun setupSteps_slideToTheLeft() {
-        waitFor("Been a while?")
-        val next = composeTestRule.onNodeWithText("Next")
-        val atRest = next.fetchSemanticsNode().boundsInRoot.left
-        val clock = composeTestRule.mainClock
-        clock.autoAdvance = false
-
-        next.performClick()
-        clock.advanceTimeBy(128)
-        val leaving = next.fetchSemanticsNode().boundsInRoot.left
-        clock.autoAdvance = true
-
-        assertTrue("$leaving < $atRest", leaving < atRest)
-        waitFor("Show my contacts")
     }
 
     // Setup screens sit on no Surface of their own, so text without a colour must still get

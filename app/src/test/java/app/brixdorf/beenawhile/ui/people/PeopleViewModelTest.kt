@@ -49,58 +49,33 @@ class PeopleViewModelTest {
             block(viewModel)
         }
 
+    // Spaces around a name are trimmed first; a blank name counts as none, and then the number
+    // shows; a name not starting with a letter gets the person icon (initial null).
     @Test
-    fun row_showsNameAndItsFirstLetter() =
-        runWithViewModel(person(1, "Arjun Kapoor")) { viewModel ->
-            val row = viewModel.people.value!!.single()
-
-            assertEquals("Arjun Kapoor", row.displayName)
-            assertEquals("Arjun", row.shortName)
-            assertEquals("A", row.initial)
-        }
-
-    @Test
-    fun lowercaseName_getsACapitalLetter() = runWithViewModel(person(1, "mom")) { viewModel ->
-        assertEquals("M", viewModel.people.value!!.single().initial)
-    }
-
-    @Test
-    fun personWithoutName_showsTheNumber_andTheFallbackPicture() =
-        runWithViewModel(person(1, null)) { viewModel ->
-            val row = viewModel.people.value!!.single()
-
-            assertEquals("+44 7700 900123", row.displayName)
-            assertEquals("+44 7700 900123", row.shortName)
-            assertEquals(null, row.initial)
-        }
-
-    @Test
-    fun blankName_countsAsNoName() = runWithViewModel(person(1, "  ")) { viewModel ->
-        val row = viewModel.people.value!!.single()
-
-        assertEquals("+44 7700 900123", row.displayName)
-        assertEquals("+44 7700 900123", row.shortName)
-        assertEquals(null, row.initial)
-    }
-
-    @Test
-    fun spacesAroundTheName_areTrimmedFirst() = runWithViewModel(
-        person(1, "  mom "),
-        person(2, " Arjun Kapoor")
+    fun names_giveTheShownName_theShortName_andTheLetter() = runWithViewModel(
+        person(1, "Arjun Kapoor"),
+        person(2, "mom"),
+        person(3, null),
+        person(4, "  "),
+        person(5, "  mom "),
+        person(6, " Arjun Kapoor"),
+        person(7, "🌻 Nani"),
+        person(8, "2nd floor neighbour")
     ) { viewModel ->
-        val rows = viewModel.people.value!!
-
-        assertEquals(listOf("mom", "Arjun Kapoor"), rows.map { it.displayName })
-        assertEquals(listOf("mom", "Arjun"), rows.map { it.shortName })
-        assertEquals(listOf("M", "A"), rows.map { it.initial })
-    }
-
-    @Test
-    fun nameNotStartingWithALetter_getsTheFallbackPicture() = runWithViewModel(
-        person(1, "🌻 Nani"),
-        person(2, "2nd floor neighbour")
-    ) { viewModel ->
-        assertEquals(listOf(null, null), viewModel.people.value!!.map { it.initial })
+        val number = "+44 7700 900123"
+        assertEquals(
+            listOf(
+                Triple("Arjun Kapoor", "Arjun", "A"),
+                Triple("mom", "mom", "M"),
+                Triple(number, number, null),
+                Triple(number, number, null),
+                Triple("mom", "mom", "M"),
+                Triple("Arjun Kapoor", "Arjun", "A"),
+                Triple("🌻 Nani", "🌻", null),
+                Triple("2nd floor neighbour", "2nd", null)
+            ),
+            viewModel.people.value!!.map { Triple(it.displayName, it.shortName, it.initial) }
+        )
     }
 
     @Test
