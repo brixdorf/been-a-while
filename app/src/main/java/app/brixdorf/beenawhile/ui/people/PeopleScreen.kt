@@ -8,11 +8,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +49,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -96,7 +97,7 @@ fun PeopleScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     var pendingRemovalId by rememberSaveable { mutableStateOf<Long?>(null) }
     val inEditMode = editing && !people.isNullOrEmpty()
-    val motion = MaterialTheme.motionScheme
+    val hasPeople = !people.isNullOrEmpty()
 
     // Edit mode ends with the last person, so whoever is added next shows as a normal row.
     LaunchedEffect(people?.isEmpty()) {
@@ -106,11 +107,10 @@ fun PeopleScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -118,7 +118,7 @@ fun PeopleScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f)
             )
-            if (!people.isNullOrEmpty()) {
+            if (hasPeople) {
                 // Lower than Material's 58dp minimum, so the button fits its word and the
                 // word's right edge stays put when Edit becomes Done.
                 TextButton(
@@ -135,19 +135,16 @@ fun PeopleScreen(
                     )
                 }
             }
-            AddButton(visible = people != null && !inEditMode, onAdd = onAdd)
+            AddButton(visible = hasPeople && !inEditMode, onAdd = onAdd)
         }
-        AnimatedVisibility(
-            visible = people != null && !inEditMode,
-            enter = foldIn(),
-            exit = foldOut()
-        ) {
-            RoomForMore(onAdd)
+        // The gap below folds with the card, so the list moves up once.
+        AnimatedVisibility(visible = hasPeople && !inEditMode, enter = foldIn(), exit = foldOut()) {
+            RoomForMore(onAdd, Modifier.padding(bottom = 18.dp))
         }
         when {
             people == null -> Unit
 
-            people.isEmpty() -> EmptyCircle(Modifier.weight(1f))
+            people.isEmpty() -> EmptyCircle(onAdd, Modifier.weight(1f))
 
             else -> PeopleList(
                 people = people,
@@ -188,14 +185,14 @@ private fun AddButton(visible: Boolean, onAdd: () -> Unit) {
 
 /** Spec screen 29's butter card: another way to add people. */
 @Composable
-private fun RoomForMore(onAdd: () -> Unit) {
+private fun RoomForMore(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val extra = BeenAWhileTheme.extraColors
     Surface(
         onClick = onAdd,
         shape = RoundedCornerShape(26.dp),
         color = extra.butter,
         contentColor = extra.onTile,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
@@ -234,22 +231,34 @@ private fun RoomForMore(onAdd: () -> Unit) {
     }
 }
 
+/** Spec screen 28's message and button, without its picture. */
 @Composable
-private fun EmptyCircle(modifier: Modifier = Modifier) {
+private fun EmptyCircle(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            stringResource(R.string.people_empty_title),
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Text(
-            stringResource(R.string.people_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            textAlign = TextAlign.Center
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                stringResource(R.string.people_empty_title),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(R.string.people_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                textAlign = TextAlign.Center
+            )
+        }
+        InkButton(
+            stringResource(R.string.people_add),
+            onClick = onAdd,
+            icon = R.drawable.ic_user_plus
         )
     }
 }
@@ -287,6 +296,17 @@ private fun PeopleList(
     }
 }
 
+/** Where a row's avatar starts: normally, and in edit mode after the remove button. */
+private val NormalStart = 18.dp
+private val EditStart = 8.dp + 48.dp + 6.dp
+
+/**
+ * In edit mode the remove button's 48dp touch area reaches 10dp into the row padding, so its
+ * circle is drawn 18dp in, where avatars start (spec screen 30), and 16dp before the avatar.
+ *
+ * The row is laid out for the new mode at once; the slide and the circle are only drawn
+ * moving, so nothing is measured again while they animate.
+ */
 @Composable
 private fun PersonListRow(
     person: PersonRow,
@@ -294,46 +314,44 @@ private fun PersonListRow(
     onRemoveClick: () -> Unit
 ) {
     val motion = MaterialTheme.motionScheme
-    // In edit mode the remove button's 48dp touch area reaches 10dp into the padding,
-    // so its circle is drawn 18dp in, where avatars start (spec screen 30).
-    val startPadding by editTransition.animateDp(
+    val start by editTransition.animateDp(
         transitionSpec = { motion.defaultSpatialSpec() },
-        label = "start padding"
-    ) { editing -> if (editing) 8.dp else 18.dp }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = startPadding, end = 18.dp)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Revealed from its right side, so the circle slides in from the left.
+        label = "start"
+    ) { editing -> if (editing) EditStart else NormalStart }
+    val laidOutStart = if (editTransition.targetState) EditStart else NormalStart
+    Box(contentAlignment = Alignment.CenterStart) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = laidOutStart, end = 18.dp)
+                .padding(vertical = 12.dp)
+                .graphicsLayer { translationX = (start - laidOutStart).toPx() },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Avatar(person.initial, person.colorIndex)
+            Spacer(Modifier.width(16.dp))
+            PersonText(person, editTransition, Modifier.weight(1f))
+        }
         editTransition.AnimatedVisibility(
             visible = { editing -> editing },
-            enter = fadeIn(motion.defaultEffectsSpec()) +
-                expandHorizontally(motion.defaultSpatialSpec(), expandFrom = Alignment.End),
-            exit = fadeOut(motion.defaultEffectsSpec()) +
-                shrinkHorizontally(motion.defaultSpatialSpec(), shrinkTowards = Alignment.End)
+            enter = fadeIn(motion.defaultEffectsSpec()),
+            exit = fadeOut(motion.defaultEffectsSpec()),
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .graphicsLayer { translationX = (start - EditStart).toPx() }
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onRemoveClick) {
-                    Icon(
-                        painterResource(R.drawable.ic_circle_minus),
-                        contentDescription = stringResource(
-                            R.string.people_remove_button,
-                            person.displayName
-                        ),
-                        tint = BeenAWhileTheme.extraColors.peachDeep,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                // 16dp after the circle, less the 10dp of touch area around it.
-                Spacer(Modifier.width(6.dp))
+            IconButton(onClick = onRemoveClick) {
+                Icon(
+                    painterResource(R.drawable.ic_circle_minus),
+                    contentDescription = stringResource(
+                        R.string.people_remove_button,
+                        person.displayName
+                    ),
+                    tint = BeenAWhileTheme.extraColors.peachDeep,
+                    modifier = Modifier.size(28.dp)
+                )
             }
         }
-        Avatar(person.initial, person.colorIndex)
-        Spacer(Modifier.width(16.dp))
-        PersonText(person, editTransition, Modifier.weight(1f))
     }
 }
 
@@ -345,7 +363,7 @@ private fun String.keepHyphensTogether() = replace("-", "-\u2060")
 
 /**
  * The name and reach-out count, in up to two lines each, with how long ago beside them, or
- * under the count at large font sizes. The time fades out in edit mode.
+ * under the count at large font sizes. In edit mode the time fades out but keeps its room.
  */
 @Composable
 private fun PersonText(
@@ -370,6 +388,14 @@ private fun PersonText(
     val ago = stringResource(R.string.time_ago)
         .takeIf { timeAgo != null && timeAgo != TimeAgo.Today && timeAgo != TimeAgo.Yesterday }
     val timeUnder = LocalDensity.current.fontScale >= TIME_UNDER_FONT_SCALE
+    val motion = MaterialTheme.motionScheme
+    val timeAlpha by editTransition.animateFloat(
+        transitionSpec = { motion.defaultEffectsSpec() },
+        label = "time"
+    ) { editing -> if (editing) 0f else 1f }
+    // Hidden from screen readers too, while it can't be seen.
+    val fading = Modifier.graphicsLayer { alpha = timeAlpha }
+        .then(if (editTransition.targetState) Modifier.clearAndSetSemantics {} else Modifier)
 
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -387,38 +413,24 @@ private fun PersonText(
                 overflow = TextOverflow.Ellipsis
             )
             if (time != null && timeUnder) {
-                editTransition.AnimatedVisibility(
-                    visible = { editing -> !editing },
-                    enter = foldIn(),
-                    exit = foldOut()
-                ) {
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(
-                                timeStyle.toSpanStyle().copy(color = LocalContentColor.current)
-                            ) {
-                                append(time)
-                            }
-                            if (ago != null) append(" $ago")
-                        },
-                        style = typography.bodySmall,
-                        color = faint
-                    )
-                }
+                Text(
+                    buildAnnotatedString {
+                        withStyle(timeStyle.toSpanStyle().copy(color = LocalContentColor.current)) {
+                            append(time)
+                        }
+                        if (ago != null) append(" $ago")
+                    },
+                    style = typography.bodySmall,
+                    color = faint,
+                    modifier = fading
+                )
             }
         }
         if (time != null && !timeUnder) {
             Spacer(Modifier.width(16.dp))
-            val motion = MaterialTheme.motionScheme
-            editTransition.AnimatedVisibility(
-                visible = { editing -> !editing },
-                enter = fadeIn(motion.defaultEffectsSpec()),
-                exit = fadeOut(motion.defaultEffectsSpec())
-            ) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(time, style = timeStyle)
-                    if (ago != null) Text(ago, style = typography.bodySmall, color = faint)
-                }
+            Column(fading, horizontalAlignment = Alignment.End) {
+                Text(time, style = timeStyle)
+                if (ago != null) Text(ago, style = typography.bodySmall, color = faint)
             }
         }
     }

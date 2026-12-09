@@ -132,6 +132,9 @@ abstract class ScreenshotTest(private val mode: String) {
     fun peopleEditMode() = people("people_edit") { tap("Edit") }
 
     @Test
+    fun peopleEmpty() = people("people_empty", emptyList())
+
+    @Test
     fun removeSheet() = people("people_remove_sheet") {
         tap("Edit")
         composeTestRule.waitForIdle()

@@ -202,12 +202,22 @@ class PeopleScreenTest {
     }
 
     @Test
-    fun emptyList_saysTheCircleIsEmpty_withoutEdit() {
-        show(emptyList())
+    fun emptyList_saysTheCircleIsEmpty_withOneAddButton() {
+        var addTaps = 0
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                PeopleScreen(people = emptyList(), onRemove = {}, onAdd = { addTaps++ })
+            }
+        }
 
         text("Your circle is empty").assertIsDisplayed()
         text("Add a few people and we'll pick one.").assertIsDisplayed()
         text("Edit").assertDoesNotExist()
+        text("Room for more").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Add people").assertDoesNotExist()
+
+        text("Add people").performClick()
+        assertEquals(1, addTaps)
     }
 
     @Test
