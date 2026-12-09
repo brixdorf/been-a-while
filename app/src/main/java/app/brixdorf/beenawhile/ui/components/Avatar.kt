@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.sp
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
+/** Avatar colours go by person id: the first person sky, then mint, butter, peach. */
+fun colorIndexOf(personId: Long): Int = ((personId - 1) % 4).toInt()
+
 /** The name's first letter, capitalised, or null when it doesn't start with a letter. */
 fun initialOf(name: String?): String? = name?.firstOrNull()?.takeIf { it.isLetter() }?.uppercase()
 

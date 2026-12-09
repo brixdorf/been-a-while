@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.ui.picker.FakeContactsSource
 import kotlinx.coroutines.test.runTest
@@ -29,7 +30,7 @@ class OneByOneViewModelTest {
     private val uri: Uri = Uri.parse("content://com.android.contacts/data/phones/42")
 
     private val contacts = FakeContactsSource()
-    private val people = FakePeopleRepository()
+    private var people = FakePeopleRepository()
     private val setup = FakeSetupRepository()
 
     private fun viewModel(inSetup: Boolean = true) =
@@ -55,7 +56,7 @@ class OneByOneViewModelTest {
         viewModel.pick(mom)
         viewModel.pick(priya)
 
-        assertEquals(listOf(mom, priya), viewModel.added.value)
+        assertEquals(listOf(mom.copy(id = 1), priya.copy(id = 2)), viewModel.added.value)
     }
 
     @Test
@@ -77,7 +78,7 @@ class OneByOneViewModelTest {
         viewModel.pick(priya)
         viewModel.pick(momsWork)
 
-        assertEquals(listOf(momsWork, priya), viewModel.added.value)
+        assertEquals(listOf(momsWork.copy(id = 1), priya.copy(id = 2)), viewModel.added.value)
     }
 
     @Test
@@ -88,7 +89,40 @@ class OneByOneViewModelTest {
 
         viewModel.remove("k-mom")
 
-        assertEquals(listOf(priya), viewModel.added.value)
+        assertEquals(listOf(priya.copy(id = 2)), viewModel.added.value)
+    }
+
+    // Avatar colours come from ids, so each person keeps theirs here and on Your people.
+    @Test
+    fun ids_followEveryoneEverAdded_andStayWhenSomeoneAboveIsRemoved() = runTest {
+        people = FakePeopleRepository(
+            known = listOf(
+                KnownPerson(4, "k-dad", "+44 7700 900004", onList = true),
+                KnownPerson(9, "k-old", "+44 7700 900009", onList = false)
+            )
+        )
+        val viewModel = viewModel()
+        val sara = PickedContact("k-sara", "Sara D'Souza", "+44 7700 900005")
+        viewModel.pick(mom)
+        viewModel.pick(priya)
+        viewModel.pick(sara)
+
+        viewModel.remove("k-priya")
+
+        assertEquals(listOf(10L, 12L), viewModel.added.value.map { it.id })
+    }
+
+    @Test
+    fun someoneAddedBefore_keepsTheirOwnId() = runTest {
+        people = FakePeopleRepository(
+            known = listOf(KnownPerson(3, "k-mom", "+44 7700 900001", onList = false))
+        )
+        val viewModel = viewModel()
+
+        viewModel.pick(priya)
+        viewModel.pick(mom)
+
+        assertEquals(listOf(4L, 3L), viewModel.added.value.map { it.id })
     }
 
     @Test
@@ -108,7 +142,9 @@ class OneByOneViewModelTest {
         viewModel.finish()
 
         assertEquals(
-            listOf(FakePeopleRepository.Saved(listOf(mom, priya), emptySet())),
+            listOf(
+                FakePeopleRepository.Saved(listOf(mom.copy(id = 1), priya.copy(id = 2)), emptySet())
+            ),
             people.saved
         )
         assertTrue(setup.setupDone.value)
@@ -122,7 +158,10 @@ class OneByOneViewModelTest {
 
         viewModel.finish()
 
-        assertEquals(listOf(FakePeopleRepository.Saved(listOf(mom), emptySet())), people.saved)
+        assertEquals(
+            listOf(FakePeopleRepository.Saved(listOf(mom.copy(id = 1)), emptySet())),
+            people.saved
+        )
         assertFalse(setup.setupDone.value)
         assertEquals(OneByOneViewModel.Done.Finished, viewModel.done.value)
     }
@@ -135,7 +174,10 @@ class OneByOneViewModelTest {
 
         viewModel.switchToPicker()
 
-        assertEquals(listOf(FakePeopleRepository.Saved(listOf(mom), emptySet())), people.saved)
+        assertEquals(
+            listOf(FakePeopleRepository.Saved(listOf(mom.copy(id = 1)), emptySet())),
+            people.saved
+        )
         assertFalse(setup.setupDone.value)
         assertEquals(OneByOneViewModel.Done.ToPicker, viewModel.done.value)
     }

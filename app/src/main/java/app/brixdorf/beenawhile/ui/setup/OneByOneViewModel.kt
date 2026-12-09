@@ -37,6 +37,9 @@ class OneByOneViewModel(
     /** Who was picked so far, in the order picked. */
     val added: StateFlow<List<PickedContact>> = _added.asStateFlow()
 
+    /** The last id given to someone new here; ids of people removed again stay used. */
+    private var lastNewId: Long? = null
+
     private val _chooserMissing = MutableStateFlow(false)
 
     /** True when no app on the phone could pick a contact. */
@@ -49,11 +52,17 @@ class OneByOneViewModel(
     fun onPicked(uri: Uri?) {
         if (uri == null) return
         viewModelScope.launch {
-            val contact = contactsSource.readPicked(uri) ?: return@launch
-            _added.update { list ->
-                val at = list.indexOfFirst { it.lookupKey == contact.lookupKey }
-                if (at < 0) list + contact else list.toMutableList().apply { set(at, contact) }
+            val picked = contactsSource.readPicked(uri) ?: return@launch
+            val list = _added.value
+            val at = list.indexOfFirst { it.lookupKey == picked.lookupKey }
+            if (at >= 0) {
+                _added.value = list.toMutableList().apply { set(at, picked.copy(id = list[at].id)) }
+                return@launch
             }
+            val known = peopleRepository.knownPeople()
+            val id = known.find { it.lookupKey == picked.lookupKey }?.id
+                ?: ((lastNewId ?: known.maxOfOrNull { it.id } ?: 0) + 1).also { lastNewId = it }
+            _added.value = list + picked.copy(id = id)
         }
     }
 

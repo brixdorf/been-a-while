@@ -269,7 +269,7 @@ class PickerViewModelTest {
     }
 
     private fun known(key: String, number: String, onList: Boolean = true) =
-        KnownPerson(key, number, onList)
+        KnownPerson(0, key, number, onList)
 
     private val merged = contact("Mom", "98765 43210", key = "k-merged")
     private val dad = contact("Dad", "+91 98765 43210")

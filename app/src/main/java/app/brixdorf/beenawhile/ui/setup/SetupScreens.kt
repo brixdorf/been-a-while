@@ -78,6 +78,7 @@ import app.brixdorf.beenawhile.ui.components.PenNoteText
 import app.brixdorf.beenawhile.ui.components.PenWriting
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
 import app.brixdorf.beenawhile.ui.components.SoftButton
+import app.brixdorf.beenawhile.ui.components.colorIndexOf
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
 import app.brixdorf.beenawhile.ui.components.foldOut
@@ -319,9 +320,12 @@ fun OneByOneScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary
         )
-        PenNoteText(stringResource(R.string.one_by_one_note))
-        AnimatedVisibility(visible = added.isNotEmpty(), enter = foldIn(), exit = foldOut()) {
-            AddedList(added, onRemove)
+        // The gap above the list folds with it, so what's below moves up once.
+        Column {
+            PenNoteText(stringResource(R.string.one_by_one_note))
+            AnimatedVisibility(visible = added.isNotEmpty(), enter = foldIn(), exit = foldOut()) {
+                Box(Modifier.padding(top = 18.dp)) { AddedList(added, onRemove) }
+            }
         }
         SoftButton(
             stringResource(R.string.one_by_one_add),
@@ -370,7 +374,7 @@ private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
                         }
                         Column {
                             if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                            AddedRow(person, index, onRemove)
+                            AddedRow(person, onRemove)
                         }
                     }
                 }
@@ -380,14 +384,19 @@ private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
 }
 
 @Composable
-private fun AddedRow(person: PickedContact, index: Int, onRemove: (String) -> Unit) {
+private fun AddedRow(person: PickedContact, onRemove: (String) -> Unit) {
     val name = person.name?.trim()?.takeIf { it.isNotEmpty() }
     val shown = name ?: person.phoneNumber
     Row(
         modifier = Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(initialOf(name), colorIndex = index % 4, size = 46.dp, letterSize = 17.sp)
+        Avatar(
+            initialOf(name),
+            colorIndex = person.id?.let(::colorIndexOf) ?: 0,
+            size = 46.dp,
+            letterSize = 17.sp
+        )
         Spacer(Modifier.width(16.dp))
         Text(shown, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         IconButton(onClick = { onRemove(person.lookupKey) }) {
@@ -424,8 +433,8 @@ private fun OneByOnePreview() {
         Surface {
             OneByOneScreen(
                 added = listOf(
-                    PickedContact("1", "Mom", "+44 7700 900001"),
-                    PickedContact("2", "Priya Sharma", "+44 7700 900002")
+                    PickedContact("1", "Mom", "+44 7700 900001", id = 1),
+                    PickedContact("2", "Priya Sharma", "+44 7700 900002", id = 2)
                 ),
                 chooserMissing = false,
                 onBack = {},

@@ -72,6 +72,7 @@ interface PersonDao {
             if (existing == null) {
                 insertPerson(
                     PersonEntity(
+                        id = contact.id ?: 0,
                         name = contact.name,
                         phoneNumber = contact.phoneNumber,
                         lookupKey = contact.lookupKey,

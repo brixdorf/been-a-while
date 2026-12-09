@@ -48,6 +48,6 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
         dao.save(add, remove, clock.millis())
 
     override suspend fun knownPeople(): List<KnownPerson> = dao.everyone().map {
-        KnownPerson(it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
+        KnownPerson(it.id, it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
     }
 }

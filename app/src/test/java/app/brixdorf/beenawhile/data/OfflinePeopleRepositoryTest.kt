@@ -135,6 +135,15 @@ class OfflinePeopleRepositoryTest {
     ) = PickedContact(key, name, number, previousLookupKey = previousKey)
 
     @Test
+    fun save_withAnId_savesTheNewPersonUnderIt() = runTest {
+        addPerson("Mom", "2026-11-28T09:00:00Z")
+
+        repository.save(listOf(picked("Zara").copy(id = 7)))
+
+        assertEquals(listOf(1L, 7L), repository.observePeople().first().map { it.id })
+    }
+
+    @Test
     fun save_addsNewPeople_afterThoseAlreadyThere_inTheOrderGiven() = runTest {
         addPerson("Mom", "2026-11-28T09:00:00Z")
 
@@ -261,8 +270,8 @@ class OfflinePeopleRepositoryTest {
 
         assertEquals(
             listOf(
-                KnownPerson("key-Mom", "+44 7700 900001", onList = true),
-                KnownPerson("key-Old friend", "+44 7700 900001", onList = false)
+                KnownPerson(2, "key-Mom", "+44 7700 900001", onList = true),
+                KnownPerson(old, "key-Old friend", "+44 7700 900001", onList = false)
             ),
             repository.knownPeople()
         )

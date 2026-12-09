@@ -106,9 +106,9 @@ abstract class ScreenshotTest(private val mode: String) {
     fun oneByOne() = capture("setup_one_by_one") {
         OneByOneScreen(
             added = listOf(
-                PickedContact("1", "Mom", "+44 7700 900001"),
-                PickedContact("2", "Priya Sharma", "+44 7700 900002"),
-                PickedContact("3", null, "+44 7700 900003")
+                PickedContact("1", "Mom", "+44 7700 900001", id = 1),
+                PickedContact("2", "Priya Sharma", "+44 7700 900002", id = 2),
+                PickedContact("3", null, "+44 7700 900003", id = 3)
             ),
             chooserMissing = false,
             onBack = {},
