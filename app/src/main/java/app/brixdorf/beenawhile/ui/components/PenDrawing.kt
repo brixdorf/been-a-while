@@ -4,8 +4,10 @@
 package app.brixdorf.beenawhile.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -25,21 +32,23 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.brixdorf.beenawhile.ui.theme.PenNote
 
 /** A hand-drawn pen stroke from the spec: SVG path data in a box of [width] by [height]. */
 class PenStroke(pathData: String, val width: Float, val height: Float) {
     val path: Path = PathParser().parsePathString(pathData).toPath()
 }
-
-/** The circle around "while?" on the welcome screen (spec screen 2). */
-val WelcomeCircle = PenStroke(
-    "M28 4 C 60 0, 94 3, 97 19 C 99 33, 62 39, 44 38 C 20 37, 2 31, 3 19 C 4 8, 22 3, 40 3",
-    100f,
-    40f
-)
 
 /** The circle around "your people" (spec screen 3). */
 val PeopleCircle = PenStroke(
@@ -82,37 +91,50 @@ fun DrawScope.drawPenStroke(stroke: PenStroke, area: Rect, color: Color, progres
 }
 
 /**
- * A heading whose last words, [circled], have a pen circle around them, as in the spec.
- * With [drawIn] the circle draws itself in over 0.7 s, as on the welcome screen.
+ * Goes from 0 to 1 once it shows, so a pen mark draws itself in each time its screen appears.
+ * It starts a moment late, once the screen has mostly slid in.
  */
+@Composable
+fun rememberDrawIn(durationMillis: Int = 700): Animatable<Float, AnimationVector1D> {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis, delayMillis = 250, easing = EaseOut))
+    }
+    return progress
+}
+
+/** A heading whose last words, [circled], have a pen circle around them, as in the spec. */
 @Composable
 fun CircledHeading(
     start: String,
     circled: String,
     stroke: PenStroke,
     style: TextStyle,
-    modifier: Modifier = Modifier,
-    drawIn: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
-    // A no-break space keeps the circled words on one line.
-    val text = "$start ${circled.replace(' ', ' ')}"
-    var wordBox by remember { mutableStateOf<Rect?>(null) }
-    val progress = remember { Animatable(if (drawIn) 0f else 1f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis = 700, easing = EaseOut))
+    // The space before the circled words grows by the circle's reach, so the word before keeps
+    // its distance; a no-break space keeps the circled words on one line.
+    val text = buildAnnotatedString {
+        append(start)
+        withStyle(SpanStyle(letterSpacing = CIRCLE_REACH_X.em)) { append(' ') }
+        append(circled.replace(' ', '\u00A0'))
     }
+    var wordBox by remember { mutableStateOf<Rect?>(null) }
+    val progress = rememberDrawIn()
     Text(
         text,
-        style = style,
+        // Taller lines, so a circle on a new line keeps clear of the line above.
+        style = style.copy(lineHeight = 1.9.em),
         modifier = modifier.drawBehind {
-            // The spec's circle reaches 8% past each side and 42% above and below the word.
             wordBox?.let { word ->
+                val reachX = style.fontSize.toPx() * CIRCLE_REACH_X
+                val reachY = style.fontSize.toPx() * CIRCLE_REACH_Y
                 val area = Rect(
-                    left = word.left - word.width * 0.08f,
-                    top = word.top - word.height * 0.42f,
-                    right = word.right + word.width * 0.08f,
-                    bottom = word.bottom + word.height * 0.42f
+                    left = word.left - reachX,
+                    top = word.top - reachY,
+                    right = word.right + reachX,
+                    bottom = word.bottom + reachY
                 )
                 drawPenStroke(stroke, area, pen, progress.value)
             }
@@ -120,5 +142,51 @@ fun CircledHeading(
         onTextLayout = { layout ->
             wordBox = layout.getPathForRange(text.length - circled.length, text.length).getBounds()
         }
+    )
+}
+
+/** How far the circle reaches past the circled words' letters, in parts of the font size. */
+private const val CIRCLE_REACH_X = 0.55f
+private const val CIRCLE_REACH_Y = 0.6f
+
+/** Text in pen blue that writes itself in from left to right, like a pen writing. */
+@Composable
+fun PenWriting(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+    val progress = rememberDrawIn(durationMillis = 1000)
+    val edge = with(LocalDensity.current) { 24.dp.toPx() }
+    Text(
+        text,
+        style = style,
+        color = MaterialTheme.colorScheme.tertiary,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                // Hides what the pen hasn't reached yet, softly where it is writing.
+                val reached = (size.width + edge) * progress.value
+                drawRect(
+                    Brush.horizontalGradient(
+                        0f to Color.Black,
+                        1f to Color.Transparent,
+                        startX = reached - edge,
+                        endX = reached
+                    ),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+            // Room inside the layer for letters that reach past the text's edges, like Caveat's ?.
+            .padding(horizontal = 12.dp)
+    )
+}
+
+/** A handwritten note in pen blue, slightly tilted, as in the spec. */
+@Composable
+fun PenNoteText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = PenNote.copy(fontSize = 20.sp, lineHeight = 24.sp),
+        color = MaterialTheme.colorScheme.tertiary,
+        modifier = modifier.rotate(-1.5f)
     )
 }

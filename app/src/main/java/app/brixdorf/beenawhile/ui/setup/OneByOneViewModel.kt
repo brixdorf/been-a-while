@@ -30,30 +30,39 @@ class OneByOneViewModel(
     private val setupRepository: SetupRepository,
     private val inSetup: Boolean
 ) : ViewModel() {
-    enum class Done { Finished, ToPicker }
-
     private val _added = MutableStateFlow(emptyList<PickedContact>())
 
     /** Who was picked so far, in the order picked. */
     val added: StateFlow<List<PickedContact>> = _added.asStateFlow()
+
+    /** The last id given to someone new here; ids of people removed again stay used. */
+    private var lastNewId: Long? = null
 
     private val _chooserMissing = MutableStateFlow(false)
 
     /** True when no app on the phone could pick a contact. */
     val chooserMissing: StateFlow<Boolean> = _chooserMissing.asStateFlow()
 
-    private val _done = MutableStateFlow<Done?>(null)
-    val done: StateFlow<Done?> = _done.asStateFlow()
+    private val _finished = MutableStateFlow(false)
+
+    /** True once Continue has saved everyone: the only way people here get saved. */
+    val finished: StateFlow<Boolean> = _finished.asStateFlow()
 
     /** The chooser's answer: a picked number, or null when it was closed without a pick. */
     fun onPicked(uri: Uri?) {
         if (uri == null) return
         viewModelScope.launch {
-            val contact = contactsSource.readPicked(uri) ?: return@launch
-            _added.update { list ->
-                val at = list.indexOfFirst { it.lookupKey == contact.lookupKey }
-                if (at < 0) list + contact else list.toMutableList().apply { set(at, contact) }
+            val picked = contactsSource.readPicked(uri) ?: return@launch
+            val list = _added.value
+            val at = list.indexOfFirst { it.lookupKey == picked.lookupKey }
+            if (at >= 0) {
+                _added.value = list.toMutableList().apply { set(at, picked.copy(id = list[at].id)) }
+                return@launch
             }
+            val known = peopleRepository.knownPeople()
+            val id = known.find { it.lookupKey == picked.lookupKey }?.id
+                ?: ((lastNewId ?: known.maxOfOrNull { it.id } ?: 0) + 1).also { lastNewId = it }
+            _added.value = list + picked.copy(id = id)
         }
     }
 
@@ -70,15 +79,7 @@ class OneByOneViewModel(
         viewModelScope.launch {
             peopleRepository.save(_added.value)
             if (inSetup) setupRepository.markSetupDone()
-            _done.value = Done.Finished
-        }
-    }
-
-    /** Contacts were allowed in Settings: keeps whoever was added, then the picker takes over. */
-    fun switchToPicker() {
-        viewModelScope.launch {
-            if (_added.value.isNotEmpty()) peopleRepository.save(_added.value)
-            _done.value = Done.ToPicker
+            _finished.value = true
         }
     }
 

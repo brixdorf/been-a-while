@@ -12,7 +12,7 @@ class FakePeopleRepository(
     people: List<Person> = emptyList(),
     /** Everyone ever added; by default, [people]. */
     private val known: List<KnownPerson> = people.map {
-        KnownPerson(it.lookupKey, it.phoneNumber, true)
+        KnownPerson(it.id, it.lookupKey, it.phoneNumber, true)
     }
 ) : PeopleRepository {
     private val people = MutableStateFlow(people)

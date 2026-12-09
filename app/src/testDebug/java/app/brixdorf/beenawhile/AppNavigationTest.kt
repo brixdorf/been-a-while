@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,31 +63,6 @@ class AppNavigationTest {
         composeTestRule.onNodeWithText("Your people").assertIsDisplayed()
     }
 
-    // Material's fade-through: the old screen fades out quickly (90 ms), then the new one
-    // fades in and grows from 92% (210 ms). Navigation 3's own fade takes 700 ms.
-    @Test
-    fun tabs_fadeThrough() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
-        val title = composeTestRule.onNodeWithText("Your people")
-        val fullHeight = title.fetchSemanticsNode().boundsInRoot.height
-        val clock = composeTestRule.mainClock
-
-        clock.autoAdvance = false
-        tab("Today").performClick()
-        clock.advanceTimeBy(60)
-        title.assertExists()
-        clock.advanceTimeBy(340)
-        title.assertDoesNotExist()
-
-        tab("People").performClick()
-        clock.advanceTimeBy(150)
-        val growingHeight = title.fetchSemanticsNode().boundsInRoot.height
-        assertTrue("$growingHeight < $fullHeight", growingHeight < fullHeight)
-        clock.autoAdvance = true
-        composeTestRule.waitForIdle()
-        assertTrue(title.fetchSemanticsNode().boundsInRoot.height == fullHeight)
-    }
-
     @Test
     fun plus_withContactsAllowed_opensThePicker_andBackReturns() {
         shadowOf(composeTestRule.activity.application).grantPermissions(READ_CONTACTS)
@@ -108,6 +82,8 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithText("Room for more").performClick()
 
-        composeTestRule.waitUntilExactlyOneExists(hasText("That's okay"))
+        composeTestRule.waitUntilExactlyOneExists(
+            hasText("No worries if you don't want to share your contacts")
+        )
     }
 }

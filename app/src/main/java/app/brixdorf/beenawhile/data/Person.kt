@@ -13,11 +13,21 @@ data class PickedContact(
     val name: String?,
     val phoneNumber: String,
     /** The lookup key stored for this person, when the picker matched them by number. */
-    val previousLookupKey: String? = null
+    val previousLookupKey: String? = null,
+    /**
+     * The person's id, chosen on adding so their avatar colour shows before saving: their own
+     * if added before, otherwise the id they'll be saved under. Null lets the database choose.
+     */
+    val id: Long? = null
 )
 
 /** Someone ever added, as the picker needs them to match people to contacts. */
-data class KnownPerson(val lookupKey: String, val phoneNumber: String, val onList: Boolean)
+data class KnownPerson(
+    val id: Long,
+    val lookupKey: String,
+    val phoneNumber: String,
+    val onList: Boolean
+)
 
 data class Person(
     val id: Long,

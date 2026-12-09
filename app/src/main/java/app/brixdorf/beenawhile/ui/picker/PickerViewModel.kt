@@ -15,6 +15,7 @@ import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
+import app.brixdorf.beenawhile.ui.components.initialOf
 import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,6 +63,8 @@ class PickerViewModel(
     private val peopleRepository: PeopleRepository,
     private val setupRepository: SetupRepository,
     private val inSetup: Boolean,
+    /** Contacts to start ticked, unsaved: lookup key to number. */
+    private val ticked: Map<String, String>,
     /** Whether two phone numbers are the same, in the phone's country. */
     private val sameNumber: (String, String) -> Boolean,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default
@@ -97,7 +100,6 @@ class PickerViewModel(
 
     private val _saved = MutableStateFlow(false)
 
-    /** True once the picks are saved. */
     val saved: StateFlow<Boolean> = _saved.asStateFlow()
 
     init {
@@ -109,8 +111,8 @@ class PickerViewModel(
                 matchPeople(loaded.map { it.row.contact }, known, sameNumber)
             }
             startingPicks = matches.filterValues { it.person.onList }.mapValues { it.value.number }
-            chosenNumbers.putAll(startingPicks)
-            _picked.value = startingPicks
+            chosenNumbers.putAll(startingPicks + ticked)
+            _picked.value = startingPicks + ticked
             entries.value = loaded
         }
     }
@@ -127,12 +129,8 @@ class PickerViewModel(
             contact.numbers.size == 1 -> _picked.update { it + (key to contact.numbers[0].number) }
 
             contact.numbers.size > 1 -> {
-                val remembered = chosenNumbers[key]?.takeIf { n ->
-                    contact.numbers.any {
-                        it.number ==
-                            n
-                    }
-                }
+                val remembered =
+                    chosenNumbers[key]?.takeIf { n -> contact.numbers.any { it.number == n } }
                 _numberChoice.value = NumberChoice(contact, remembered ?: contact.numbers[0].number)
             }
         }
@@ -171,7 +169,7 @@ class PickerViewModel(
     }
 
     companion object {
-        fun factory(inSetup: Boolean) = viewModelFactory {
+        fun factory(inSetup: Boolean, ticked: Map<String, String>) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
                 PickerViewModel(
@@ -179,6 +177,7 @@ class PickerViewModel(
                     container.peopleRepository,
                     container.setupRepository,
                     inSetup,
+                    ticked,
                     container.phoneNumbers::same
                 )
             }
@@ -239,7 +238,7 @@ internal fun pickerEntries(contacts: List<Contact>): List<PickerEntry> =
         PickerEntry(
             row = PickerItem.Row(
                 contact = contact,
-                initial = name?.first()?.takeIf { it.isLetter() }?.uppercase(),
+                initial = initialOf(name),
                 colorIndex = index % 4
             ),
             searchText = searchable(name ?: contact.numbers.firstOrNull()?.number.orEmpty())

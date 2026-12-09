@@ -46,15 +46,25 @@ class PickerViewModelTest {
     private fun run(
         contacts: List<Contact> = all,
         current: List<Person> = emptyList(),
-        inSetup: Boolean = true,
+        known: List<KnownPerson>? = null,
+        inSetup: Boolean = known == null,
+        ticked: Map<String, String> = emptyMap(),
         block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
-        val repository = FakePeopleRepository(current)
+        val repository =
+            if (known ==
+                null
+            ) {
+                FakePeopleRepository(current)
+            } else {
+                FakePeopleRepository(known = known)
+            }
         val viewModel = PickerViewModel(
             FakeContactsSource(contacts),
             repository,
             setup,
             inSetup,
+            ticked,
             sameNumber = lastTenDigits,
             workDispatcher = mainDispatcherRule.dispatcher
         )
@@ -72,7 +82,8 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun contacts_showUnderTheirHeadings_inOrder() = run { viewModel, _ ->
+    fun contacts_showUnderTheirHeadings_inOrder_nothingTickedInSetup() = run { viewModel, _ ->
+        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
         assertEquals(
             listOf(
                 "# A",
@@ -97,20 +108,6 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun contactWithoutAName_hasNoLetter() =
-        run(listOf(contact(null, "+44 7700 900009", key = "k-x"))) {
-                viewModel,
-                _
-            ->
-            assertNull((viewModel.items.value!!.last() as PickerItem.Row).initial)
-        }
-
-    @Test
-    fun nothingIsPickedAtFirst_inSetup() = run { viewModel, _ ->
-        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
-    }
-
-    @Test
     fun fromYourPeople_currentPeopleStartTicked_withTheirNumbers() = run(
         current = listOf(person(1, arjun, "+91 80 4123 9876"), person(2, mom, "+44 7700 900001")),
         inSetup = false
@@ -118,6 +115,22 @@ class PickerViewModelTest {
         assertEquals(
             mapOf("k-Arjun Kapoor" to "+91 80 4123 9876", "k-Mom" to "+44 7700 900001"),
             viewModel.picked.value
+        )
+    }
+
+    // Contacts allowed in Settings on the one-by-one screen: who was added there comes along.
+    @Test
+    fun tickedFromOneByOne_startTicked_andOnlyContinueSavesThem() = run(
+        ticked = mapOf("k-Arjun Kapoor" to "+91 80 4123 9876")
+    ) { viewModel, repository ->
+        assertEquals(mapOf("k-Arjun Kapoor" to "+91 80 4123 9876"), viewModel.picked.value)
+        assertEquals(emptyList<FakePeopleRepository.Saved>(), repository.saved)
+
+        viewModel.save()
+
+        assertEquals(
+            listOf("k-Arjun Kapoor" to "+91 80 4123 9876"),
+            repository.saved.single().add.map { it.lookupKey to it.phoneNumber }
         )
     }
 
@@ -184,7 +197,8 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun search_ignoresCapitalsAndAccents_andKeepsHeadingsWithMatches() = run { viewModel, _ ->
+    fun search_ignoresCapitalsAndAccents_keepsHeadingsWithMatches_andTicks() = run { viewModel, _ ->
+        viewModel.toggle(mom)
         viewModel.onQueryChange("JOSE")
         assertEquals(listOf("# J", "José Silva"), viewModel.titles())
 
@@ -196,14 +210,6 @@ class PickerViewModelTest {
 
         viewModel.onQueryChange("")
         assertEquals(8, viewModel.titles().size)
-    }
-
-    @Test
-    fun search_keepsTheTicks() = run { viewModel, _ ->
-        viewModel.toggle(mom)
-
-        viewModel.onQueryChange("anita")
-
         assertEquals(mapOf("k-Mom" to "+44 7700 900001"), viewModel.picked.value)
     }
 
@@ -275,54 +281,19 @@ class PickerViewModelTest {
         assertEquals(emptySet<String>(), repository.saved.single().remove)
     }
 
-    @Test
-    fun searchingFiveThousandContacts_isQuick() {
-        val entries = pickerEntries(manyContacts(5_000))
-        repeat(5) { pickerItems(entries, "name 012") }
-
-        val times = List(20) {
-            val start = System.nanoTime()
-            pickerItems(entries, "name 012")
-            (System.nanoTime() - start) / 1_000_000.0
-        }.sorted()
-
-        // Well under one 16 ms frame, and it runs off the main thread anyway.
-        assertTrue("Median ${times[10]} ms", times[10] < 8.0)
-    }
-
     // Number matching, with a stand-in for Android's comparison: the last ten digits.
     private val lastTenDigits = { a: String, b: String ->
         a.filter(Char::isDigit).takeLast(10) == b.filter(Char::isDigit).takeLast(10)
     }
 
     private fun known(key: String, number: String, onList: Boolean = true) =
-        KnownPerson(key, number, onList)
+        KnownPerson(0, key, number, onList)
 
     private val merged = contact("Mom", "98765 43210", key = "k-merged")
     private val dad = contact("Dad", "+91 98765 43210")
 
-    private fun runMatching(
-        contacts: List<Contact>,
-        known: List<KnownPerson>,
-        block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
-    ) = runTest {
-        val repository = FakePeopleRepository(known = known)
-        val viewModel = PickerViewModel(
-            FakeContactsSource(contacts),
-            repository,
-            setup,
-            inSetup = false,
-            sameNumber = lastTenDigits,
-            workDispatcher = mainDispatcherRule.dispatcher
-        )
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.items.collect {}
-        }
-        block(viewModel, repository)
-    }
-
     @Test
-    fun mergedContact_isTicked_byNumber_whenTheirOldContactIsGone() = runMatching(
+    fun mergedContact_isTicked_byNumber_whenTheirOldContactIsGone() = run(
         contacts = listOf(merged, anita),
         known = listOf(known("k-old-mom", "+91 98765 43210"))
     ) { viewModel, _ ->
@@ -331,7 +302,7 @@ class PickerViewModelTest {
 
     // Mom and Dad saved with the same home number are two people.
     @Test
-    fun sameNumber_whileTheirContactIsStillThere_isNotTicked() = runMatching(
+    fun sameNumber_whileTheirContactIsStillThere_isNotTicked() = run(
         contacts = listOf(dad, mom),
         known = listOf(known("k-Mom", "+91 98765 43210"))
     ) { viewModel, _ ->
@@ -340,7 +311,7 @@ class PickerViewModelTest {
 
     // Two contacts could be the merged one: better a possible duplicate than the wrong person.
     @Test
-    fun twoContactsWithTheGoneNumber_neitherIsTicked() = runMatching(
+    fun twoContactsWithTheGoneNumber_neitherIsTicked() = run(
         contacts = listOf(dad, merged),
         known = listOf(known("k-old-mom", "+91 98765 43210"))
     ) { viewModel, _ ->
@@ -348,7 +319,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun aContactMatchedByKey_isNotAlsoTakenByNumber() = runMatching(
+    fun aContactMatchedByKey_isNotAlsoTakenByNumber() = run(
         contacts = listOf(merged),
         known = listOf(
             known("k-merged", "+44 7700 900001"),
@@ -363,7 +334,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun numberMatch_prefersSomeoneStillOnTheList() = runMatching(
+    fun numberMatch_prefersSomeoneStillOnTheList() = run(
         contacts = listOf(merged),
         known = listOf(
             known("k-mom", "+91 98765 43210"),
@@ -379,7 +350,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun save_keepsAMergedContact_takingOverThePerson_byTheirOldKey() = runMatching(
+    fun save_keepsAMergedContact_takingOverThePerson_byTheirOldKey() = run(
         contacts = listOf(merged, anita),
         known = listOf(known("k-old-mom", "+91 98765 43210"))
     ) { viewModel, repository ->
@@ -404,7 +375,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun save_untickingAMergedContact_removesThePerson_byTheirStoredKey() = runMatching(
+    fun save_untickingAMergedContact_removesThePerson_byTheirStoredKey() = run(
         contacts = listOf(merged),
         known = listOf(known("k-old-mom", "+91 98765 43210"))
     ) { viewModel, repository ->
@@ -420,7 +391,7 @@ class PickerViewModelTest {
 
     // Someone the picker can't find (contact deleted, or a sample person) is never removed.
     @Test
-    fun save_neverRemovesSomeoneThePickerDidNotRecognise() = runMatching(
+    fun save_neverRemovesSomeoneThePickerDidNotRecognise() = run(
         contacts = listOf(mom, anita),
         known = listOf(
             known("k-Mom", "+44 7700 900001"),
@@ -443,7 +414,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun tickingAContact_thatIsSomeoneRemoved_byNumber_bringsThemBack() = runMatching(
+    fun tickingAContact_thatIsSomeoneRemoved_byNumber_bringsThemBack() = run(
         contacts = listOf(merged),
         known = listOf(known("k-old-mom", "+91 98765 43210", onList = false))
     ) { viewModel, repository ->

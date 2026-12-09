@@ -11,6 +11,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.ui.components.colorIndexOf
+import app.brixdorf.beenawhile.ui.components.initialOf
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,8 +57,8 @@ class PeopleViewModel(private val repository: PeopleRepository, private val cloc
             id = id,
             displayName = displayName,
             shortName = name?.substringBefore(' ') ?: phoneNumber,
-            initial = name?.first()?.takeIf { it.isLetter() }?.uppercase(),
-            colorIndex = ((id - 1) % 4).toInt(),
+            initial = initialOf(name),
+            colorIndex = colorIndexOf(id),
             reachOutCount = reachOutCount,
             lastReachOut = lastReachOutAt?.let {
                 timeAgo(it.atZone(clock.zone).toLocalDate(), today)

@@ -120,6 +120,7 @@ fun PenLinkButton(
     style: TextStyle = MaterialTheme.typography.labelLarge
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
+    val progress = rememberDrawIn()
     TextButton(onClick = onClick, modifier = modifier) {
         Text(
             text,
@@ -129,13 +130,15 @@ fun PenLinkButton(
             // The spec's underline sits about 5dp below the baseline: the line's bottom edge.
             modifier = Modifier.drawBehind {
                 val y = size.height
-                drawLine(
-                    pen,
-                    Offset(0f, y),
-                    Offset(size.width, y),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
+                if (progress.value > 0f) {
+                    drawLine(
+                        pen,
+                        Offset(0f, y),
+                        Offset(size.width * progress.value, y),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
             }
         )
     }

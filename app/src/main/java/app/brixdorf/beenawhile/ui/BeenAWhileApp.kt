@@ -84,8 +84,9 @@ data object WelcomeKey : NavKey
 @Serializable
 data object ContactsAskKey : NavKey
 
+/** [ticked]: contacts to start ticked, unsaved (lookup key to number), from the one-by-one screen. */
 @Serializable
-data class PickerKey(val inSetup: Boolean) : NavKey
+data class PickerKey(val inSetup: Boolean, val ticked: Map<String, String> = emptyMap()) : NavKey
 
 @Serializable
 data class OneByOneKey(val inSetup: Boolean) : NavKey
@@ -107,17 +108,15 @@ private fun AppNavigation(startInSetup: Boolean) {
     val context = LocalContext.current
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
 
-    // Setup is over: the tabs replace every setup screen, so Back leaves the app.
-    fun finishSetup() {
-        backStack.add(HomeKey)
-        backStack.subList(0, backStack.lastIndex).clear()
+    fun done(inSetup: Boolean) {
+        if (inSetup) {
+            // Setup is over: the tabs replace every setup screen, so Back leaves the app.
+            backStack.add(HomeKey)
+            backStack.subList(0, backStack.lastIndex).clear()
+        } else {
+            backStack.removeLastOrNull()
+        }
     }
-
-    fun replaceLast(key: NavKey) {
-        backStack[backStack.lastIndex] = key
-    }
-
-    fun done(inSetup: Boolean) = if (inSetup) finishSetup() else backStack.removeLastOrNull()
 
     // The screen's background, and the theme's text colour for every screen on it.
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -143,6 +142,7 @@ private fun AppNavigation(startInSetup: Boolean) {
                 entry<PickerKey> { key ->
                     PickerRoute(
                         inSetup = key.inSetup,
+                        ticked = key.ticked,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) }
                     )
@@ -152,19 +152,21 @@ private fun AppNavigation(startInSetup: Boolean) {
                         inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) },
-                        onContactsAllowed = { replaceLast(PickerKey(key.inSetup)) }
+                        onContactsAllowed = { added ->
+                            backStack[backStack.lastIndex] = PickerKey(
+                                key.inSetup,
+                                added.associate { it.lookupKey to it.phoneNumber }
+                            )
+                        }
                     )
                 }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(
                         onAdd = {
-                            val mayRead = context.mayReadContacts()
                             backStack.add(
-                                if (mayRead) {
-                                    PickerKey(
-                                        inSetup = false
-                                    )
+                                if (context.mayReadContacts()) {
+                                    PickerKey(inSetup = false)
                                 } else {
                                     OneByOneKey(inSetup = false)
                                 }
@@ -179,11 +181,12 @@ private fun AppNavigation(startInSetup: Boolean) {
 
 /**
  * Material's shared axis on X, for steps of one task: the old screen fades out quickly while
- * both slide [slide] pixels, then the new one fades in. [forward] slides to the left.
+ * both slide [slide] pixels, then the new one fades in. [forward] slides to the left. A little
+ * slower than Material's 300 ms, so the slide is noticed.
  */
 private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
-    val millis = 300
-    val outMillis = 90
+    val millis = 400
+    val outMillis = 120
     val direction = if (forward) 1 else -1
     return (
         slideInHorizontally(tween(millis, easing = FastOutSlowInEasing)) { slide * direction } +
@@ -205,8 +208,7 @@ private fun HomeScreen(onAdd: () -> Unit) {
     Scaffold(
         bottomBar = {
             BottomBar(current = backStack.last(), onSelect = {
-                backStack[backStack.lastIndex] =
-                    it
+                backStack[backStack.lastIndex] = it
             })
         }
     ) { padding ->

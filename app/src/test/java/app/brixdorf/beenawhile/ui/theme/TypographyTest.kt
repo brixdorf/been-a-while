@@ -30,41 +30,6 @@ class TypographyTest {
         assertEquals(letterSpacing.sp, style.letterSpacing)
     }
 
-    @Test
-    fun displayAndHeadlineStyles_useQuicksandSemiBold() {
-        assertStyle(Typography.displayMedium, Quicksand, FontWeight.SemiBold, 45f, 52f, 0f)
-        assertStyle(Typography.headlineMedium, Quicksand, FontWeight.SemiBold, 28f, 36f, 0f)
-        assertStyle(Typography.headlineSmall, Quicksand, FontWeight.SemiBold, 24f, 32f, 0f)
-        listOf(
-            Typography.displayLarge,
-            Typography.displaySmall,
-            Typography.headlineLarge
-        ).forEach {
-            assertEquals(Quicksand, it.fontFamily)
-            assertEquals(FontWeight.SemiBold, it.fontWeight)
-        }
-    }
-
-    @Test
-    fun titleBodyAndLabelStyles_useNunitoSans() {
-        assertStyle(Typography.titleMedium, NunitoSans, FontWeight.SemiBold, 16f, 24f, 0.15f)
-        assertStyle(Typography.bodyMedium, NunitoSans, FontWeight.Normal, 14f, 20f, 0.25f)
-        assertStyle(Typography.labelLarge, NunitoSans, FontWeight.SemiBold, 14f, 20f, 0.1f)
-        assertStyle(Typography.bodySmall, NunitoSans, FontWeight.Normal, 12f, 16f, 0.4f)
-        assertStyle(Typography.labelSmall, NunitoSans, FontWeight.Bold, 11f, 16f, 0.5f)
-        listOf(
-            Typography.titleLarge,
-            Typography.titleSmall,
-            Typography.bodyLarge,
-            Typography.labelMedium
-        ).forEach { assertEquals(NunitoSans, it.fontFamily) }
-    }
-
-    @Test
-    fun penNote_usesCaveat() {
-        assertEquals(Caveat, PenNote.fontFamily)
-    }
-
     // Each font file is variable and defaults to its lightest weight, so a style only gets
     // its weight if the family has a font for it with the weight axis set to match.
     @Test

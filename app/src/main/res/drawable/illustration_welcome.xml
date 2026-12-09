@@ -4,9 +4,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:width="200dp"
-    android:height="143dp"
+    android:height="157dp"
     android:viewportWidth="560"
-    android:viewportHeight="400"
+    android:viewportHeight="440"
     tools:ignore="VectorPath">
   <path
       android:pathData="M501.46,374.96C507.92,423.27 351.31,454.78 216.52,432.79C81.72,410.8 19.88,324.93 84.21,279.18C148.53,233.43 495.01,326.66 501.46,374.96Z"

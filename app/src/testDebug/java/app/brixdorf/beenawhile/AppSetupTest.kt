@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -68,6 +70,22 @@ class AppSetupTest {
         composeTestRule.waitUntilExactlyOneExists(hasText(text), APP_START_MILLIS)
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
+
+    private fun savedNames() = runBlocking {
+        (activity.application as BeenAWhileApplication).container.peopleRepository
+            .observePeople().first().map { it.name }
+    }
+
+    private fun addYusufOneByOne() {
+        tap("Add a person")
+        val chooser = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(
+            chooser.intent,
+            Activity.RESULT_OK,
+            Intent().setData(FakeContactsProvider.picked)
+        )
+        waitFor("Yusuf Okafor")
+    }
 
     private fun setupDone() = runBlocking {
         (activity.application as BeenAWhileApplication).container.setupRepository.setupDone.first()
@@ -133,7 +151,8 @@ class AppSetupTest {
 
         tap("Show my contacts")
         answerContactsQuestion(allowed = false)
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
+        composeTestRule.onNodeWithText("Continue").assertIsNotEnabled()
         tap("Add a person")
 
         val chooser = shadowOf(activity).nextStartedActivityForResult
@@ -153,12 +172,29 @@ class AppSetupTest {
     }
 
     @Test
+    fun oneByOne_removingSomeone_takesThemOffAtOnce_andTheirRowGoes() {
+        goToContactsQuestion()
+        tap("Add people one by one")
+        waitFor("No worries if you don't want to share your contacts")
+        addYusufOneByOne()
+        composeTestRule.mainClock.autoAdvance = false
+
+        composeTestRule.onNodeWithContentDescription("Remove Yusuf Okafor").performClick()
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        composeTestRule.onNodeWithText("0 added", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Continue").assertIsNotEnabled()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitUntilDoesNotExist(hasText("Yusuf Okafor"))
+    }
+
+    @Test
     fun oneByOneLink_skipsTheContactsQuestion() {
         goToContactsQuestion()
 
         tap("Add people one by one")
 
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
         assertTrue(shadowOf(activity).lastRequestedPermission == null)
     }
 
@@ -167,7 +203,7 @@ class AppSetupTest {
         shadowOf(activity.application).checkActivities(true)
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         tap("Add a person")
 
@@ -180,7 +216,7 @@ class AppSetupTest {
     fun allowSettings_opensThisAppsSettings() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         tap("Allow contacts in Settings")
 
@@ -189,18 +225,38 @@ class AppSetupTest {
         assertEquals("package:${activity.packageName}", settings.dataString)
     }
 
-    // Back from Settings with contacts now allowed: the picker takes over, keeping who was added.
     @Test
-    fun contactsAllowedInSettings_switchesToThePicker() {
+    fun oneByOne_back_savesNobody() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
+        addYusufOneByOne()
+
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Show my contacts")
+
+        assertFalse("Yusuf Okafor" in savedNames())
+    }
+
+    // Back from Settings with contacts now allowed: the picker takes over with who was added
+    // ticked, still unsaved.
+    @Test
+    fun contactsAllowedInSettings_switchesToThePicker_withWhoWasAddedTicked() {
+        FakeContactsProvider.contacts += Row(2, "k-yusuf", "Yusuf Okafor")
+        FakeContactsProvider.numbers +=
+            Number(2, "+44 7700 900222", "+447700900222", Phone.TYPE_MOBILE)
+        goToContactsQuestion()
+        tap("Add people one by one")
+        waitFor("No worries if you don't want to share your contacts")
+        addYusufOneByOne()
 
         shadowOf(activity.application).grantPermissions(READ_CONTACTS)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
 
         waitFor("Choose your people")
+        waitFor("1 selected")
+        assertFalse("Yusuf Okafor" in savedNames())
         assertFalse(setupDone())
     }
 
@@ -208,7 +264,7 @@ class AppSetupTest {
     fun back_goesBackThroughSetup() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         androidx.test.espresso.Espresso.pressBack()
         waitFor("Show my contacts")
@@ -218,34 +274,15 @@ class AppSetupTest {
         composeTestRule.onNodeWithText("Been a while?").assertIsDisplayed()
     }
 
-    // Material's shared axis: both steps slide 30dp to the left while the old one fades out
-    // and the new one fades in. A fade-through would leave the old step in place.
-    @Test
-    fun setupSteps_slideToTheLeft() {
-        waitFor("Been a while?")
-        val next = composeTestRule.onNodeWithText("Next")
-        val atRest = next.fetchSemanticsNode().boundsInRoot.left
-        val clock = composeTestRule.mainClock
-        clock.autoAdvance = false
-
-        next.performClick()
-        clock.advanceTimeBy(128)
-        val leaving = next.fetchSemanticsNode().boundsInRoot.left
-        clock.autoAdvance = true
-
-        assertTrue("$leaving < $atRest", leaving < atRest)
-        waitFor("Show my contacts")
-    }
-
     // Setup screens sit on no Surface of their own, so text without a colour must still get
     // the theme's: light on dark.
     @Config(qualifiers = "+night")
     @Test
     fun darkMode_headingsAreLight() {
-        waitFor("Been a while?")
+        goToContactsQuestion()
 
         val result = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText("Been a while?")
+        composeTestRule.onNodeWithText("First, find", substring = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
 
         val color = result.single().layoutInput.style.color

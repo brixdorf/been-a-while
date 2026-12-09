@@ -26,12 +26,3 @@ fun contact(name: String?, vararg numbers: String, key: String = "k-$name") = Co
     section = name?.first()?.uppercase() ?: "#",
     numbers = numbers.mapIndexed { i, n -> ContactNumber(n, if (i == 0) "Mobile" else "Work") }
 )
-
-/** [count] made-up contacts, A to Z, each with one number. */
-fun manyContacts(count: Int) = List(count) { i ->
-    val letter = 'A' + i * 26 / count
-    contact(
-        "$letter${"bcdefgh"[i % 7]}name ${i.toString().padStart(5, '0')}",
-        "+44 7700 9${i.toString().padStart(5, '0')}"
-    )
-}
