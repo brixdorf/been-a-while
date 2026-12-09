@@ -34,7 +34,16 @@ android {
                 enable = true
             }
         }
+        // Release settings, signed with the debug key and installed beside the debug app, for
+        // measuring speed on the phone (and for Macrobenchmark later). Uses the debug sample data.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".benchmark"
+            matchingFallbacks += "release"
+        }
     }
+    sourceSets.getByName("benchmark").kotlin.directories += "src/debug/java"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
