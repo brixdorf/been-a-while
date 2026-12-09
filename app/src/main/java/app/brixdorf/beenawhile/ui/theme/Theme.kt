@@ -100,7 +100,9 @@ data class ExtraColors(
     /** Icons on butter cards (the spec's --butter-d). */
     val butterDeep: Color,
     /** The welcome screen's glows, top left, right and bottom: sky, peach, butter. */
-    val welcomeGlows: List<Color>
+    val welcomeGlows: List<Color>,
+    /** The WhatsApp button's icon. */
+    val whatsApp: Color
 )
 
 private val LightExtraColors = ExtraColors(
@@ -114,7 +116,8 @@ private val LightExtraColors = ExtraColors(
     avatars = listOf(Sky, Mint, Butter, Peach),
     peachDeep = PeachDeep,
     butterDeep = ButterDeep,
-    welcomeGlows = listOf(Sky, Peach, Butter)
+    welcomeGlows = listOf(Sky, Peach, Butter),
+    whatsApp = WhatsAppGreen
 )
 
 private val DarkExtraColors = ExtraColors(
@@ -128,7 +131,8 @@ private val DarkExtraColors = ExtraColors(
     avatars = listOf(SkyBrightDark, MintBrightDark, ButterBrightDark, PeachAccentDark),
     peachDeep = PeachDDark,
     butterDeep = ButterDeepDark,
-    welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark)
+    welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
+    whatsApp = WhatsAppGreenDark
 )
 
 private val LocalExtraColors = staticCompositionLocalOf { LightExtraColors }

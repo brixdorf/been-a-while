@@ -36,5 +36,6 @@ data class Person(
     /** Android's lookup key for their contact. */
     val lookupKey: String,
     val reachOutCount: Int,
-    val lastReachOutAt: Instant?
+    val lastReachOutAt: Instant?,
+    val addedAt: Instant
 )

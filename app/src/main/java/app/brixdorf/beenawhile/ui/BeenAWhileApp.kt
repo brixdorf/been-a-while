@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -56,6 +57,8 @@ import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
 import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
+import app.brixdorf.beenawhile.ui.today.TodayRoute
+import app.brixdorf.beenawhile.ui.today.TodayViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -199,11 +202,13 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
         )
 }
 
-/** The bottom bar and the screen above it. Today and Stats stay blank until they are built. */
+/** The bottom bar and the screen above it. Stats stays blank until it is built. */
 @Composable
 private fun HomeScreen(onAdd: () -> Unit) {
     // Holds one tab's key; picking a tab swaps it.
-    val backStack = rememberNavBackStack(PeopleKey)
+    val backStack = rememberNavBackStack(TodayKey)
+    // Kept here rather than by the Today tab, so who was picked stays through tab switches.
+    val todayViewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
 
     Scaffold(
         bottomBar = {
@@ -222,7 +227,7 @@ private fun HomeScreen(onAdd: () -> Unit) {
             ),
             transitionSpec = { fadeThrough() },
             entryProvider = entryProvider {
-                entry<TodayKey> {}
+                entry<TodayKey> { TodayRoute(todayViewModel, onAdd = onAdd) }
                 entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
                 entry<StatsKey> {}
             }

@@ -110,6 +110,11 @@ class OfflinePeopleRepositoryTest {
             ),
             people.map { it.lastReachOutAt }
         )
+        assertEquals(
+            listOf("2026-11-28T09:00:00Z", "2026-11-29T09:00:00Z", "2026-11-30T09:00:00Z")
+                .map(Instant::parse),
+            people.map { it.addedAt }
+        )
     }
 
     @Test

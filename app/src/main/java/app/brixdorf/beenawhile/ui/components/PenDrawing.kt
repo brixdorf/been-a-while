@@ -57,12 +57,34 @@ val PeopleCircle = PenStroke(
     40f
 )
 
+/** The circle around the picked person's name (spec screen 24). */
+val NameCircle = PenStroke(
+    "M28 4 C 60 0, 94 3, 97 19 C 99 33, 62 39, 44 38 C 20 37, 2 31, 3 19 C 4 8, 22 3, 40 3",
+    100f,
+    40f
+)
+
 /** The ring around a round badge (spec screen 3). */
 val BadgeRing = PenStroke(
     "M41 3 C 64 2, 80 18, 79 41 C 78 64, 62 80, 40 79 C 18 78, 3 62, 4 40 C 5 22, 16 8, 33 4",
     82f,
     82f
 )
+
+/** A pen circle round words is always a wide ellipse: at least this many times its height. */
+private const val CIRCLE_MIN_WIDTH = 1.6f
+
+/** [this] area for a pen circle, widened about its middle if it would be rounder than that. */
+fun Rect.wideEnoughForACircle(): Rect {
+    val least = height * CIRCLE_MIN_WIDTH
+    return if (width >=
+        least
+    ) {
+        this
+    } else {
+        Rect(center.x - least / 2, top, center.x + least / 2, bottom)
+    }
+}
 
 /**
  * Draws [stroke] stretched over [area] in pen blue, [progress] of the way along (0 to 1),
@@ -92,13 +114,21 @@ fun DrawScope.drawPenStroke(stroke: PenStroke, area: Rect, color: Color, progres
 
 /**
  * Goes from 0 to 1 once it shows, so a pen mark draws itself in each time its screen appears.
- * It starts a moment late, once the screen has mostly slid in.
+ * It starts a moment late, once the screen has mostly slid in. While [shown] is false the mark
+ * is gone, and it draws in again when [shown] turns true.
  */
 @Composable
-fun rememberDrawIn(durationMillis: Int = 700): Animatable<Float, AnimationVector1D> {
+fun rememberDrawIn(
+    durationMillis: Int = 700,
+    shown: Boolean = true
+): Animatable<Float, AnimationVector1D> {
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis, delayMillis = 250, easing = EaseOut))
+    LaunchedEffect(shown) {
+        if (shown) {
+            progress.animateTo(1f, tween(durationMillis, delayMillis = 250, easing = EaseOut))
+        } else {
+            progress.snapTo(0f)
+        }
     }
     return progress
 }
@@ -135,7 +165,7 @@ fun CircledHeading(
                     top = word.top - reachY,
                     right = word.right + reachX,
                     bottom = word.bottom + reachY
-                )
+                ).wideEnoughForACircle()
                 drawPenStroke(stroke, area, pen, progress.value)
             }
         },

@@ -57,3 +57,7 @@ val ButterDeepDark = Color(0xFFF3CD57)
 val SkyGlowDark = Color(0x42A9D7F3)
 val PeachGlowDark = Color(0x47F6BBA5)
 val ButterGlowDark = Color(0x2EF7DA7A)
+
+// The WhatsApp button's icon (the spec's green, lighter in dark mode).
+val WhatsAppGreen = Color(0xFF1F8F4E)
+val WhatsAppGreenDark = Color(0xFF5FD08F)

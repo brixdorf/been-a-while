@@ -5,6 +5,12 @@
     <!-- To show contacts in the app's own picker. Without it, Android's chooser is used. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- To show the WhatsApp button only when WhatsApp (or WhatsApp Business) is installed. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <application
         android:name=".BeenAWhileApplication"
         android:allowBackup="true"

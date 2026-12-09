@@ -4,10 +4,12 @@
 package app.brixdorf.beenawhile
 
 import android.Manifest.permission.READ_CONTACTS
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -35,19 +37,61 @@ class AppNavigationTest {
 
     private fun tab(label: String) = composeTestRule.onNode(hasText(label) and isSelectable())
 
-    @Test
-    fun appOpensOnYourPeople_withTheSamplePeople() {
+    /** Waits for Today, then opens Your people with the sample people. */
+    private fun openPeople() {
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+        tab("People").performClick()
         composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
+    }
 
-        composeTestRule.onNodeWithText("Your people").assertIsDisplayed()
-        tab("People").assertIsSelected()
-        tab("Today").assertIsNotSelected()
+    /** Reveals someone and waits for the result; returns what screen readers hear. */
+    private fun revealSomeone(): String {
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+        composeTestRule.onNodeWithText("Reveal").performClick()
+        composeTestRule.waitUntilExactlyOneExists(
+            hasContentDescription("Picked", substring = true),
+            10_000
+        )
+        return composeTestRule.onNode(hasContentDescription("Picked", substring = true))
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+    }
+
+    @Test
+    fun appOpensOnToday() {
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+
+        tab("Today").assertIsSelected()
+        tab("People").assertIsNotSelected()
         tab("Stats").assertIsNotSelected()
     }
 
     @Test
+    fun picked_staysThroughTabSwitches() {
+        val picked = revealSomeone()
+
+        tab("People").performClick()
+        composeTestRule.waitUntilExactlyOneExists(hasText("Your people"), APP_START_MILLIS)
+        tab("Today").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasContentDescription(picked)).assertExists()
+        composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
+    }
+
+    @Test
+    fun picked_staysWhenThePhoneTurns() {
+        val picked = revealSomeone()
+
+        composeTestRule.activityRule.scenario.recreate()
+        composeTestRule.waitUntilExactlyOneExists(hasContentDescription(picked), APP_START_MILLIS)
+
+        composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
+    }
+
+    @Test
     fun tabs_switchScreens() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
+        openPeople()
+        composeTestRule.onNodeWithText("Your people").assertIsDisplayed()
 
         tab("Today").performClick()
         composeTestRule.waitForIdle()
@@ -66,7 +110,7 @@ class AppNavigationTest {
     @Test
     fun plus_withContactsAllowed_opensThePicker_andBackReturns() {
         shadowOf(composeTestRule.activity.application).grantPermissions(READ_CONTACTS)
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
+        openPeople()
 
         composeTestRule.onNodeWithContentDescription("Add people").performClick()
         composeTestRule.waitUntilExactlyOneExists(hasText("Choose your people"))
@@ -78,7 +122,7 @@ class AppNavigationTest {
 
     @Test
     fun roomForMore_withoutContacts_opensOneByOne() {
-        composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
+        openPeople()
 
         composeTestRule.onNodeWithText("Room for more").performClick()
 

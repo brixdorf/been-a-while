@@ -15,6 +15,7 @@ import app.brixdorf.beenawhile.ui.components.colorIndexOf
 import app.brixdorf.beenawhile.ui.components.initialOf
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -42,28 +43,12 @@ class PeopleViewModel(private val repository: PeopleRepository, private val cloc
     val people: StateFlow<List<PersonRow>?> = repository.observePeople()
         .map { people ->
             val today = LocalDate.now(clock)
-            people.map { it.toRow(today) }
+            people.map { it.toRow(today, clock.zone) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun remove(personId: Long) {
         viewModelScope.launch { repository.remove(personId) }
-    }
-
-    private fun Person.toRow(today: LocalDate): PersonRow {
-        val name = name?.trim()?.takeIf { it.isNotEmpty() }
-        val displayName = name ?: phoneNumber
-        return PersonRow(
-            id = id,
-            displayName = displayName,
-            shortName = name?.substringBefore(' ') ?: phoneNumber,
-            initial = initialOf(name),
-            colorIndex = colorIndexOf(id),
-            reachOutCount = reachOutCount,
-            lastReachOut = lastReachOutAt?.let {
-                timeAgo(it.atZone(clock.zone).toLocalDate(), today)
-            }
-        )
     }
 
     companion object {
@@ -74,4 +59,19 @@ class PeopleViewModel(private val repository: PeopleRepository, private val cloc
             }
         }
     }
+}
+
+/** How the lists show [this] person on [today], in the phone's time zone [zone]. */
+fun Person.toRow(today: LocalDate, zone: ZoneId): PersonRow {
+    val name = name?.trim()?.takeIf { it.isNotEmpty() }
+    val displayName = name ?: phoneNumber
+    return PersonRow(
+        id = id,
+        displayName = displayName,
+        shortName = name?.substringBefore(' ') ?: phoneNumber,
+        initial = initialOf(name),
+        colorIndex = colorIndexOf(id),
+        reachOutCount = reachOutCount,
+        lastReachOut = lastReachOutAt?.let { timeAgo(it.atZone(zone).toLocalDate(), today) }
+    )
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +71,13 @@ class AppSetupTest {
         composeTestRule.waitUntilExactlyOneExists(hasText(text), APP_START_MILLIS)
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
+
+    /** Setup ends on Today: opens Your people. */
+    private fun openPeopleTab() {
+        waitFor("Today")
+        composeTestRule.onNode(hasText("People") and isSelectable()).performClick()
+        waitFor("Your people")
+    }
 
     private fun savedNames() = runBlocking {
         (activity.application as BeenAWhileApplication).container.peopleRepository
@@ -129,7 +137,7 @@ class AppSetupTest {
         tap("Zara Quinn")
         tap("Continue")
 
-        waitFor("Your people")
+        openPeopleTab()
         waitFor("Zara Quinn")
         assertTrue(setupDone())
     }
@@ -166,7 +174,7 @@ class AppSetupTest {
         waitFor("Yusuf Okafor")
         tap("Continue")
 
-        waitFor("Your people")
+        openPeopleTab()
         waitFor("Yusuf Okafor")
         assertTrue(setupDone())
     }
