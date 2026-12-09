@@ -64,6 +64,12 @@ class ThemeColorsTest {
         check("remove icon on card", extra.peachDeep, extra.card, 3f)
         val pastels = listOf(extra.sky, extra.mint, extra.butter, extra.peach) + extra.avatars
         pastels.forEach { check("text on pastel $it", extra.onTile, it, 4.5f) }
+        // Quieter text, as on the note tiles and Room for more, which use only the tile pastels.
+        listOf(extra.sky, extra.mint, extra.butter, extra.peach).forEach {
+            check("quieter text on pastel $it", extra.onTileVariant, it, 4.5f)
+        }
+        // Its check icon too, which needs only 3:1.
+        check("Reached out", extra.onOk, extra.ok, 4.5f)
         check("button text", scheme.onPrimary, scheme.primary, 4.5f)
         check("peach container", scheme.onPrimaryContainer, scheme.primaryContainer, 4.5f)
         check("sky container", scheme.onSecondaryContainer, scheme.secondaryContainer, 4.5f)

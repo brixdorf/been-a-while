@@ -103,7 +103,7 @@ data class ExtraColors(
     val welcomeGlows: List<Color>,
     /** The WhatsApp button's icon. */
     val whatsApp: Color,
-    /** "Reached out" (the spec's --ok); [onOk] on it. */
+    /** "Reached out" (the spec's --ok); [onOk], its text and icon, on it. */
     val ok: Color,
     val onOk: Color,
     /** The snackbar's action: butter on ink in light mode, pen blue on light ink in dark. */
@@ -135,14 +135,14 @@ private val DarkExtraColors = ExtraColors(
     butter = ButterDark,
     peach = PeachDark,
     onTile = Ink,
-    onTileVariant = Ink2,
+    onTileVariant = Ink2OnPastelDark,
     avatars = listOf(SkyBrightDark, MintBrightDark, ButterBrightDark, PeachAccentDark),
     peachDeep = PeachDDark,
     butterDeep = ButterDeepDark,
     welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
     whatsApp = WhatsAppGreenDark,
     ok = OkDark,
-    onOk = Paper,
+    onOk = Ink,
     snackbarAction = Pen
 )
 

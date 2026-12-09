@@ -45,6 +45,9 @@ val MintDark = Color(0xFFA5CF92)
 val ButterDark = Color(0xFFE6C76A)
 val PeachDark = Color(0xFFE4A993)
 
+// Quieter text on the pastel tiles in dark mode (the spec's --ink2 on pastels).
+val Ink2OnPastelDark = Color(0xFF44464F)
+
 // Dark mode pastels for avatars, brighter than the tiles (the spec's dark --sky, --mint, --butter;
 // its --peach is PeachAccentDark).
 val SkyBrightDark = Color(0xFFA9D7F3)
@@ -58,7 +61,8 @@ val SkyGlowDark = Color(0x42A9D7F3)
 val PeachGlowDark = Color(0x47F6BBA5)
 val ButterGlowDark = Color(0x2EF7DA7A)
 
-// "Reached out" (the spec's --ok), with white on it in both modes.
+// "Reached out" (the spec's --ok): white on it in light mode, ink in dark mode, where white
+// would be only 3.4:1.
 val Ok = Color(0xFF2E7D4F)
 val OkDark = Color(0xFF3F9B66)
 
