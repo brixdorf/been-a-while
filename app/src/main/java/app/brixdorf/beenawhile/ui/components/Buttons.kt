@@ -121,7 +121,8 @@ fun PenLinkButton(
     enabled: Boolean = true
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
-    val progress = rememberDrawIn()
+    // The underline draws in once the button can be used.
+    val progress = rememberDrawIn(shown = enabled)
     TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
         Text(
             text,

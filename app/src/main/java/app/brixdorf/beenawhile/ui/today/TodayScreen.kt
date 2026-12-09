@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -54,6 +55,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -84,6 +87,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
@@ -92,6 +96,7 @@ import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
 import app.brixdorf.beenawhile.ui.components.foldOut
+import app.brixdorf.beenawhile.ui.components.wideEnoughForACircle
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.people.keepHyphensTogether
@@ -100,7 +105,10 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Spec screens 22 (Today), 24 (the reveal) and 28 (nobody left). */
@@ -137,7 +145,8 @@ fun TodayScreen(
     hasWhatsApp: Boolean,
     onReveal: () -> Unit,
     onAdd: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    random: Random = Random.Default
 ) {
     val question = stringResource(
         if (evening) R.string.today_question_evening else R.string.today_question
@@ -152,7 +161,19 @@ fun TodayScreen(
             Question(question)
             NobodyLeft(onAdd, Modifier.weight(1f))
         } else {
-            Reveal(state, question, hasWhatsApp, onReveal, Modifier.weight(1f))
+            if (state.people.size == 1) {
+                AddMoreCard(
+                    stringResource(R.string.people_add),
+                    onAdd,
+                    Modifier.padding(bottom = 18.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.today_one_person),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+            Reveal(state, question, hasWhatsApp, onReveal, random, Modifier.weight(1f))
         }
     }
 }
@@ -254,14 +275,18 @@ private fun NobodyLeft(onAdd: () -> Unit, modifier: Modifier = Modifier) {
 /** The steps of the reveal, in order, as the spec's script names them. */
 private enum class Phase { Idle, Spinning, Picked, Linked, Merged }
 
-/** The spec's easings: the ring's spin, the line and dot, the avatar's pop and the text's rise. */
+/** The spec's easings: the ring's spin, the line and dot, and the result's smooth arrival. */
 private val SpinEasing = CubicBezierEasing(0.1f, 0.62f, 0.16f, 1f)
 private val LinkEasing = CubicBezierEasing(0.3f, 0.7f, 0.2f, 1f)
-private val PopEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1.35f)
 private val RiseEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
-/** Pick someone else plays the steps after the spin at this pace. */
-private const val AGAIN_PACE = 0.6f
+// Every reveal, first or again, takes 5 s from the tap to the pen circle finished: the spin,
+// the picked face's pause, the line linking up, then the result and its circle.
+private const val REVEAL_MILLIS = 5_000L
+private const val SPIN_MILLIS = 2_550
+private const val PICKED_MILLIS = 550L
+private const val LINKED_MILLIS = 700L
+private const val CIRCLE_MILLIS = 700
 
 /** Lets a fade play when Android's animations are off, where Compose would skip it. */
 private object FullSpeed : MotionDurationScale {
@@ -272,49 +297,61 @@ private object FullSpeed : MotionDurationScale {
 @Stable
 private class RevealMotion(picked: Boolean, landing: Float) {
     var phase by mutableStateOf(if (picked) Phase.Merged else Phase.Idle)
-    var pace by mutableFloatStateOf(1f)
 
     /** The ring's turn in degrees, clockwise. */
     val turn = Animatable(landing)
     val resultAlpha = Animatable(if (picked) 1f else 0f)
 
-    /** Whether the result pops and rises in (after a spin) rather than just showing. */
+    /** How much of the pen circle round the picked name is drawn, 0 to 1. */
+    val circle = Animatable(0f)
+
+    /** Whether the result rises in (after a spin) rather than just showing. */
     var entrance by mutableStateOf(false)
 
     suspend fun reset() {
         phase = Phase.Idle
-        pace = 1f
         entrance = false
         resultAlpha.snapTo(0f)
+        circle.snapTo(0f)
+    }
+
+    /** The circle draws itself in, as when the result shows without a spin. */
+    suspend fun drawCircle() {
+        circle.snapTo(0f)
+        circle.animateTo(1f, tween(CIRCLE_MILLIS, delayMillis = 250, easing = EaseOut))
     }
 
     /** Spins to [landing] (the turn that brings the picked person to the top). */
-    suspend fun play(landing: Float, animationsOn: Boolean) {
-        val again = phase != Phase.Idle
+    suspend fun play(landing: Float, animationsOn: Boolean) = coroutineScope {
         entrance = false
         resultAlpha.snapTo(0f)
+        circle.snapTo(0f)
         if (!animationsOn) {
             // No spin: the result fades in.
             turn.snapTo(landing)
             phase = Phase.Merged
+            circle.snapTo(1f)
             withContext(FullSpeed) { resultAlpha.animateTo(1f, tween(200, delayMillis = 150)) }
-            return
+            return@coroutineScope
         }
-        pace = if (again) AGAIN_PACE else 1f
         phase = Phase.Spinning
-        // At least one full turn (three the first time), then on to the landing.
-        val least = turn.value + if (again) 360f else 1080f
-        turn.animateTo(
-            least + (landing - least).mod(360f),
-            tween(if (again) 1400 else 3000, easing = SpinEasing)
-        )
+        val start = withFrameMillis { it }
+        // Three full turns, then on to the landing.
+        val least = turn.value + 1080f
+        turn.animateTo(least + (landing - least).mod(360f), tween(SPIN_MILLIS, easing = SpinEasing))
         phase = Phase.Picked
-        delay((550 * pace).toLong())
+        delay(PICKED_MILLIS)
         phase = Phase.Linked
-        delay((700 * pace).toLong())
+        delay(LINKED_MILLIS)
         entrance = true
         phase = Phase.Merged
-        resultAlpha.animateTo(1f, tween(200, delayMillis = 150, easing = Ease))
+        launch { resultAlpha.animateTo(1f, tween(200, delayMillis = 150, easing = Ease)) }
+        // Timed from the start, so slow frames on the way don't make it late.
+        val wait = REVEAL_MILLIS - CIRCLE_MILLIS - (withFrameMillis { it } - start)
+        circle.animateTo(
+            1f,
+            tween(CIRCLE_MILLIS, delayMillis = wait.toInt().coerceAtLeast(0), easing = EaseOut)
+        )
     }
 }
 
@@ -329,28 +366,35 @@ private fun Reveal(
     question: String,
     hasWhatsApp: Boolean,
     onReveal: () -> Unit,
+    random: Random,
     modifier: Modifier = Modifier
 ) {
     val people = state.people
     val picked = state.picked
     val single = people.size == 1
-    val pickedIndex = people.indexOfFirst { it.id == picked?.id }
+    // Up to 7 round the ring; with more, a new random 7 for each reveal, with who'll be picked.
+    val ring = remember(people, state.reveals) { ringOf(people, picked, random) }
+    val pickedIndex = ring.indexOfFirst { it.id == picked?.id }
     // A person picked before this screen showed (after a tab switch or rotating) shows at once.
-    val motion = remember { RevealMotion(picked != null, landingTurn(pickedIndex, people.size)) }
+    val motion = remember { RevealMotion(picked != null, landingTurn(pickedIndex, ring.size)) }
     var played by remember { mutableIntStateOf(state.reveals) }
     LaunchedEffect(state.reveals) {
         if (state.reveals != played) {
             played = state.reveals
             motion.play(
-                landingTurn(pickedIndex, people.size),
+                landingTurn(pickedIndex, ring.size),
                 animationsOn = ValueAnimator.getDurationScale() != 0f
             )
         }
     }
     LaunchedEffect(picked == null) { if (picked == null) motion.reset() }
+    LaunchedEffect(single) { if (single || motion.phase == Phase.Merged) motion.drawCircle() }
+    // The frame between a tap and the spin starting already hides the new person.
+    val starting = state.reveals != played
     val phase = when {
         picked == null -> Phase.Idle
         single -> Phase.Merged
+        starting -> Phase.Spinning
         else -> motion.phase
     }
     val merged = phase == Phase.Merged
@@ -362,10 +406,18 @@ private fun Reveal(
         TodayCard(Modifier.weight(1f)) {
             RevealStage(
                 people = people,
+                ring = ring,
                 picked = picked,
                 phase = phase,
                 motion = motion,
-                resultAlpha = { if (single) 1f else motion.resultAlpha.value },
+                resultAlpha = {
+                    when {
+                        single -> 1f
+                        starting -> 0f
+                        else -> motion.resultAlpha.value
+                    }
+                },
+                random = random,
                 reveals = state.reveals
             )
             val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -450,7 +502,7 @@ private val DotTopPicked = 217.dp
 /** Idle, the centre dot that stands for you. */
 private val YouSize = 72.dp
 
-/** The picked face grows to 1.4 times a full-size pip. */
+/** The picked face grows to 1.4 times its size. */
 private const val CHOSEN_SCALE = 1.4f
 
 /**
@@ -460,16 +512,16 @@ private const val CHOSEN_SCALE = 1.4f
 @Composable
 private fun RevealStage(
     people: List<PersonRow>,
+    ring: List<PersonRow>,
     picked: PersonRow?,
     phase: Phase,
     motion: RevealMotion,
     resultAlpha: () -> Float,
+    random: Random,
     reveals: Int
 ) {
     val transition = updateTransition(phase, "reveal")
-    val pace = motion.pace
-    fun ms(millis: Int) = (millis * pace).roundToInt()
-    val pickedProgress = transition.animateFloat({ tween(ms(3000), easing = SpinEasing) }) {
+    val pickedProgress = transition.animateFloat({ tween(3000, easing = SpinEasing) }) {
         if (it >= Phase.Picked) 1f else 0f
     }
     val othersAlpha = transition.animateFloat({ tween(400, easing = Ease) }) {
@@ -482,13 +534,13 @@ private fun RevealStage(
         tween(if (targetState == Phase.Merged) 350 else 400, easing = Ease)
     }) { if (it == Phase.Merged) 0f else 1f }
     val youAlpha = transition.animateFloat({ tween(300) }) { if (it == Phase.Idle) 1f else 0f }
-    val dotMove = transition.animateFloat({ tween(ms(800), easing = LinkEasing) }) {
+    val dotMove = transition.animateFloat({ tween(800, easing = LinkEasing) }) {
         if (it >= Phase.Picked) 1f else 0f
     }
     val dotAlpha = transition.animateFloat({
         tween(if (targetState == Phase.Merged) 350 else 300, easing = Ease)
     }) { if (it == Phase.Picked || it == Phase.Linked) 1f else 0f }
-    val lineGrow = transition.animateFloat({ tween(ms(700), easing = LinkEasing) }) {
+    val lineGrow = transition.animateFloat({ tween(700, easing = LinkEasing) }) {
         if (it >= Phase.Linked) 1f else 0f
     }
     val lineAlpha = transition.animateFloat({
@@ -515,6 +567,9 @@ private fun RevealStage(
         Box(Modifier.matchParentSize().clearAndSetSemantics {}) {
             Ring(
                 people = people,
+                ring = ring,
+                spinning = phase == Phase.Spinning,
+                random = random,
                 pickedId = picked?.id,
                 turn = { motion.turn.value },
                 pickedProgress = { pickedProgress.value },
@@ -553,7 +608,7 @@ private fun RevealStage(
                 person = picked,
                 shown = phase == Phase.Merged,
                 entrance = motion.entrance,
-                circleDelay = ms(500),
+                circle = { motion.circle.value },
                 alpha = resultAlpha,
                 key = reveals
             )
@@ -561,10 +616,19 @@ private fun RevealStage(
     }
 }
 
-/** The avatars round the ring's middle, turned by [turn] degrees, staying upright. */
+/** How often, while it spins, a face in the ring swaps to someone not shown. */
+private const val SWAP_MILLIS = 260
+
+/**
+ * The avatars round the ring's middle, turned by [turn] degrees, staying upright. While it
+ * spins, faces other than the picked one swap now and then to people left out of the ring.
+ */
 @Composable
 private fun Ring(
     people: List<PersonRow>,
+    ring: List<PersonRow>,
+    spinning: Boolean,
+    random: Random,
     pickedId: Long?,
     turn: () -> Float,
     pickedProgress: () -> Float,
@@ -572,14 +636,19 @@ private fun Ring(
     haloAlpha: () -> Float,
     ringAlpha: () -> Float
 ) {
-    val density = LocalDensity.current
-    // Smaller pips when many would overlap: room round the ring, less a small gap each.
-    val size = ((6.2832f * RingRadius.value / people.size) - 4f).coerceIn(24f, PipSize.value).dp
-    val letterSize = with(density) { (17 * size.value / PipSize.value).dp.toSp() }
-    val chosenScale = CHOSEN_SCALE * PipSize.value / size.value
+    val faces = remember(ring) { ring.toMutableStateList() }
+    LaunchedEffect(spinning, faces) {
+        while (spinning && people.size > faces.size) {
+            delay(SWAP_MILLIS + random.nextLong(200))
+            val slot = faces.indices.filter { faces[it].id != pickedId }.random(random)
+            faces[slot] = people.filter { it !in faces }.random(random)
+        }
+    }
+    val letterSize = with(LocalDensity.current) { 17.dp.toSp() }
     val background = MaterialTheme.colorScheme.background
     val hair = MaterialTheme.colorScheme.outlineVariant
-    val step = 360f / people.size
+    val faceChange = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val step = 360f / faces.size
 
     // Fading each avatar rather than the whole ring, which would need an offscreen buffer.
     Box(
@@ -588,7 +657,7 @@ private fun Ring(
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
     ) {
-        people.forEachIndexed { index, person ->
+        faces.forEachIndexed { index, person ->
             val chosen = person.id == pickedId
             Box(
                 Modifier
@@ -598,14 +667,14 @@ private fun Ring(
                         val radius = RingRadius.toPx()
                         IntOffset(
                             (radius * sin(angle)).roundToInt(),
-                            (RingCentreY.toPx() - size.toPx() / 2 - radius * cos(angle))
+                            (RingCentreY.toPx() - PipSize.toPx() / 2 - radius * cos(angle))
                                 .roundToInt()
                         )
                     }
                     .graphicsLayer {
                         val progress = pickedProgress()
                         val scale = if (chosen) {
-                            1f + (chosenScale - 1f) * progress
+                            1f + (CHOSEN_SCALE - 1f) * progress
                         } else {
                             1f - 0.6f * progress
                         }
@@ -616,52 +685,42 @@ private fun Ring(
                     .drawBehind {
                         // The spec's ring round the picked face: a gap, then a hairline.
                         if (chosen && haloAlpha() > 0f) {
-                            val unit = this.size.width / PipSize.toPx()
-                            val r = this.size.width / 2
-                            val gap = 7.7.dp.toPx() * unit
-                            drawCircle(hair, r + gap + 1.9.dp.toPx() * unit, alpha = haloAlpha())
+                            val r = size.width / 2
+                            val gap = 7.7.dp.toPx()
+                            drawCircle(hair, r + gap + 1.9.dp.toPx(), alpha = haloAlpha())
                             drawCircle(background, r + gap, alpha = haloAlpha())
                         }
                     }
             ) {
-                Avatar(person.initial, person.colorIndex, size = size, letterSize = letterSize)
+                Crossfade(person, animationSpec = faceChange, label = "face") {
+                    Avatar(it.initial, it.colorIndex, size = PipSize, letterSize = letterSize)
+                }
             }
         }
     }
 }
 
 /**
- * Who was picked: the label, a big avatar, the name with a pen circle drawing itself in, and
- * when they were last reached. After a spin the avatar pops and the text rises in.
+ * Who was picked: the label, a big avatar, the name with a pen circle drawing itself in
+ * ([circle] of the way), and when they were last reached. After a spin the avatar grows in
+ * and the text rises in, smoothly, never past full size.
  */
 @Composable
 private fun RevealResult(
     person: PersonRow,
     shown: Boolean,
     entrance: Boolean,
-    circleDelay: Int,
+    circle: () -> Float,
     alpha: () -> Float,
     key: Int
 ) {
-    // Milliseconds into the entrance: the avatar pops from 100, the name rises from 300 and
-    // the last line from 450.
+    // Milliseconds into the entrance: the avatar grows in from 100, the name rises from 300
+    // and the last line from 450.
     val time = remember { Animatable(ENTRANCE_MILLIS) }
-    val circle = remember { Animatable(0f) }
     LaunchedEffect(shown, key) {
-        if (!shown) {
-            circle.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (entrance) {
+        if (shown && entrance) {
             time.snapTo(0f)
             time.animateTo(ENTRANCE_MILLIS, tween(ENTRANCE_MILLIS.toInt(), easing = LinearEasing))
-        }
-    }
-    LaunchedEffect(shown, key) {
-        if (shown) {
-            circle.snapTo(0f)
-            val wait = if (entrance) circleDelay else 250
-            circle.animateTo(1f, tween(700, delayMillis = wait, easing = EaseOut))
         }
     }
     val faint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -687,10 +746,11 @@ private fun RevealResult(
         )
         Box(
             Modifier.graphicsLayer {
-                val (scale, popAlpha) = pop(((time.value - 100f) / 650f).coerceIn(0f, 1f))
+                val grown = RiseEasing.transform(((time.value - 100f) / 650f).coerceIn(0f, 1f))
+                val scale = 0.6f + 0.4f * grown
                 scaleX = scale
                 scaleY = scale
-                this.alpha = popAlpha
+                this.alpha = grown
             }
         ) {
             Avatar(
@@ -703,7 +763,7 @@ private fun RevealResult(
         }
         CircledName(
             person.displayName,
-            progress = { circle.value },
+            progress = circle,
             modifier = Modifier.graphicsLayer { rise(time.value, 300f, rise) }
         )
         Text(
@@ -717,14 +777,6 @@ private fun RevealResult(
 }
 
 private const val ENTRANCE_MILLIS = 1150f
-
-/** The spec's pop: from 30% and see-through to 108% by 60% of the way, then to full size. */
-private fun pop(progress: Float): Pair<Float, Float> = if (progress < 0.6f) {
-    val eased = PopEasing.transform(progress / 0.6f)
-    (0.3f + 0.78f * eased) to eased.coerceIn(0f, 1f)
-} else {
-    (1.08f - 0.08f * PopEasing.transform((progress - 0.6f) / 0.4f)) to 1f
-}
 
 /** The spec's rise: up [distance] pixels and in, over 500 ms from [startMillis]. */
 private fun GraphicsLayerScope.rise(time: Float, startMillis: Float, distance: Float) {
@@ -745,36 +797,43 @@ private fun lastTimeText(timeAgo: TimeAgo?): String {
     return stringResource(R.string.today_last_time, ago)
 }
 
-/** The name in up to two lines, with the spec's pen circle round it, [progress] drawn. */
+/**
+ * The name in up to two lines, with the spec's pen circle round it, [progress] drawn. The circle
+ * is drawn inside the name's own area, with room kept above and below for it: drawn outside,
+ * the phone repainted that part late while the name rose in.
+ */
 @Composable
 private fun CircledName(name: String, progress: () -> Float, modifier: Modifier = Modifier) {
     val pen = MaterialTheme.colorScheme.tertiary
+    val style = MaterialTheme.typography.headlineMedium
+    // The circle reaches 42% of a line above and below the name, then 4dp of clear room.
+    val room = with(LocalDensity.current) { style.lineHeight.toDp() * CIRCLE_REACH_Y + 4.dp }
+    val side = 24.dp
     var words by remember { mutableStateOf<Rect?>(null) }
-    var lineHeight by remember { mutableFloatStateOf(0f) }
     Text(
         name.keepHyphensTogether(),
-        style = MaterialTheme.typography.headlineMedium,
+        style = style,
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        // Room for the circle, which reaches 8% past the name on each side.
         modifier = modifier
-            .padding(horizontal = 24.dp)
+            .fillMaxWidth()
             .drawBehind {
                 val box = words ?: return@drawBehind
                 val drawn = progress()
                 if (drawn > 0f) {
                     val reachX = box.width * 0.08f
-                    val reachY = lineHeight * 0.42f
+                    val reachY = style.lineHeight.toPx() * CIRCLE_REACH_Y
                     val area = Rect(
                         box.left - reachX,
                         box.top - reachY,
                         box.right + reachX,
                         box.bottom + reachY
-                    )
+                    ).translate(side.toPx(), room.toPx()).wideEnoughForACircle()
                     drawPenStroke(NameCircle, area, pen, drawn)
                 }
-            },
+            }
+            .padding(horizontal = side, vertical = room),
         onTextLayout = { layout ->
             val lines = 0 until layout.lineCount
             words = Rect(
@@ -783,7 +842,8 @@ private fun CircledName(name: String, progress: () -> Float, modifier: Modifier 
                 lines.maxOf { layout.getLineRight(it) },
                 layout.size.height.toFloat()
             )
-            lineHeight = layout.size.height.toFloat() / layout.lineCount
         }
     )
 }
+
+private const val CIRCLE_REACH_Y = 0.42f

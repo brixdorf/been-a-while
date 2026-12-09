@@ -137,4 +137,33 @@ class RevealRoundsTest {
         assertEquals(1L, first)
         assertEquals(3L, next)
     }
+
+    @Test
+    fun ring_upToSeven_showsEveryoneInOrder() {
+        val people = (1..7).toList()
+
+        assertEquals(people, ringOf(people, picked = 4, Random(1)))
+    }
+
+    @Test
+    fun ring_overSeven_showsSevenDifferentPeople_includingWhoWillBePicked() {
+        val people = (1..20).toList()
+        repeat(200) { seed ->
+            val picked = people[seed % 20]
+            val ring = ringOf(people, picked, Random(seed))
+
+            assertEquals(7, ring.size)
+            assertEquals(7, ring.toSet().size)
+            assertTrue(picked in ring)
+        }
+    }
+
+    @Test
+    fun ring_overSeven_isARandomSeven_notTheFirstSevenAdded() {
+        val people = (1..20).toList()
+        val seen = (0 until 200).flatMap { ringOf(people, picked = null, Random(it)) }.toSet()
+
+        assertEquals(people.toSet(), seen)
+        assertEquals(7, ringOf(people, picked = null, Random(3)).toSet().size)
+    }
 }

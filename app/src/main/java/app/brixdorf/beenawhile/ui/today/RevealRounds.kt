@@ -21,6 +21,20 @@ const val MAX_REVEAL_WEIGHT = 60
 fun revealWeight(since: LocalDate, today: LocalDate): Int =
     (1 + ChronoUnit.DAYS.between(since, today)).coerceIn(1, MAX_REVEAL_WEIGHT.toLong()).toInt()
 
+/** The ring shows at most this many people. */
+const val RING_SIZE = 7
+
+/**
+ * Who sits round the ring: everyone, in order, up to [RING_SIZE]; with more, a random
+ * [RING_SIZE] in random places, always including [picked].
+ */
+fun <T> ringOf(people: List<T>, picked: T?, random: Random): List<T> {
+    if (people.size <= RING_SIZE) return people
+    val others = people.filter { it != picked }.shuffled(random)
+    val ring = if (picked == null) others.take(RING_SIZE) else others.take(RING_SIZE - 1) + picked
+    return ring.shuffled(random)
+}
+
 /** From 5 PM the question asks about tonight instead of today. */
 fun isEvening(time: LocalTime): Boolean = time.hour >= 17
 

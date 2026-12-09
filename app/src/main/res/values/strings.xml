@@ -106,14 +106,17 @@
     <!-- From 5 PM. -->
     <string name="today_question_evening">Who are you gonna call tonight?</string>
     <string name="today_reveal">Reveal</string>
-    <string name="today_label">It\'s been a while</string>
+    <!-- Above the picked person's name. -->
+    <string name="today_label">It\'s been a while since you talked to</string>
     <!-- %1$s: how long ago, as the people list shows it, such as "23 days ago". -->
     <string name="today_last_time">Last time you reached out: %1$s</string>
-    <string name="today_again">Pick someone else</string>
+    <string name="today_again">Pick someone else?</string>
     <string name="today_call">Call</string>
     <!-- Read out by screen readers for the WhatsApp button. -->
     <string name="today_whatsapp">WhatsApp</string>
     <!-- Read out by screen readers while the ring spins, then with who was picked. -->
     <string name="today_picking">Picking someone</string>
     <string name="today_picked">Picked %1$s</string>
+    <!-- With only one person on the list; its button opens people_add. -->
+    <string name="today_one_person">You only have one person on your list. Want to add more?</string>
 </resources>

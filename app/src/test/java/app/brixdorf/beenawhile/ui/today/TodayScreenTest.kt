@@ -108,7 +108,7 @@ class TodayScreenTest {
 
         composeTestRule.onNodeWithText("Who are you gonna call today?").assertIsDisplayed()
         composeTestRule.onNodeWithText("Reveal").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pick someone else").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Pick someone else?").assertDoesNotExist()
         composeTestRule.onNodeWithText("Mom").assertDoesNotExist()
     }
 
@@ -120,27 +120,27 @@ class TodayScreenTest {
     }
 
     @Test
-    fun reveal_spinsForAboutFiveSeconds_withTheButtonsFaded_thenShowsWhoWasPicked() {
+    fun reveal_spins_withTheButtonsFaded_thenShowsWhoWasPicked() {
         show(idle(), picks = listOf(priya))
         composeTestRule.mainClock.autoAdvance = false
 
         tap("Reveal")
         advance(500)
         announced("Picking someone").assertExists()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsNotEnabled()
         // Hidden until it shows, so screen readers can't give it away.
         composeTestRule.onNodeWithText("Priya Sharma").assertDoesNotExist()
         composeTestRule.onNodeWithText("Who are you gonna call today?").assertDoesNotExist()
 
-        advance(3_500)
+        advance(3_100)
         announced("Picking someone").assertExists()
 
-        advance(1_500)
+        advance(400)
         announced("Picked Priya Sharma").assertExists()
         composeTestRule.onNodeWithText("Priya Sharma").assertIsDisplayed()
-        composeTestRule.onNodeWithText("IT'S BEEN A WHILE").assertIsDisplayed()
+        composeTestRule.onNodeWithText("IT'S BEEN A WHILE SINCE YOU TALKED TO").assertIsDisplayed()
         composeTestRule.onNodeWithText("Last time you reached out: 23 days ago").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
     }
 
     @Test
@@ -153,19 +153,22 @@ class TodayScreenTest {
     }
 
     @Test
-    fun pickSomeoneElse_spinsForAboutThreeSeconds() {
+    fun pickSomeoneElse_playsTheSameSpin() {
         show(TodayState(people, picked = priya, reveals = 1), picks = listOf(priya, arjun))
         composeTestRule.mainClock.autoAdvance = false
 
-        tap("Pick someone else")
-        advance(2_000)
+        tap("Pick someone else?")
+        advance(16)
+        // The new person stays hidden from the first frame.
+        composeTestRule.onNodeWithText("Arjun Kapoor").assertDoesNotExist()
+        advance(3_584)
         announced("Picking someone").assertExists()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsNotEnabled()
 
-        advance(1_000)
+        advance(400)
         announced("Picked Arjun Kapoor").assertExists()
         composeTestRule.onNodeWithText("No reach-outs yet").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
     }
 
     @Test
@@ -177,7 +180,7 @@ class TodayScreenTest {
 
         announced("Picked Mom").assertExists()
         composeTestRule.onNodeWithText("Last time you reached out: 2 days ago").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
         composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
     }
 
@@ -190,7 +193,29 @@ class TodayScreenTest {
         announced("Picked Mom").assertExists()
         composeTestRule.onNodeWithText("Call").assertIsDisplayed()
         composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Pick someone else").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Pick someone else?").assertDoesNotExist()
+    }
+
+    @Test
+    fun onePerson_asksToAddMore() {
+        var added = 0
+        show(TodayState(listOf(mom), picked = mom, reveals = 0), onAdd = { added++ })
+
+        composeTestRule
+            .onNodeWithText("You only have one person on your list. Want to add more?")
+            .assertIsDisplayed()
+        tap("Add people")
+
+        assertEquals(1, added)
+    }
+
+    @Test
+    fun manyPeople_noCardAskingToAddMore() {
+        show(TodayState(people, picked = mom, reveals = 1))
+
+        composeTestRule
+            .onNodeWithText("You only have one person on your list. Want to add more?")
+            .assertDoesNotExist()
     }
 
     @Test
@@ -205,7 +230,7 @@ class TodayScreenTest {
 
         advance(300)
         composeTestRule.onNodeWithText("Priya Sharma").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pick someone else").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
     }
 
     @Test

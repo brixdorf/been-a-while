@@ -26,6 +26,7 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,19 +100,34 @@ abstract class ScreenshotTest(private val mode: String) {
     private val priya = PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Days(23))
 
     protected fun today(name: String, state: TodayState) = capture(name) {
-        TodayScreen(state, evening = false, hasWhatsApp = true, onReveal = {}, onAdd = {})
+        // The same 7 round the ring every run.
+        TodayScreen(state, false, true, onReveal = {}, onAdd = {}, random = Random(7))
     }
 
     protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))
 
+    // More than the ring's 7.
+    private val twelve = (1L..12L).map {
+        val name = "ABCDEFGHJKLM"[it.toInt() - 1].toString()
+        PersonRow(it, name, name, name, ((it - 1) % 4).toInt(), 1, TimeAgo.Days(3))
+    }
+
+    protected fun todayIdleManyPeople(name: String) = today(name, TodayState(twelve, null, 0))
+
+    // A short name, to show its pen circle is still wider than tall.
+    private val sai = PersonRow(7, "Sai", "Sai", "S", 2, 3, TimeAgo.Days(23))
+
     protected fun todayResult(name: String) = today(name, TodayState(people, priya, 1))
 
-    protected fun todayOnePerson(name: String) = today(name, TodayState(listOf(priya), priya, 0))
+    protected fun todayOnePerson(name: String) = today(name, TodayState(listOf(sai), sai, 0))
 
     protected fun todayEmpty(name: String) = today(name, TodayState(emptyList(), null, 0))
 
     @Test
     fun todayIdle() = todayIdle("today_idle")
+
+    @Test
+    fun todayIdleManyPeople() = todayIdleManyPeople("today_idle_many_people")
 
     @Test
     fun todayResult() = todayResult("today_result")
@@ -182,6 +198,11 @@ class LightScreenshotTest : ScreenshotTest("light") {
     @Config(fontScale = 2.0f)
     @Test
     fun todayOnePersonAtTheLargestFont() = todayOnePerson("today_one_person_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayIdleManyPeopleAtTheLargestFont() =
+        todayIdleManyPeople("today_idle_many_people_largest_font")
 
     @Config(fontScale = 2.0f)
     @Test

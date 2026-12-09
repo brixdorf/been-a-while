@@ -71,6 +71,21 @@ val BadgeRing = PenStroke(
     82f
 )
 
+/** A pen circle round words is always a wide ellipse: at least this many times its height. */
+private const val CIRCLE_MIN_WIDTH = 1.6f
+
+/** [this] area for a pen circle, widened about its middle if it would be rounder than that. */
+fun Rect.wideEnoughForACircle(): Rect {
+    val least = height * CIRCLE_MIN_WIDTH
+    return if (width >=
+        least
+    ) {
+        this
+    } else {
+        Rect(center.x - least / 2, top, center.x + least / 2, bottom)
+    }
+}
+
 /**
  * Draws [stroke] stretched over [area] in pen blue, [progress] of the way along (0 to 1),
  * 2.4px wide in the spec's drawings (3dp here).
@@ -99,13 +114,21 @@ fun DrawScope.drawPenStroke(stroke: PenStroke, area: Rect, color: Color, progres
 
 /**
  * Goes from 0 to 1 once it shows, so a pen mark draws itself in each time its screen appears.
- * It starts a moment late, once the screen has mostly slid in.
+ * It starts a moment late, once the screen has mostly slid in. While [shown] is false the mark
+ * is gone, and it draws in again when [shown] turns true.
  */
 @Composable
-fun rememberDrawIn(durationMillis: Int = 700): Animatable<Float, AnimationVector1D> {
+fun rememberDrawIn(
+    durationMillis: Int = 700,
+    shown: Boolean = true
+): Animatable<Float, AnimationVector1D> {
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis, delayMillis = 250, easing = EaseOut))
+    LaunchedEffect(shown) {
+        if (shown) {
+            progress.animateTo(1f, tween(durationMillis, delayMillis = 250, easing = EaseOut))
+        } else {
+            progress.snapTo(0f)
+        }
     }
     return progress
 }
@@ -142,7 +165,7 @@ fun CircledHeading(
                     top = word.top - reachY,
                     right = word.right + reachX,
                     bottom = word.bottom + reachY
-                )
+                ).wideEnoughForACircle()
                 drawPenStroke(stroke, area, pen, progress.value)
             }
         },

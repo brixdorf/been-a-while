@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.IconSquareButton
@@ -186,48 +187,17 @@ private fun AddButton(visible: Boolean, onAdd: () -> Unit) {
 /** Spec screen 29's butter card: another way to add people. */
 @Composable
 private fun RoomForMore(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    val extra = BeenAWhileTheme.extraColors
-    Surface(
-        onClick = onAdd,
-        shape = RoundedCornerShape(26.dp),
-        color = extra.butter,
-        contentColor = extra.onTile,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(46.dp).background(extra.card, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_sparkles),
-                    contentDescription = null,
-                    tint = extra.butterDeep,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.people_room_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    stringResource(R.string.people_room_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = extra.onTileVariant
-                )
-            }
-            Text(
-                stringResource(R.string.people_room_add),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
+    AddMoreCard(stringResource(R.string.people_room_add), onAdd, modifier) {
+        Text(
+            stringResource(R.string.people_room_title),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            stringResource(R.string.people_room_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = BeenAWhileTheme.extraColors.onTileVariant
+        )
     }
 }
 

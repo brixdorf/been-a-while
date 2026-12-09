@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.ui.today
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.ui.people.PersonRow
+import app.brixdorf.beenawhile.ui.people.TimeAgo
+import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import kotlin.math.roundToInt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** When the pen marks draw, read from the drawn screen. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp")
+@RunWith(AndroidJUnit4::class)
+class RevealTimingTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun row(id: Long, name: String) =
+        PersonRow(id, name, name, name.take(1), (id % 4).toInt(), 1, TimeAgo.Days(4))
+
+    private val people = listOf(row(1, "Mom"), row(2, "Priya Sharma"), row(3, "Arjun Kapoor"))
+
+    private fun show(state: TodayState, picks: List<PersonRow>) {
+        var current by mutableStateOf(state)
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                TodayScreen(
+                    state = current,
+                    evening = false,
+                    hasWhatsApp = false,
+                    onReveal = {
+                        current = current.copy(
+                            picked = picks[current.reveals],
+                            reveals = current.reveals + 1
+                        )
+                    },
+                    onAdd = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
+    }
+
+    /** Milliseconds since the tap. */
+    private var now = 0L
+
+    private fun advanceTo(millis: Long) {
+        composeTestRule.mainClock.advanceTimeBy(millis - now)
+        composeTestRule.waitForIdle()
+        now = millis
+    }
+
+    /** Pen blue, also while the name it circles is still fading in over the white card. */
+    private fun PixelMap.isPen(x: Int, y: Int): Boolean {
+        val c = this[x, y]
+        return c.blue - c.red > 0.3f && c.blue - c.green > 0.2f
+    }
+
+    private fun PixelMap.penPixels(top: Int = 0, bottom: Int = height): Int =
+        (top.coerceAtLeast(0) until bottom.coerceAtMost(height)).sumOf { y ->
+            (0 until width).count { x -> isPen(x, y) }
+        }
+
+    /** Pen pixels below the top bar, whose app icon has a pen-blue clock. */
+    private fun screenPen(): Int {
+        val belowTopBar = with(composeTestRule.density) { 100.dp.roundToPx() }
+        return composeTestRule.onRoot().captureToImage().toPixelMap().penPixels(top = belowTopBar)
+    }
+
+    /** Pen pixels in the rows of the name's whole area, the room for its circle included. */
+    private fun namePen(name: String): Int {
+        val node = composeTestRule.onNodeWithText(name).fetchSemanticsNode()
+        val middle = node.boundsInRoot.center.y.roundToInt()
+        val half = node.layoutInfo.height / 2
+        return composeTestRule.onRoot().captureToImage().toPixelMap()
+            .penPixels(middle - half, middle + half)
+    }
+
+    /**
+     * Nothing in pen while it spins; the name's circle starts after 4.25 s, is still drawing at
+     * 4.7 s and is done by 5.05 s: 700 ms of drawing that ends 5 s after the tap.
+     */
+    private fun assertPenCircleFinishesAtFiveSeconds(name: String) {
+        advanceTo(500)
+        assertEquals("no pen marks while it spins", 0, screenPen())
+        advanceTo(4_250)
+        assertEquals("circle not started", 0, namePen(name))
+        advanceTo(4_700)
+        val drawing = namePen(name)
+        advanceTo(5_050)
+        val done = namePen(name)
+        advanceTo(6_000)
+
+        assertTrue("circle started", drawing > 0)
+        assertTrue("still drawing at 4.7 s", drawing < done)
+        assertEquals("done by 5 s", namePen(name), done)
+    }
+
+    @Test
+    fun reveal_penCircleFinishesFiveSecondsAfterTheTap() {
+        show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
+
+        composeTestRule.onNodeWithText("Reveal").performClick()
+
+        assertPenCircleFinishesAtFiveSeconds("Priya Sharma")
+    }
+
+    @Test
+    fun pickSomeoneElse_penCircleFinishesFiveSecondsAfterTheTap() {
+        show(
+            TodayState(people, picked = people[1], reveals = 1),
+            picks = listOf(people[1], people[0])
+        )
+
+        composeTestRule.onNodeWithText("Pick someone else?").performClick()
+
+        assertPenCircleFinishesAtFiveSeconds("Mom")
+    }
+
+    /** Drawn outside the name's own area, part of the circle showed late on the phone. */
+    @Test
+    fun penCircle_staysInsideTheNamesArea() {
+        show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
+        composeTestRule.onNodeWithText("Reveal").performClick()
+        advanceTo(6_000)
+
+        // The name's whole area: its letters' node, grown to the full size with its room.
+        val name = composeTestRule.onNodeWithText("Priya Sharma").fetchSemanticsNode()
+        val middle = name.boundsInRoot.center.y.roundToInt()
+        val half = name.layoutInfo.height / 2
+        val image = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val inside = image.penPixels(middle - half, middle + half)
+        val around = image.penPixels(middle - 2 * half, middle + 2 * half)
+
+        assertTrue(inside > 0)
+        assertEquals(around, inside)
+    }
+}
