@@ -5,6 +5,8 @@ package app.brixdorf.beenawhile.ui.setup
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -331,46 +340,61 @@ fun OneByOneScreen(
 @Composable
 private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    // Someone removed leaves [added] at once, but their row stays here until it has folded away.
+    val rows = remember { mutableStateListOf(*added.toTypedArray()) }
+    val currentAdded by rememberUpdatedState(added)
+    LaunchedEffect(added) {
+        added.forEach { person ->
+            val at = rows.indexOfFirst { it.lookupKey == person.lookupKey }
+            if (at < 0) rows += person else rows[at] = person
+        }
+    }
     ListCard {
         Column {
-            added.forEachIndexed { index, person ->
-                if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                val name = person.name?.trim()?.takeIf { it.isNotEmpty() }
-                val shown = name ?: person.phoneNumber
-                Row(
-                    modifier = Modifier.padding(
-                        start = 18.dp,
-                        end = 6.dp,
-                        top = 6.dp,
-                        bottom = 6.dp
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Avatar(
-                        initial = initialOf(name),
-                        colorIndex = index % 4,
-                        size = 46.dp,
-                        letterSize = 17.sp
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        shown,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { onRemove(person.lookupKey) }) {
-                        Icon(
-                            painterResource(R.drawable.ic_x),
-                            contentDescription = stringResource(
-                                R.string.people_remove_button,
-                                shown
-                            ),
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+            rows.forEachIndexed { index, person ->
+                key(person.lookupKey) {
+                    AnimatedVisibility(
+                        visible = added.any { it.lookupKey == person.lookupKey },
+                        exit = fadeOut(motion.fastEffectsSpec()) +
+                            shrinkVertically(motion.fastSpatialSpec())
+                    ) {
+                        DisposableEffect(Unit) {
+                            onDispose {
+                                if (currentAdded.none { it.lookupKey == person.lookupKey }) {
+                                    rows.remove(person)
+                                }
+                            }
+                        }
+                        Column {
+                            if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                            AddedRow(person, index, onRemove)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AddedRow(person: PickedContact, index: Int, onRemove: (String) -> Unit) {
+    val name = person.name?.trim()?.takeIf { it.isNotEmpty() }
+    val shown = name ?: person.phoneNumber
+    Row(
+        modifier = Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(initialOf(name), colorIndex = index % 4, size = 46.dp, letterSize = 17.sp)
+        Spacer(Modifier.width(16.dp))
+        Text(shown, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onRemove(person.lookupKey) }) {
+            Icon(
+                painterResource(R.drawable.ic_x),
+                contentDescription = stringResource(R.string.people_remove_button, shown),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

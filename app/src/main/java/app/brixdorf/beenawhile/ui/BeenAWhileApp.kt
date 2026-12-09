@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -138,14 +139,18 @@ private fun AppNavigation(startInSetup: Boolean) {
                         onOneByOne = { backStack.add(OneByOneKey(inSetup = true)) }
                     )
                 }
-                entry<PickerKey> { key ->
+                entry<PickerKey>(metadata = { key ->
+                    if (key.inSetup) emptyMap() else glide
+                }) { key ->
                     PickerRoute(
                         inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) }
                     )
                 }
-                entry<OneByOneKey> { key ->
+                entry<OneByOneKey>(metadata = { key ->
+                    if (key.inSetup) emptyMap() else glide
+                }) { key ->
                     OneByOneRoute(
                         inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
@@ -176,11 +181,12 @@ private fun AppNavigation(startInSetup: Boolean) {
 
 /**
  * Material's shared axis on X, for steps of one task: the old screen fades out quickly while
- * both slide [slide] pixels, then the new one fades in. [forward] slides to the left.
+ * both slide [slide] pixels, then the new one fades in. [forward] slides to the left. A little
+ * slower than Material's 300 ms, so the slide is noticed.
  */
 private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
-    val millis = 300
-    val outMillis = 90
+    val millis = 400
+    val outMillis = 120
     val direction = if (forward) 1 else -1
     return (
         slideInHorizontally(tween(millis, easing = FastOutSlowInEasing)) { slide * direction } +
@@ -191,6 +197,22 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
         slideOutHorizontally(tween(millis, easing = FastOutSlowInEasing)) { -slide * direction } +
             fadeOut(tween(outMillis, easing = FastOutLinearInEasing))
         )
+}
+
+/**
+ * Adding people from Your people: the new screen glides in from the right edge, pushing Your
+ * people out to the left, and Back glides it away again.
+ */
+private val glide = run {
+    fun glide(forward: Boolean): ContentTransform {
+        val spec = tween<IntOffset>(400, easing = FastOutSlowInEasing)
+        val direction = if (forward) 1 else -1
+        return slideInHorizontally(spec) { it * direction } togetherWith
+            slideOutHorizontally(spec) { -it * direction }
+    }
+    NavDisplay.transitionSpec { glide(forward = true) } +
+        NavDisplay.popTransitionSpec { glide(forward = false) } +
+        NavDisplay.predictivePopTransitionSpec { glide(forward = false) }
 }
 
 /** The bottom bar and the screen above it. Today and Stats stay blank until they are built. */

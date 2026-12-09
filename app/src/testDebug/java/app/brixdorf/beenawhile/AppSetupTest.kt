@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -152,6 +153,30 @@ class AppSetupTest {
         waitFor("Your people")
         waitFor("Yusuf Okafor")
         assertTrue(setupDone())
+    }
+
+    @Test
+    fun oneByOne_removingSomeone_takesThemOffAtOnce_andTheirRowGoes() {
+        goToContactsQuestion()
+        tap("Add people one by one")
+        waitFor("No worries if you don't want to share your contacts")
+        tap("Add a person")
+        val chooser = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(
+            chooser.intent,
+            Activity.RESULT_OK,
+            Intent().setData(FakeContactsProvider.picked)
+        )
+        waitFor("Yusuf Okafor")
+        composeTestRule.mainClock.autoAdvance = false
+
+        composeTestRule.onNodeWithContentDescription("Remove Yusuf Okafor").performClick()
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        composeTestRule.onNodeWithText("0 added", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Continue").assertIsNotEnabled()
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitUntilDoesNotExist(hasText("Yusuf Okafor"))
     }
 
     @Test
