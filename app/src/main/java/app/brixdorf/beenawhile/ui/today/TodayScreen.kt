@@ -278,12 +278,12 @@ private val SpinEasing = CubicBezierEasing(0.1f, 0.62f, 0.16f, 1f)
 private val LinkEasing = CubicBezierEasing(0.3f, 0.7f, 0.2f, 1f)
 private val RiseEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
-// Every reveal, first or again, takes 6 s from the tap to the pen circle finished: the spin,
+// Every reveal, first or again, takes 6.5 s from the tap to the pen circle finished: the spin,
 // the picked face's pause, the line linking up, then the result and its circle.
-private const val REVEAL_MILLIS = 6_000L
+private const val REVEAL_MILLIS = 6_500L
 private const val SPIN_MILLIS = 2_550
 private const val PICKED_MILLIS = 550L
-private const val LINKED_MILLIS = 700L
+private const val LINKED_MILLIS = 1_200L
 private const val CIRCLE_MILLIS = 700
 
 /** Lets a fade play when Android's animations are off, where Compose would skip it. */
@@ -538,7 +538,7 @@ private fun RevealStage(
     val dotAlpha = transition.animateFloat({
         tween(if (targetState == Phase.Merged) 350 else 300, easing = Ease)
     }) { if (it == Phase.Picked || it == Phase.Linked) 1f else 0f }
-    val lineGrow = transition.animateFloat({ tween(700, easing = LinkEasing) }) {
+    val lineGrow = transition.animateFloat({ tween(LINKED_MILLIS.toInt(), easing = LinkEasing) }) {
         if (it >= Phase.Linked) 1f else 0f
     }
     val lineAlpha = transition.animateFloat({
