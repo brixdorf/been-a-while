@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.brixdorf.beenawhile.data.DataStoreNoteRepository
 import app.brixdorf.beenawhile.data.DataStoreSetupRepository
+import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PhoneNumbers
@@ -30,9 +32,13 @@ class AppContainer(context: Context) {
 
     val peopleRepository: PeopleRepository = OfflinePeopleRepository(database.personDao(), clock)
 
-    val setupRepository: SetupRepository = DataStoreSetupRepository(
+    // One store for every setting: two on the same file would clash.
+    private val settings =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
-    )
+
+    val setupRepository: SetupRepository = DataStoreSetupRepository(settings)
+
+    val noteRepository: NoteRepository = DataStoreNoteRepository(settings)
 
     val phoneNumbers = PhoneNumbers(PhoneNumbers.countryOf(context))
 

@@ -49,12 +49,15 @@ class RevealTimingTest {
                     state = current,
                     evening = false,
                     hasWhatsApp = false,
+                    canCall = true,
                     onReveal = {
                         current = current.copy(
                             picked = picks[current.reveals],
                             reveals = current.reveals + 1
                         )
                     },
+                    onCall = {},
+                    onWhatsApp = {},
                     onAdd = {}
                 )
             }

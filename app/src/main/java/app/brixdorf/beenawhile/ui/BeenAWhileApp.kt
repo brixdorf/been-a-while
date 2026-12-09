@@ -29,10 +29,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -57,8 +60,10 @@ import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
 import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
+import app.brixdorf.beenawhile.ui.today.ReachOutUndo
 import app.brixdorf.beenawhile.ui.today.TodayRoute
 import app.brixdorf.beenawhile.ui.today.TodayViewModel
+import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -209,8 +214,11 @@ private fun HomeScreen(onAdd: () -> Unit) {
     val backStack = rememberNavBackStack(TodayKey)
     // Kept here rather than by the Today tab, so who was picked stays through tab switches.
     val todayViewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
+    val snackbars = remember { SnackbarHostState() }
+    ReachOutUndo(todayViewModel, snackbars)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbars) { UndoSnackbar(it) } },
         bottomBar = {
             BottomBar(current = backStack.last(), onSelect = {
                 backStack[backStack.lastIndex] = it

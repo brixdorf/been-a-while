@@ -3,8 +3,15 @@
 
 package app.brixdorf.beenawhile.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,8 +30,12 @@ import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
 import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.today.Note
+import app.brixdorf.beenawhile.ui.today.NoteKind
+import app.brixdorf.beenawhile.ui.today.ReachedOut
 import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
+import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlin.random.Random
 import org.junit.Rule
@@ -101,7 +112,17 @@ abstract class ScreenshotTest(private val mode: String) {
 
     protected fun today(name: String, state: TodayState) = capture(name) {
         // The same 7 round the ring every run.
-        TodayScreen(state, false, true, onReveal = {}, onAdd = {}, random = Random(7))
+        TodayScreen(
+            state,
+            evening = false,
+            hasWhatsApp = true,
+            canCall = true,
+            onReveal = {},
+            onCall = {},
+            onWhatsApp = {},
+            onAdd = {},
+            random = Random(7)
+        )
     }
 
     protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))
@@ -123,6 +144,29 @@ abstract class ScreenshotTest(private val mode: String) {
 
     protected fun todayEmpty(name: String) = today(name, TodayState(emptyList(), null, 0))
 
+    /**
+     * Spec screens 25 and 26 with [note], and the snackbar (shown at the bottom, as there is no
+     * bottom bar).
+     */
+    protected fun todayReachedOut(name: String, note: Note = Note(NoteKind.MONTH, 25)) =
+        capture(name) {
+            val snackbars = remember { SnackbarHostState() }
+            LaunchedEffect(Unit) { snackbars.showSnackbar("Counted as a reach-out", "Undo") }
+            Box {
+                TodayScreen(
+                    TodayState(people, priya, 1, reachedOut = ReachedOut(priya, note, true)),
+                    evening = false,
+                    hasWhatsApp = true,
+                    canCall = true,
+                    onReveal = {},
+                    onCall = {},
+                    onWhatsApp = {},
+                    onAdd = {}
+                )
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) { UndoSnackbar(it) }
+            }
+        }
+
     @Test
     fun todayIdle() = todayIdle("today_idle")
 
@@ -137,6 +181,12 @@ abstract class ScreenshotTest(private val mode: String) {
 
     @Test
     fun todayEmpty() = todayEmpty("today_empty")
+
+    @Test
+    fun todayReachedOut() = todayReachedOut("today_reached_out")
+
+    @Test
+    fun todayReachedOutThanks() = todayReachedOut("today_reached_out_thanks", Note(NoteKind.THANKS))
 
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
@@ -207,6 +257,11 @@ class LightScreenshotTest : ScreenshotTest("light") {
     @Config(fontScale = 2.0f)
     @Test
     fun todayEmptyAtTheLargestFont() = todayEmpty("today_empty_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayReachedOutAtTheLargestFont() =
+        todayReachedOut("today_reached_out_largest_font", Note(NoteKind.THANKS))
 
     // A hyphenated name, a word too long for any line, and a short name. 2.0 is the largest
     // font size Android offers (Android 14 and newer).

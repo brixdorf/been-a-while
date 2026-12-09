@@ -70,6 +70,9 @@ class TodayScreenTest {
         picks: List<PersonRow> = emptyList(),
         evening: Boolean = false,
         hasWhatsApp: Boolean = true,
+        canCall: Boolean = true,
+        onCall: () -> Unit = {},
+        onWhatsApp: () -> Unit = {},
         onAdd: () -> Unit = {}
     ) {
         var current by mutableStateOf(state)
@@ -79,12 +82,15 @@ class TodayScreenTest {
                     state = current,
                     evening = evening,
                     hasWhatsApp = hasWhatsApp,
+                    canCall = canCall,
                     onReveal = {
                         current = current.copy(
                             picked = picks[current.reveals],
                             reveals = current.reveals + 1
                         )
                     },
+                    onCall = onCall,
+                    onWhatsApp = onWhatsApp,
                     onAdd = onAdd
                 )
             }
@@ -276,7 +282,9 @@ class TodayScreenTest {
     fun pickedPersonRemoved_goesBackToReveal() {
         var state by mutableStateOf(TodayState(people, picked = priya, reveals = 1))
         composeTestRule.setContent {
-            BeenAWhileTheme { TodayScreen(state, false, true, onReveal = {}, onAdd = {}) }
+            BeenAWhileTheme {
+                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+            }
         }
 
         state = TodayState(listOf(mom, arjun), picked = null, reveals = 1)
@@ -284,5 +292,158 @@ class TodayScreenTest {
 
         composeTestRule.onNodeWithText("Reveal").assertIsDisplayed()
         composeTestRule.onNodeWithText("Priya Sharma").assertDoesNotExist()
+    }
+
+    @Test
+    fun callAndWhatsApp_doNothingDuringTheSpin_thenWorkOnceTheResultShows() {
+        var calls = 0
+        var messages = 0
+        show(idle(), picks = listOf(priya), onCall = { calls++ }, onWhatsApp = { messages++ })
+        composeTestRule.mainClock.autoAdvance = false
+
+        tap("Reveal")
+        advance(500)
+        composeTestRule.onNodeWithText("Call").assertIsNotEnabled().performClick()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertIsNotEnabled()
+            .performClick()
+        advance(4_300)
+        assertEquals(0 to 0, calls to messages)
+
+        tap("Call")
+        composeTestRule.onNodeWithContentDescription("WhatsApp").performClick()
+        assertEquals(1 to 1, calls to messages)
+    }
+
+    @Test
+    fun call_whenThePhoneCantMakeCalls_isFadedNotHidden() {
+        var calls = 0
+        show(TodayState(people, picked = mom, reveals = 1), canCall = false, onCall = { calls++ })
+
+        composeTestRule.onNodeWithText("Call").assertIsDisplayed().assertIsNotEnabled()
+            .performClick()
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun reachedOut_showsWhoWithReachedOut_insteadOfTheButtons() {
+        show(
+            TodayState(
+                people,
+                picked = priya,
+                reveals = 1,
+                reachedOut = ReachedOut(priya, note = null, noteShown = true)
+            )
+        )
+
+        composeTestRule.onNodeWithText("Priya Sharma").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Reached out").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Call").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Pick someone else?").assertDoesNotExist()
+    }
+
+    @Test
+    fun undo_bringsBackTheResult_withBothButtons() {
+        var state by mutableStateOf(
+            TodayState(
+                people,
+                picked = priya,
+                reveals = 1,
+                reachedOut = ReachedOut(priya, note = null, noteShown = true)
+            )
+        )
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+            }
+        }
+
+        state = state.copy(reachedOut = null)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Reached out").assertDoesNotExist()
+        announced("Picked Priya Sharma").assertExists()
+        composeTestRule.onNodeWithText("Call").assertIsEnabled()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
+    }
+
+    private fun reachedOut(note: Note, noteShown: Boolean = true, person: PersonRow = priya) =
+        TodayState(people, person, 1, reachedOut = ReachedOut(person, note, noteShown))
+
+    private fun shows(vararg texts: String) = texts.forEach {
+        composeTestRule.onNodeWithText(it).assertIsDisplayed()
+    }
+
+    @Test
+    fun note_waitsUntilTheUserIsBack() {
+        var state by mutableStateOf(reachedOut(Note(NoteKind.WEEK, 3), noteShown = false))
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Different people you've reached this week.")
+            .assertDoesNotExist()
+
+        state = reachedOut(Note(NoteKind.WEEK, 3))
+
+        shows("3", "this week", "Different people you've reached this week.")
+    }
+
+    @Test
+    fun gapNote_namesThemByFirstName() {
+        show(reachedOut(Note(NoteKind.GAP, 41)))
+
+        shows("41", "days", "First time you've talked to Priya in 41 days.")
+    }
+
+    @Test
+    fun countNote_saysTheOrdinal() {
+        show(reachedOut(Note(NoteKind.PERSON_COUNT, 25)))
+
+        shows("25", "times", "That's your 25th time reaching out to Priya.")
+    }
+
+    @Test
+    fun ordinals_areEnglishOnes() {
+        assertEquals(
+            listOf("1st", "2nd", "3rd", "5th", "11th", "21st", "50th", "100th", "102nd"),
+            listOf(1, 2, 3, 5, 11, 21, 50, 100, 102).map(::ordinal)
+        )
+    }
+
+    @Test
+    fun monthNote() {
+        show(reachedOut(Note(NoteKind.MONTH, 25)))
+
+        shows("25", "this month", "That's more than all of last month.")
+    }
+
+    @Test
+    fun peopleNote() {
+        show(reachedOut(Note(NoteKind.PEOPLE, 7, 9)))
+
+        shows("7", "of 9", "You've reached 7 of your 9 people this month.")
+    }
+
+    @Test
+    fun thanksNote_hasNoNumber() {
+        show(reachedOut(Note(NoteKind.THANKS)))
+
+        shows(
+            "Thanks for reaching out to them. It is things like these which make our life a " +
+                "tad bit sweeter."
+        )
+        composeTestRule.onNodeWithText("0").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPersonWithNoName_isNamedByTheirNumber() {
+        val noName = PersonRow(4, "+44 7700 900004", "+44 7700 900004", null, 3, 0, null)
+
+        show(reachedOut(Note(NoteKind.GAP, 30), person = noName))
+
+        shows("First time you've talked to +44 7700 900004 in 30 days.")
     }
 }

@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile.data
 
 import app.brixdorf.beenawhile.data.local.PersonDao
+import app.brixdorf.beenawhile.data.local.ReachOutEntity
 import java.time.Clock
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,14 @@ interface PeopleRepository {
 
     /** Everyone ever added, people on the list first, then by when they were added. */
     suspend fun knownPeople(): List<KnownPerson>
+
+    /** Every reach-out, removed people's included, oldest first. */
+    fun observeReachOuts(): Flow<List<ReachOut>>
+
+    /** Saves a reach-out to [personId] now, and returns its id. */
+    suspend fun addReachOut(personId: Long, method: ReachOutMethod): Long
+
+    suspend fun deleteReachOut(id: Long)
 }
 
 class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clock) :
@@ -51,4 +60,15 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
     override suspend fun knownPeople(): List<KnownPerson> = dao.everyone().map {
         KnownPerson(it.id, it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
     }
+
+    override fun observeReachOuts(): Flow<List<ReachOut>> = dao.observeReachOuts().map { rows ->
+        rows.map { ReachOut(it.id, it.personId, Instant.ofEpochMilli(it.at), it.method) }
+    }
+
+    override suspend fun addReachOut(personId: Long, method: ReachOutMethod): Long =
+        dao.insertReachOut(
+            ReachOutEntity(personId = personId, at = clock.millis(), method = method)
+        )
+
+    override suspend fun deleteReachOut(id: Long) = dao.deleteReachOut(id)
 }
