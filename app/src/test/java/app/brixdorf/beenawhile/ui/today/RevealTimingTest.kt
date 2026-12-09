@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -163,6 +164,39 @@ class RevealTimingTest {
         assertTrue("started", early > before)
         assertTrue("still travelling at 3.45 s", early < halfway)
         assertTrue("still travelling at 3.95 s", halfway < full)
+    }
+
+    /** The middle column of the screen, top to bottom, as darkness 0 (white) to 1. */
+    private fun middleColumn(): List<Float> {
+        val image = composeTestRule.onRoot().captureToImage().toPixelMap()
+        return (0 until image.height).map { y -> 1f - image[image.width / 2, y].red }
+    }
+
+    /**
+     * When the result shows, the ring, the line and the dot fade out over the spec's 0.35 s
+     * (ease): still well there 0.08 s in, before the result starts fading in at 0.15 s. A
+     * quick spring would leave about a sixth by then.
+     */
+    @Test
+    fun ringDotAndLine_fadeOutOverAThirdOfASecond() {
+        show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
+        composeTestRule.onNodeWithText("Reveal").performClick()
+        advanceTo(4_400)
+        while (composeTestRule.onAllNodes(hasContentDescription("Picked Priya Sharma"))
+                .fetchSemanticsNodes().isEmpty()
+        ) {
+            advanceTo(now + 16)
+        }
+        // The frame the result starts: nothing has faded yet. The line, the dot and the
+        // picked face's letter are the dark pixels down the middle.
+        val linked = middleColumn()
+        val marks = linked.indices.filter { linked[it] > 0.75f }
+        advanceTo(now + 80)
+        val fading = middleColumn()
+        val left = marks.sumOf { fading[it].toDouble() } / marks.sumOf { linked[it].toDouble() }
+
+        assertTrue("still well there 0.08 s in, was $left", left > 0.45)
+        assertTrue("fading, was $left", left < 0.95)
     }
 
     /** Drawn outside the name's own area, part of the circle showed late on the phone. */
