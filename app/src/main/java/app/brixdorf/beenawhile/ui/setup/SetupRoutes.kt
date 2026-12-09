@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.brixdorf.beenawhile.data.PickedContact
 
 fun Context.mayReadContacts() =
     ContextCompat.checkSelfPermission(this, READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
@@ -64,27 +65,22 @@ fun OneByOneRoute(
     inSetup: Boolean,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    onContactsAllowed: () -> Unit,
+    onContactsAllowed: (added: List<PickedContact>) -> Unit,
     viewModel: OneByOneViewModel = viewModel(factory = OneByOneViewModel.factory(inSetup))
 ) {
     val context = LocalContext.current
     val added by viewModel.added.collectAsStateWithLifecycle()
     val chooserMissing by viewModel.chooserMissing.collectAsStateWithLifecycle()
-    val done by viewModel.done.collectAsStateWithLifecycle()
+    val finished by viewModel.finished.collectAsStateWithLifecycle()
     val pickNumber = rememberLauncherForActivityResult(PickPhoneNumber(), viewModel::onPicked)
     val allowedAtStart = rememberSaveable { context.mayReadContacts() }
 
     LifecycleResumeEffect(Unit) {
-        if (!allowedAtStart && context.mayReadContacts()) viewModel.switchToPicker()
+        // Who was added goes along to the picker, still unsaved.
+        if (!allowedAtStart && context.mayReadContacts()) onContactsAllowed(viewModel.added.value)
         onPauseOrDispose {}
     }
-    LaunchedEffect(done) {
-        when (done) {
-            OneByOneViewModel.Done.Finished -> onDone()
-            OneByOneViewModel.Done.ToPicker -> onContactsAllowed()
-            null -> Unit
-        }
-    }
+    LaunchedEffect(finished) { if (finished) onDone() }
 
     OneByOneScreen(
         added = added,

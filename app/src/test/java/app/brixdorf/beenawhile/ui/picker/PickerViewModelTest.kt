@@ -48,6 +48,7 @@ class PickerViewModelTest {
         current: List<Person> = emptyList(),
         known: List<KnownPerson>? = null,
         inSetup: Boolean = known == null,
+        ticked: Map<String, String> = emptyMap(),
         block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
         val repository =
@@ -63,6 +64,7 @@ class PickerViewModelTest {
             repository,
             setup,
             inSetup,
+            ticked,
             sameNumber = lastTenDigits,
             workDispatcher = mainDispatcherRule.dispatcher
         )
@@ -113,6 +115,22 @@ class PickerViewModelTest {
         assertEquals(
             mapOf("k-Arjun Kapoor" to "+91 80 4123 9876", "k-Mom" to "+44 7700 900001"),
             viewModel.picked.value
+        )
+    }
+
+    // Contacts allowed in Settings on the one-by-one screen: who was added there comes along.
+    @Test
+    fun tickedFromOneByOne_startTicked_andOnlyContinueSavesThem() = run(
+        ticked = mapOf("k-Arjun Kapoor" to "+91 80 4123 9876")
+    ) { viewModel, repository ->
+        assertEquals(mapOf("k-Arjun Kapoor" to "+91 80 4123 9876"), viewModel.picked.value)
+        assertEquals(emptyList<FakePeopleRepository.Saved>(), repository.saved)
+
+        viewModel.save()
+
+        assertEquals(
+            listOf("k-Arjun Kapoor" to "+91 80 4123 9876"),
+            repository.saved.single().add.map { it.lookupKey to it.phoneNumber }
         )
     }
 

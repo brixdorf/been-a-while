@@ -84,8 +84,9 @@ data object WelcomeKey : NavKey
 @Serializable
 data object ContactsAskKey : NavKey
 
+/** [ticked]: contacts to start ticked, unsaved (lookup key to number), from the one-by-one screen. */
 @Serializable
-data class PickerKey(val inSetup: Boolean) : NavKey
+data class PickerKey(val inSetup: Boolean, val ticked: Map<String, String> = emptyMap()) : NavKey
 
 @Serializable
 data class OneByOneKey(val inSetup: Boolean) : NavKey
@@ -141,6 +142,7 @@ private fun AppNavigation(startInSetup: Boolean) {
                 entry<PickerKey> { key ->
                     PickerRoute(
                         inSetup = key.inSetup,
+                        ticked = key.ticked,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) }
                     )
@@ -150,8 +152,11 @@ private fun AppNavigation(startInSetup: Boolean) {
                         inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) },
-                        onContactsAllowed = {
-                            backStack[backStack.lastIndex] = PickerKey(key.inSetup)
+                        onContactsAllowed = { added ->
+                            backStack[backStack.lastIndex] = PickerKey(
+                                key.inSetup,
+                                added.associate { it.lookupKey to it.phoneNumber }
+                            )
                         }
                     )
                 }

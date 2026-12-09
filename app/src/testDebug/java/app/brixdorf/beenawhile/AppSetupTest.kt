@@ -71,6 +71,22 @@ class AppSetupTest {
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
 
+    private fun savedNames() = runBlocking {
+        (activity.application as BeenAWhileApplication).container.peopleRepository
+            .observePeople().first().map { it.name }
+    }
+
+    private fun addYusufOneByOne() {
+        tap("Add a person")
+        val chooser = shadowOf(activity).nextStartedActivityForResult
+        shadowOf(activity).receiveResult(
+            chooser.intent,
+            Activity.RESULT_OK,
+            Intent().setData(FakeContactsProvider.picked)
+        )
+        waitFor("Yusuf Okafor")
+    }
+
     private fun setupDone() = runBlocking {
         (activity.application as BeenAWhileApplication).container.setupRepository.setupDone.first()
     }
@@ -160,14 +176,7 @@ class AppSetupTest {
         goToContactsQuestion()
         tap("Add people one by one")
         waitFor("No worries if you don't want to share your contacts")
-        tap("Add a person")
-        val chooser = shadowOf(activity).nextStartedActivityForResult
-        shadowOf(activity).receiveResult(
-            chooser.intent,
-            Activity.RESULT_OK,
-            Intent().setData(FakeContactsProvider.picked)
-        )
-        waitFor("Yusuf Okafor")
+        addYusufOneByOne()
         composeTestRule.mainClock.autoAdvance = false
 
         composeTestRule.onNodeWithContentDescription("Remove Yusuf Okafor").performClick()
@@ -216,18 +225,38 @@ class AppSetupTest {
         assertEquals("package:${activity.packageName}", settings.dataString)
     }
 
-    // Back from Settings with contacts now allowed: the picker takes over, keeping who was added.
     @Test
-    fun contactsAllowedInSettings_switchesToThePicker() {
+    fun oneByOne_back_savesNobody() {
         goToContactsQuestion()
         tap("Add people one by one")
         waitFor("No worries if you don't want to share your contacts")
+        addYusufOneByOne()
+
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("Show my contacts")
+
+        assertFalse("Yusuf Okafor" in savedNames())
+    }
+
+    // Back from Settings with contacts now allowed: the picker takes over with who was added
+    // ticked, still unsaved.
+    @Test
+    fun contactsAllowedInSettings_switchesToThePicker_withWhoWasAddedTicked() {
+        FakeContactsProvider.contacts += Row(2, "k-yusuf", "Yusuf Okafor")
+        FakeContactsProvider.numbers +=
+            Number(2, "+44 7700 900222", "+447700900222", Phone.TYPE_MOBILE)
+        goToContactsQuestion()
+        tap("Add people one by one")
+        waitFor("No worries if you don't want to share your contacts")
+        addYusufOneByOne()
 
         shadowOf(activity.application).grantPermissions(READ_CONTACTS)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
 
         waitFor("Choose your people")
+        waitFor("1 selected")
+        assertFalse("Yusuf Okafor" in savedNames())
         assertFalse(setupDone())
     }
 

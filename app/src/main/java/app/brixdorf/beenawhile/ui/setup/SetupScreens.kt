@@ -28,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -372,8 +371,20 @@ private fun AddedList(added: List<PickedContact>, onRemove: (String) -> Unit) {
                                 }
                             }
                         }
-                        Column {
-                            if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                        // Drawn rather than laid out, so a divider going (when the first
+                        // row is removed) moves nothing.
+                        Box(
+                            Modifier.drawBehind {
+                                if (index > 0) {
+                                    drawLine(
+                                        colors.outlineVariant,
+                                        Offset.Zero,
+                                        Offset(size.width, 0f),
+                                        strokeWidth = 1.dp.toPx()
+                                    )
+                                }
+                            }
+                        ) {
                             AddedRow(person, onRemove)
                         }
                     }

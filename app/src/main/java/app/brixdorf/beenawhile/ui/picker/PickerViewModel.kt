@@ -63,6 +63,8 @@ class PickerViewModel(
     private val peopleRepository: PeopleRepository,
     private val setupRepository: SetupRepository,
     private val inSetup: Boolean,
+    /** Contacts to start ticked, unsaved: lookup key to number. */
+    private val ticked: Map<String, String>,
     /** Whether two phone numbers are the same, in the phone's country. */
     private val sameNumber: (String, String) -> Boolean,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default
@@ -109,8 +111,8 @@ class PickerViewModel(
                 matchPeople(loaded.map { it.row.contact }, known, sameNumber)
             }
             startingPicks = matches.filterValues { it.person.onList }.mapValues { it.value.number }
-            chosenNumbers.putAll(startingPicks)
-            _picked.value = startingPicks
+            chosenNumbers.putAll(startingPicks + ticked)
+            _picked.value = startingPicks + ticked
             entries.value = loaded
         }
     }
@@ -167,7 +169,7 @@ class PickerViewModel(
     }
 
     companion object {
-        fun factory(inSetup: Boolean) = viewModelFactory {
+        fun factory(inSetup: Boolean, ticked: Map<String, String>) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
                 PickerViewModel(
@@ -175,6 +177,7 @@ class PickerViewModel(
                     container.peopleRepository,
                     container.setupRepository,
                     inSetup,
+                    ticked,
                     container.phoneNumbers::same
                 )
             }

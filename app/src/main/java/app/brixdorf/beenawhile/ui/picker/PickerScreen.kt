@@ -460,9 +460,10 @@ private fun PickerPreview() {
 @Composable
 fun PickerRoute(
     inSetup: Boolean,
+    ticked: Map<String, String>,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    viewModel: PickerViewModel = viewModel(factory = PickerViewModel.factory(inSetup))
+    viewModel: PickerViewModel = viewModel(factory = PickerViewModel.factory(inSetup, ticked))
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()

@@ -148,7 +148,7 @@ class OneByOneViewModelTest {
             people.saved
         )
         assertTrue(setup.setupDone.value)
-        assertEquals(OneByOneViewModel.Done.Finished, viewModel.done.value)
+        assertTrue(viewModel.finished.value)
     }
 
     @Test
@@ -163,32 +163,19 @@ class OneByOneViewModelTest {
             people.saved
         )
         assertFalse(setup.setupDone.value)
-        assertEquals(OneByOneViewModel.Done.Finished, viewModel.done.value)
+        assertTrue(viewModel.finished.value)
     }
 
-    // Contacts allowed in Settings: whoever was added is kept, and the picker takes over.
+    // Back, or the app closing, drops the view model: only Continue saves.
     @Test
-    fun switchToPicker_savesWhoWasAdded_butSetupGoesOn() = runTest {
-        val viewModel = viewModel(inSetup = true)
-        viewModel.pick(mom)
-
-        viewModel.switchToPicker()
-
-        assertEquals(
-            listOf(FakePeopleRepository.Saved(listOf(mom.copy(id = 1)), emptySet())),
-            people.saved
-        )
-        assertFalse(setup.setupDone.value)
-        assertEquals(OneByOneViewModel.Done.ToPicker, viewModel.done.value)
-    }
-
-    @Test
-    fun switchToPicker_withNobodyAdded_savesNothing() = runTest {
+    fun pickingAndRemoving_saveNothing() = runTest {
         val viewModel = viewModel()
 
-        viewModel.switchToPicker()
+        viewModel.pick(mom)
+        viewModel.pick(priya)
+        viewModel.remove("k-mom")
 
         assertEquals(emptyList<FakePeopleRepository.Saved>(), people.saved)
-        assertEquals(OneByOneViewModel.Done.ToPicker, viewModel.done.value)
+        assertFalse(viewModel.finished.value)
     }
 }

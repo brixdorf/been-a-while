@@ -30,8 +30,6 @@ class OneByOneViewModel(
     private val setupRepository: SetupRepository,
     private val inSetup: Boolean
 ) : ViewModel() {
-    enum class Done { Finished, ToPicker }
-
     private val _added = MutableStateFlow(emptyList<PickedContact>())
 
     /** Who was picked so far, in the order picked. */
@@ -45,8 +43,10 @@ class OneByOneViewModel(
     /** True when no app on the phone could pick a contact. */
     val chooserMissing: StateFlow<Boolean> = _chooserMissing.asStateFlow()
 
-    private val _done = MutableStateFlow<Done?>(null)
-    val done: StateFlow<Done?> = _done.asStateFlow()
+    private val _finished = MutableStateFlow(false)
+
+    /** True once Continue has saved everyone: the only way people here get saved. */
+    val finished: StateFlow<Boolean> = _finished.asStateFlow()
 
     /** The chooser's answer: a picked number, or null when it was closed without a pick. */
     fun onPicked(uri: Uri?) {
@@ -79,15 +79,7 @@ class OneByOneViewModel(
         viewModelScope.launch {
             peopleRepository.save(_added.value)
             if (inSetup) setupRepository.markSetupDone()
-            _done.value = Done.Finished
-        }
-    }
-
-    /** Contacts were allowed in Settings: keeps whoever was added, then the picker takes over. */
-    fun switchToPicker() {
-        viewModelScope.launch {
-            if (_added.value.isNotEmpty()) peopleRepository.save(_added.value)
-            _done.value = Done.ToPicker
+            _finished.value = true
         }
     }
 
