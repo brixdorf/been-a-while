@@ -101,7 +101,17 @@ abstract class ScreenshotTest(private val mode: String) {
 
     protected fun today(name: String, state: TodayState) = capture(name) {
         // The same 7 round the ring every run.
-        TodayScreen(state, false, true, onReveal = {}, onAdd = {}, random = Random(7))
+        TodayScreen(
+            state,
+            evening = false,
+            hasWhatsApp = true,
+            canCall = true,
+            onReveal = {},
+            onCall = {},
+            onWhatsApp = {},
+            onAdd = {},
+            random = Random(7)
+        )
     }
 
     protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))

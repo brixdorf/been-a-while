@@ -11,18 +11,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.toRow
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.random.Random
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * What Today shows. [picked] is who the reveal landed on (always the only person, when there
@@ -38,8 +41,11 @@ data class TodayState(
 )
 
 /** Kept by the tabs, not by Today, so the picked person stays through tab switches. */
-class TodayViewModel(repository: PeopleRepository, private val clock: Clock, random: Random) :
-    ViewModel() {
+class TodayViewModel(
+    private val repository: PeopleRepository,
+    private val clock: Clock,
+    random: Random
+) : ViewModel() {
     private data class Reveal(val pickedId: Long?, val count: Int)
 
     private val rounds = RevealRounds(random)
@@ -85,6 +91,23 @@ class TodayViewModel(repository: PeopleRepository, private val clock: Clock, ran
             else -> rounds.pick(candidates(people), onScreen = onScreen.id)
         }
         reveal.update { Reveal(picked, it.count + 1) }
+    }
+
+    private var reachingOut: Job? = null
+
+    /**
+     * Saves a reach-out to who is showing, then [open]s the other app with their number. Each
+     * tap counts, as the app can't know if the call connected; if the app can't open, the
+     * reach-out isn't kept.
+     */
+    fun reachOut(method: ReachOutMethod, open: (phoneNumber: String) -> Boolean) {
+        val picked = state.value?.picked ?: return
+        val person = people.value?.find { it.id == picked.id } ?: return
+        if (reachingOut?.isActive == true) return
+        reachingOut = viewModelScope.launch {
+            val id = repository.addReachOut(person.id, method)
+            if (!open(person.phoneNumber)) repository.deleteReachOut(id)
+        }
     }
 
     fun isEvening(): Boolean = isEvening(LocalTime.now(clock))

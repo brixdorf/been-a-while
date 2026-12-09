@@ -70,6 +70,9 @@ class TodayScreenTest {
         picks: List<PersonRow> = emptyList(),
         evening: Boolean = false,
         hasWhatsApp: Boolean = true,
+        canCall: Boolean = true,
+        onCall: () -> Unit = {},
+        onWhatsApp: () -> Unit = {},
         onAdd: () -> Unit = {}
     ) {
         var current by mutableStateOf(state)
@@ -79,12 +82,15 @@ class TodayScreenTest {
                     state = current,
                     evening = evening,
                     hasWhatsApp = hasWhatsApp,
+                    canCall = canCall,
                     onReveal = {
                         current = current.copy(
                             picked = picks[current.reveals],
                             reveals = current.reveals + 1
                         )
                     },
+                    onCall = onCall,
+                    onWhatsApp = onWhatsApp,
                     onAdd = onAdd
                 )
             }
@@ -276,7 +282,9 @@ class TodayScreenTest {
     fun pickedPersonRemoved_goesBackToReveal() {
         var state by mutableStateOf(TodayState(people, picked = priya, reveals = 1))
         composeTestRule.setContent {
-            BeenAWhileTheme { TodayScreen(state, false, true, onReveal = {}, onAdd = {}) }
+            BeenAWhileTheme {
+                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+            }
         }
 
         state = TodayState(listOf(mom, arjun), picked = null, reveals = 1)
@@ -284,5 +292,35 @@ class TodayScreenTest {
 
         composeTestRule.onNodeWithText("Reveal").assertIsDisplayed()
         composeTestRule.onNodeWithText("Priya Sharma").assertDoesNotExist()
+    }
+
+    @Test
+    fun callAndWhatsApp_doNothingDuringTheSpin_thenWorkOnceTheResultShows() {
+        var calls = 0
+        var messages = 0
+        show(idle(), picks = listOf(priya), onCall = { calls++ }, onWhatsApp = { messages++ })
+        composeTestRule.mainClock.autoAdvance = false
+
+        tap("Reveal")
+        advance(500)
+        composeTestRule.onNodeWithText("Call").assertIsNotEnabled().performClick()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertIsNotEnabled()
+            .performClick()
+        advance(4_300)
+        assertEquals(0 to 0, calls to messages)
+
+        tap("Call")
+        composeTestRule.onNodeWithContentDescription("WhatsApp").performClick()
+        assertEquals(1 to 1, calls to messages)
+    }
+
+    @Test
+    fun call_whenThePhoneCantMakeCalls_isFadedNotHidden() {
+        var calls = 0
+        show(TodayState(people, picked = mom, reveals = 1), canCall = false, onCall = { calls++ })
+
+        composeTestRule.onNodeWithText("Call").assertIsDisplayed().assertIsNotEnabled()
+            .performClick()
+        assertEquals(0, calls)
     }
 }

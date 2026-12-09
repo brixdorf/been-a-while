@@ -43,6 +43,13 @@ interface PersonDao {
     @Insert
     suspend fun insertReachOut(reachOut: ReachOutEntity): Long
 
+    @Query("DELETE FROM reach_out WHERE id = :id")
+    suspend fun deleteReachOut(id: Long)
+
+    /** Every reach-out, removed people's included, oldest first. */
+    @Query("SELECT * FROM reach_out ORDER BY at, id")
+    fun observeReachOuts(): Flow<List<ReachOutEntity>>
+
     @Query("UPDATE person SET removedAt = :removedAt WHERE id = :id")
     suspend fun markRemoved(id: Long, removedAt: Long)
 

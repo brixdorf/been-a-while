@@ -6,6 +6,8 @@ package app.brixdorf.beenawhile.ui.today
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.ReachOut
+import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.ui.people.TimeAgo
 import java.time.Clock
 import java.time.Instant
@@ -189,4 +191,46 @@ class TodayViewModelTest {
         }
         runWithViewModel(mom) { viewModel, _ -> assertFalse(viewModel.isEvening()) }
     }
+
+    @Test
+    fun reachOut_savesOneForWhoIsShowing_thenOpensTheOtherAppWithTheirNumber() =
+        runWithViewModel(mom, priya, random = FixedRandom(1)) { viewModel, repository ->
+            viewModel.reveal()
+            val opened = mutableListOf<String>()
+
+            viewModel.reachOut(ReachOutMethod.WHATSAPP) {
+                opened += it
+                true
+            }
+
+            assertEquals(listOf("+44 7700 900002"), opened)
+            assertEquals(
+                listOf(ReachOut(1, 2, repository.now, ReachOutMethod.WHATSAPP)),
+                repository.reachOuts.value
+            )
+        }
+
+    @Test
+    fun reachOut_whenTheOtherAppCantOpen_isNotKept() =
+        runWithViewModel(mom, priya) { viewModel, repository ->
+            viewModel.reveal()
+
+            viewModel.reachOut(ReachOutMethod.CALL) { false }
+
+            assertEquals(emptyList<ReachOut>(), repository.reachOuts.value)
+        }
+
+    @Test
+    fun reachOut_withNobodyShowing_savesNothing() =
+        runWithViewModel(mom, priya) { viewModel, repository ->
+            var opened = false
+
+            viewModel.reachOut(ReachOutMethod.CALL) {
+                opened = true
+                true
+            }
+
+            assertFalse(opened)
+            assertEquals(emptyList<ReachOut>(), repository.reachOuts.value)
+        }
 }

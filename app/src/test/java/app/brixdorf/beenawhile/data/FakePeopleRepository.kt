@@ -3,6 +3,7 @@
 
 package app.brixdorf.beenawhile.data
 
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -29,6 +30,24 @@ class FakePeopleRepository(
     val saved = mutableListOf<Saved>()
 
     data class Saved(val add: List<PickedContact>, val remove: Set<String>)
+
+    /** Every reach-out saved, oldest first. */
+    val reachOuts = MutableStateFlow<List<ReachOut>>(emptyList())
+
+    /** When [addReachOut] saves, by default 9 Dec 2026, 10:00 in India. */
+    var now: Instant = Instant.parse("2026-12-09T04:30:00Z")
+
+    override fun observeReachOuts(): Flow<List<ReachOut>> = reachOuts
+
+    override suspend fun addReachOut(personId: Long, method: ReachOutMethod): Long {
+        val id = (reachOuts.value.maxOfOrNull { it.id } ?: 0) + 1
+        reachOuts.update { it + ReachOut(id, personId, now, method) }
+        return id
+    }
+
+    override suspend fun deleteReachOut(id: Long) = reachOuts.update { list ->
+        list.filterNot { it.id == id }
+    }
 
     override suspend fun remove(personId: Long) = people.update { list ->
         list.filterNot {

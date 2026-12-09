@@ -132,6 +132,34 @@ class OfflinePeopleRepositoryTest {
         assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $arjun"))
     }
 
+    @Test
+    fun addReachOut_savesItNow_andItComesOutOldestFirst() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        addReachOut(mom, "2026-12-01T18:00:00Z")
+
+        val id = repository.addReachOut(mom, ReachOutMethod.WHATSAPP)
+
+        assertEquals(
+            listOf(
+                ReachOut(1, mom, Instant.parse("2026-12-01T18:00:00Z"), ReachOutMethod.CALL),
+                ReachOut(id, mom, now, ReachOutMethod.WHATSAPP)
+            ),
+            repository.observeReachOuts().first()
+        )
+    }
+
+    @Test
+    fun deleteReachOut_deletesOnlyThatOne() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        addReachOut(mom, "2026-12-01T18:00:00Z")
+        val id = repository.addReachOut(mom, ReachOutMethod.CALL)
+
+        repository.deleteReachOut(id)
+
+        assertEquals(listOf(1L), repository.observeReachOuts().first().map { it.id })
+        assertEquals(1, repository.observePeople().first().single().reachOutCount)
+    }
+
     private fun picked(
         name: String?,
         number: String = "+44 7700 900001",

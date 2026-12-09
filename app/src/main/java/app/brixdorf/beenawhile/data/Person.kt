@@ -7,6 +7,9 @@ import java.time.Instant
 
 enum class ReachOutMethod { CALL, WHATSAPP }
 
+/** One tap on Call or WhatsApp: the app can't know whether the call connected. */
+data class ReachOut(val id: Long, val personId: Long, val at: Instant, val method: ReachOutMethod)
+
 /** A contact picked to be one of your people, with the number to use for them. */
 data class PickedContact(
     val lookupKey: String,

@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,5 +45,23 @@ class PhoneNumbersTest {
     @Test
     fun theUk_withAndWithoutTheCountryCode_isTheSameNumber() {
         assertTrue(PhoneNumbers("GB").same("07700 900001", "+44 7700 900001"))
+    }
+
+    @Test
+    fun international_addsThePhonesCountry_toNumbersWithoutOne() {
+        assertEquals("919876543210", india.international("98765 43210"))
+        assertEquals("919876543210", india.international("098765-43210"))
+        assertEquals("447911123456", PhoneNumbers("GB").international("07911 123456"))
+    }
+
+    @Test
+    fun international_keepsANumbersOwnCountry() {
+        assertEquals("447911123456", india.international("+44 7911 123456"))
+        assertEquals("447911123456", india.international("0044 7911 123456"))
+    }
+
+    @Test
+    fun international_withANumberItCantRead_keepsItsDigits() {
+        assertEquals("12", india.international("(12)"))
     }
 }

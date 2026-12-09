@@ -76,6 +76,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -85,7 +86,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -116,12 +119,25 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hasWhatsApp = remember(context) { context.hasWhatsApp() }
+    val canCall = remember(context) { context.canMakeCalls() }
+    val phoneNumbers = (context.applicationContext as BeenAWhileApplication).container.phoneNumbers
     state?.let {
         TodayScreen(
             state = it,
             evening = viewModel.isEvening(),
             hasWhatsApp = hasWhatsApp,
+            canCall = canCall,
             onReveal = viewModel::reveal,
+            onCall = {
+                viewModel.reachOut(ReachOutMethod.CALL) { number ->
+                    context.tryToOpen(dialIntent(number))
+                }
+            },
+            onWhatsApp = {
+                viewModel.reachOut(ReachOutMethod.WHATSAPP) { number ->
+                    context.tryToOpen(whatsAppIntent(phoneNumbers.international(number)))
+                }
+            },
             onAdd = onAdd
         )
     }
@@ -142,7 +158,10 @@ fun TodayScreen(
     state: TodayState,
     evening: Boolean,
     hasWhatsApp: Boolean,
+    canCall: Boolean,
     onReveal: () -> Unit,
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     random: Random = Random.Default
@@ -172,7 +191,24 @@ fun TodayScreen(
                     )
                 }
             }
-            Reveal(state, question, hasWhatsApp, onReveal, random, Modifier.weight(1f))
+            Reveal(
+                state = state,
+                question = question,
+                actions = { merged ->
+                    Actions(
+                        merged = merged,
+                        single = state.people.size == 1,
+                        hasWhatsApp = hasWhatsApp,
+                        canCall = canCall,
+                        onCall = onCall,
+                        onWhatsApp = onWhatsApp,
+                        onAgain = onReveal
+                    )
+                },
+                onReveal = onReveal,
+                random = random,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -373,7 +409,7 @@ private fun landingTurn(index: Int, count: Int): Float =
 private fun Reveal(
     state: TodayState,
     question: String,
-    hasWhatsApp: Boolean,
+    actions: @Composable (merged: Boolean) -> Unit,
     onReveal: () -> Unit,
     random: Random,
     modifier: Modifier = Modifier
@@ -442,16 +478,29 @@ private fun Reveal(
                 if (idle) {
                     InkButton(stringResource(R.string.today_reveal), onClick = onReveal)
                 } else {
-                    Actions(merged, single, hasWhatsApp, onAgain = onReveal)
+                    actions(merged)
                 }
             }
         }
     }
 }
 
-/** Call, WhatsApp and Pick someone else: faded until the result shows. */
+/**
+ * Call, WhatsApp and Pick someone else: faded, and doing nothing, until the result shows. Call
+ * stays faded when the phone can't make calls.
+ */
 @Composable
-private fun Actions(merged: Boolean, single: Boolean, hasWhatsApp: Boolean, onAgain: () -> Unit) {
+private fun Actions(
+    merged: Boolean,
+    single: Boolean,
+    hasWhatsApp: Boolean,
+    canCall: Boolean,
+    onCall: () -> Unit,
+    onWhatsApp: () -> Unit,
+    onAgain: () -> Unit
+) {
+    // Disabled by hand rather than with enabled, which would grey the buttons mid-reveal.
+    val waiting = Modifier.semantics { if (!merged) disabled() }
     val transition = updateTransition(merged, "actions")
     val alpha = transition.animateFloat({ tween(300, easing = Ease) }) { if (it) 1f else 0.35f }
     Column(
@@ -463,14 +512,14 @@ private fun Actions(merged: Boolean, single: Boolean, hasWhatsApp: Boolean, onAg
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Calls and WhatsApp messages come in a later part.
             InkButton(
                 stringResource(R.string.today_call),
-                onClick = {},
-                modifier = Modifier.weight(1f),
-                icon = R.drawable.ic_phone
+                onClick = { if (merged) onCall() },
+                modifier = Modifier.weight(1f).then(waiting),
+                icon = R.drawable.ic_phone,
+                enabled = canCall
             )
-            if (hasWhatsApp) WhatsAppButton()
+            if (hasWhatsApp) WhatsAppButton(onClick = { if (merged) onWhatsApp() }, waiting)
         }
         if (!single) {
             PenLinkButton(stringResource(R.string.today_again), onClick = onAgain, enabled = merged)
@@ -479,11 +528,11 @@ private fun Actions(merged: Boolean, single: Boolean, hasWhatsApp: Boolean, onAg
 }
 
 @Composable
-private fun WhatsAppButton() {
+private fun WhatsAppButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
-        onClick = {},
-        modifier = Modifier.heightIn(min = 48.dp),
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surfaceContainerHigh),
         border = BorderStroke(1.5.dp, colors.outlineVariant),
         contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)
