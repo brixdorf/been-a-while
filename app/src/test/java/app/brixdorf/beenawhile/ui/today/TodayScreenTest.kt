@@ -132,7 +132,7 @@ class TodayScreenTest {
         composeTestRule.onNodeWithText("Priya Sharma").assertDoesNotExist()
         composeTestRule.onNodeWithText("Who are you gonna call today?").assertDoesNotExist()
 
-        advance(3_600)
+        advance(3_900)
         announced("Picking someone").assertExists()
 
         advance(400)
@@ -161,7 +161,7 @@ class TodayScreenTest {
         advance(16)
         // The new person stays hidden from the first frame.
         composeTestRule.onNodeWithText("Arjun Kapoor").assertDoesNotExist()
-        advance(4_084)
+        advance(4_384)
         announced("Picking someone").assertExists()
         composeTestRule.onNodeWithText("Pick someone else?").assertIsNotEnabled()
 

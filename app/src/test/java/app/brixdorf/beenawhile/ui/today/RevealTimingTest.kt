@@ -98,36 +98,36 @@ class RevealTimingTest {
     }
 
     /**
-     * Nothing in pen while it spins; the name's circle starts after 5.75 s, is still drawing at
-     * 6.2 s and is done by 6.55 s: 700 ms of drawing that ends 6.5 s after the tap.
+     * Nothing in pen while it spins; the name's circle starts after 6.05 s, is still drawing at
+     * 6.5 s and is done by 6.85 s: 700 ms of drawing that ends 6.8 s after the tap.
      */
-    private fun assertPenCircleFinishesAtSixAndAHalfSeconds(name: String) {
+    private fun assertPenCircleFinishesAtSixPointEightSeconds(name: String) {
         advanceTo(500)
         assertEquals("no pen marks while it spins", 0, screenPen())
-        advanceTo(5_750)
+        advanceTo(6_050)
         assertEquals("circle not started", 0, namePen(name))
-        advanceTo(6_200)
+        advanceTo(6_500)
         val drawing = namePen(name)
-        advanceTo(6_550)
+        advanceTo(6_850)
         val done = namePen(name)
-        advanceTo(7_500)
+        advanceTo(7_800)
 
         assertTrue("circle started", drawing > 0)
-        assertTrue("still drawing at 6.2 s", drawing < done)
-        assertEquals("done by 6.5 s", namePen(name), done)
+        assertTrue("still drawing at 6.5 s", drawing < done)
+        assertEquals("done by 6.8 s", namePen(name), done)
     }
 
     @Test
-    fun reveal_penCircleFinishesSixAndAHalfSecondsAfterTheTap() {
+    fun reveal_penCircleFinishesSixPointEightSecondsAfterTheTap() {
         show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
 
         composeTestRule.onNodeWithText("Reveal").performClick()
 
-        assertPenCircleFinishesAtSixAndAHalfSeconds("Priya Sharma")
+        assertPenCircleFinishesAtSixPointEightSeconds("Priya Sharma")
     }
 
     @Test
-    fun pickSomeoneElse_penCircleFinishesSixAndAHalfSecondsAfterTheTap() {
+    fun pickSomeoneElse_penCircleFinishesSixPointEightSecondsAfterTheTap() {
         show(
             TodayState(people, picked = people[1], reveals = 1),
             picks = listOf(people[1], people[0])
@@ -135,7 +135,34 @@ class RevealTimingTest {
 
         composeTestRule.onNodeWithText("Pick someone else?").performClick()
 
-        assertPenCircleFinishesAtSixAndAHalfSeconds("Mom")
+        assertPenCircleFinishesAtSixPointEightSeconds("Mom")
+    }
+
+    /** Dark pixels down the middle of the screen: the line, the dot and the picked face's letter. */
+    private fun middleInk(): Int {
+        val image = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val x = image.width / 2
+        return (0 until image.height).count { y -> image[x, y].red < 0.25f }
+    }
+
+    /** The line to the "you" dot travels down over 1.5 s, from 3.1 s, rather than snapping out. */
+    @Test
+    fun lineToTheYouDot_travelsDownOverOneAndAHalfSeconds() {
+        show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
+        composeTestRule.onNodeWithText("Reveal").performClick()
+
+        advanceTo(3_050)
+        val before = middleInk()
+        advanceTo(3_450)
+        val early = middleInk()
+        advanceTo(3_950)
+        val halfway = middleInk()
+        advanceTo(4_550)
+        val full = middleInk()
+
+        assertTrue("started", early > before)
+        assertTrue("still travelling at 3.45 s", early < halfway)
+        assertTrue("still travelling at 3.95 s", halfway < full)
     }
 
     /** Drawn outside the name's own area, part of the circle showed late on the phone. */
@@ -143,7 +170,7 @@ class RevealTimingTest {
     fun penCircle_staysInsideTheNamesArea() {
         show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
         composeTestRule.onNodeWithText("Reveal").performClick()
-        advanceTo(7_500)
+        advanceTo(7_800)
 
         // The name's whole area: its letters' node, grown to the full size with its room.
         val name = composeTestRule.onNodeWithText("Priya Sharma").fetchSemanticsNode()

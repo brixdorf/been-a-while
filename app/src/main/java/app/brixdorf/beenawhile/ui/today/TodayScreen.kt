@@ -13,6 +13,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Ease
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -278,12 +279,12 @@ private val SpinEasing = CubicBezierEasing(0.1f, 0.62f, 0.16f, 1f)
 private val LinkEasing = CubicBezierEasing(0.3f, 0.7f, 0.2f, 1f)
 private val RiseEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
-// Every reveal, first or again, takes 6.5 s from the tap to the pen circle finished: the spin,
+// Every reveal, first or again, takes 6.8 s from the tap to the pen circle finished: the spin,
 // the picked face's pause, the line linking up, then the result and its circle.
-private const val REVEAL_MILLIS = 6_500L
+private const val REVEAL_MILLIS = 6_800L
 private const val SPIN_MILLIS = 2_550
 private const val PICKED_MILLIS = 550L
-private const val LINKED_MILLIS = 1_200L
+private const val LINKED_MILLIS = 1_500L
 private const val CIRCLE_MILLIS = 700
 
 /** Lets a fade play when Android's animations are off, where Compose would skip it. */
@@ -303,6 +304,13 @@ private class RevealMotion(picked: Boolean, landing: Float) {
     /** How much of the pen circle round the picked name is drawn, 0 to 1. */
     val circle = Animatable(0f)
 
+    /**
+     * How far the line from the picked face to the "you" dot has grown, 0 to 1. Its own
+     * animation: in the steps' transition it would start while the face still grows, and
+     * Compose then swaps its timing for a quick spring, so it shot out at once.
+     */
+    val line = Animatable(0f)
+
     /** Whether the result rises in (after a spin) rather than just showing. */
     var entrance by mutableStateOf(false)
 
@@ -311,6 +319,7 @@ private class RevealMotion(picked: Boolean, landing: Float) {
         entrance = false
         resultAlpha.snapTo(0f)
         circle.snapTo(0f)
+        line.snapTo(0f)
     }
 
     /** The circle draws itself in, as when the result shows without a spin. */
@@ -324,6 +333,7 @@ private class RevealMotion(picked: Boolean, landing: Float) {
         entrance = false
         resultAlpha.snapTo(0f)
         circle.snapTo(0f)
+        line.snapTo(0f)
         if (!animationsOn) {
             // No spin: the result fades in.
             turn.snapTo(landing)
@@ -340,7 +350,8 @@ private class RevealMotion(picked: Boolean, landing: Float) {
         phase = Phase.Picked
         delay(PICKED_MILLIS)
         phase = Phase.Linked
-        delay(LINKED_MILLIS)
+        // Even easing, so it visibly travels down.
+        line.animateTo(1f, tween(LINKED_MILLIS.toInt(), easing = FastOutSlowInEasing))
         entrance = true
         phase = Phase.Merged
         launch { resultAlpha.animateTo(1f, tween(300, delayMillis = 150, easing = Ease)) }
@@ -538,9 +549,7 @@ private fun RevealStage(
     val dotAlpha = transition.animateFloat({
         tween(if (targetState == Phase.Merged) 350 else 300, easing = Ease)
     }) { if (it == Phase.Picked || it == Phase.Linked) 1f else 0f }
-    val lineGrow = transition.animateFloat({ tween(LINKED_MILLIS.toInt(), easing = LinkEasing) }) {
-        if (it >= Phase.Linked) 1f else 0f
-    }
+
     val lineAlpha = transition.animateFloat({
         tween(if (targetState == Phase.Merged) 350 else 300, easing = Ease)
     }) { if (it == Phase.Linked) 1f else 0f }
@@ -584,7 +593,7 @@ private fun RevealStage(
                 drawRoundRect(
                     ink,
                     topLeft = Offset(x - line / 2, LineTop.toPx()),
-                    size = Size(line, LineLength.toPx() * lineGrow.value),
+                    size = Size(line, LineLength.toPx() * motion.line.value),
                     cornerRadius = CornerRadius(line / 2),
                     alpha = lineAlpha.value
                 )
