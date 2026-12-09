@@ -35,9 +35,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.brixdorf.beenawhile.ui.theme.PenNote
 
@@ -109,21 +113,28 @@ fun CircledHeading(
     modifier: Modifier = Modifier
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
-    // A no-break space keeps the circled words on one line.
-    val text = "$start ${circled.replace(' ', '\u00A0')}"
+    // The space before the circled words grows by the circle's reach, so the word before keeps
+    // its distance; a no-break space keeps the circled words on one line.
+    val text = buildAnnotatedString {
+        append(start)
+        withStyle(SpanStyle(letterSpacing = CIRCLE_REACH_X.em)) { append(' ') }
+        append(circled.replace(' ', '\u00A0'))
+    }
     var wordBox by remember { mutableStateOf<Rect?>(null) }
     val progress = rememberDrawIn()
     Text(
         text,
-        style = style,
+        // Taller lines, so a circle on a new line keeps clear of the line above.
+        style = style.copy(lineHeight = 1.9.em),
         modifier = modifier.drawBehind {
-            // The spec's circle reaches 8% past each side and 42% above and below the word.
             wordBox?.let { word ->
+                val reachX = style.fontSize.toPx() * CIRCLE_REACH_X
+                val reachY = style.fontSize.toPx() * CIRCLE_REACH_Y
                 val area = Rect(
-                    left = word.left - word.width * 0.08f,
-                    top = word.top - word.height * 0.42f,
-                    right = word.right + word.width * 0.08f,
-                    bottom = word.bottom + word.height * 0.42f
+                    left = word.left - reachX,
+                    top = word.top - reachY,
+                    right = word.right + reachX,
+                    bottom = word.bottom + reachY
                 )
                 drawPenStroke(stroke, area, pen, progress.value)
             }
@@ -133,6 +144,10 @@ fun CircledHeading(
         }
     )
 }
+
+/** How far the circle reaches past the circled words' letters, in parts of the font size. */
+private const val CIRCLE_REACH_X = 0.55f
+private const val CIRCLE_REACH_Y = 0.6f
 
 /** Text in pen blue that writes itself in from left to right, like a pen writing. */
 @Composable
