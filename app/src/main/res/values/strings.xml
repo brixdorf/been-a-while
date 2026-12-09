@@ -47,23 +47,24 @@
     <string name="continue_button">Continue</string>
 
     <!-- Spec screen 2 -->
-    <string name="welcome_title_start">Been a</string>
-    <!-- Drawn with a pen circle around it. -->
-    <string name="welcome_title_circled">while?</string>
-    <string name="welcome_body">The people who care about you are one call away. This app helps you actually make that call.</string>
+    <!-- Written in by a pen. -->
+    <string name="welcome_title">Been a while?</string>
+    <string name="welcome_body">There are people in our lives that we want to keep in touch with, but the fast pace of the current world makes us forget that. This app reminds you to connect with the ones that you care about.</string>
     <string name="welcome_next">Next</string>
 
     <!-- Spec screen 3 -->
     <string name="contacts_ask_title_start">First, find</string>
     <!-- Drawn with a pen circle around it. -->
     <string name="contacts_ask_title_circled">your people</string>
-    <string name="contacts_ask_body">We\'ll show your contacts so you can pick who to stay close to. They never leave your phone.</string>
+    <string name="contacts_ask_body">We\'ll show you your contacts list and you can pick the lot you wish to connect with.</string>
     <string name="contacts_ask_show">Show my contacts</string>
     <string name="contacts_ask_one_by_one">Add people one by one</string>
 
     <!-- Spec screen 5 -->
-    <string name="one_by_one_title">That\'s okay</string>
-    <string name="one_by_one_body">Add people one at a time instead. Android only shares the person you pick.</string>
+    <string name="one_by_one_title">No worries if you don\'t want to share your contacts</string>
+    <string name="one_by_one_body">You can add one at a time as well.</string>
+    <!-- Handwritten. -->
+    <string name="one_by_one_note">(just to let you know, your contacts stay in your device and are not shared anywhere)</string>
     <string name="one_by_one_add">Add a person</string>
     <string name="one_by_one_settings">Allow contacts in Settings</string>
     <string name="one_by_one_no_chooser">No app on your phone can pick a contact. You can allow contacts in Settings instead.</string>

@@ -134,7 +134,7 @@ class AppSetupTest {
 
         tap("Show my contacts")
         answerContactsQuestion(allowed = false)
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
         composeTestRule.onNodeWithText("Continue").assertIsNotEnabled()
         tap("Add a person")
 
@@ -160,7 +160,7 @@ class AppSetupTest {
 
         tap("Add people one by one")
 
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
         assertTrue(shadowOf(activity).lastRequestedPermission == null)
     }
 
@@ -169,7 +169,7 @@ class AppSetupTest {
         shadowOf(activity.application).checkActivities(true)
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         tap("Add a person")
 
@@ -182,7 +182,7 @@ class AppSetupTest {
     fun allowSettings_opensThisAppsSettings() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         tap("Allow contacts in Settings")
 
@@ -196,7 +196,7 @@ class AppSetupTest {
     fun contactsAllowedInSettings_switchesToThePicker() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         shadowOf(activity.application).grantPermissions(READ_CONTACTS)
         composeTestRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
@@ -210,7 +210,7 @@ class AppSetupTest {
     fun back_goesBackThroughSetup() {
         goToContactsQuestion()
         tap("Add people one by one")
-        waitFor("That's okay")
+        waitFor("No worries if you don't want to share your contacts")
 
         androidx.test.espresso.Espresso.pressBack()
         waitFor("Show my contacts")
@@ -225,10 +225,10 @@ class AppSetupTest {
     @Config(qualifiers = "+night")
     @Test
     fun darkMode_headingsAreLight() {
-        waitFor("Been a while?")
+        goToContactsQuestion()
 
         val result = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText("Been a while?")
+        composeTestRule.onNodeWithText("First, find", substring = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(result) }
 
         val color = result.single().layoutInput.style.color

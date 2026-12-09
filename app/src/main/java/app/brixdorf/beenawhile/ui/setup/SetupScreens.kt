@@ -37,12 +37,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,14 +64,17 @@ import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.components.PenLinkButton
+import app.brixdorf.beenawhile.ui.components.PenNoteText
+import app.brixdorf.beenawhile.ui.components.PenWriting
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
 import app.brixdorf.beenawhile.ui.components.SoftButton
-import app.brixdorf.beenawhile.ui.components.WelcomeCircle
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
 import app.brixdorf.beenawhile.ui.components.foldOut
 import app.brixdorf.beenawhile.ui.components.initialOf
+import app.brixdorf.beenawhile.ui.components.rememberDrawIn
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.theme.PenNote
 
 /**
  * The frame every setup screen shares: content that scrolls when it doesn't fit (at large
@@ -144,14 +151,23 @@ fun WelcomeScreen(onNext: () -> Unit) {
             painterResource(R.drawable.illustration_welcome),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth().height(243.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(243.dp)
+                // Below the feet the plants run on, so they fade out instead of ending in a line.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0.9f to Color.Black, 1f to Color.Transparent),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
         )
-        CircledHeading(
-            start = stringResource(R.string.welcome_title_start),
-            circled = stringResource(R.string.welcome_title_circled),
-            stroke = WelcomeCircle,
-            style = MaterialTheme.typography.headlineMedium,
-            drawIn = true
+        PenWriting(
+            stringResource(R.string.welcome_title),
+            style = PenNote.copy(fontSize = 44.sp, lineHeight = 48.sp),
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Text(
             stringResource(R.string.welcome_body),
@@ -211,6 +227,7 @@ fun ContactsAskScreen(onBack: () -> Unit, onShowContacts: () -> Unit, onOneByOne
 private fun PeopleAroundABadge(modifier: Modifier = Modifier) {
     val extra = BeenAWhileTheme.extraColors
     val pen = MaterialTheme.colorScheme.tertiary
+    val ringDrawn = rememberDrawIn()
     Box(modifier.size(width = 255.dp, height = 192.dp)) {
         // Letter, pastel, and where the avatar sits.
         listOf(
@@ -230,7 +247,8 @@ private fun PeopleAroundABadge(modifier: Modifier = Modifier) {
                     drawPenStroke(
                         BadgeRing,
                         Rect(-reach, -reach, size.width + reach, size.height + reach),
-                        pen
+                        pen,
+                        ringDrawn.value
                     )
                 }
                 .background(extra.butter, CircleShape),
@@ -290,6 +308,7 @@ fun OneByOneScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary
         )
+        PenNoteText(stringResource(R.string.one_by_one_note))
         AnimatedVisibility(visible = added.isNotEmpty(), enter = foldIn(), exit = foldOut()) {
             AddedList(added, onRemove)
         }

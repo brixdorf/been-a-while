@@ -43,7 +43,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 
 | Name | By | Licence | Link |
 |---|---|---|---|
-| Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` whose white parts are `#3a3b4a`), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow, the pale leaves are green and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 
 ## Build and test tools only (not inside the app)
 

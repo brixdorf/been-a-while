@@ -82,6 +82,8 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithText("Room for more").performClick()
 
-        composeTestRule.waitUntilExactlyOneExists(hasText("That's okay"))
+        composeTestRule.waitUntilExactlyOneExists(
+            hasText("No worries if you don't want to share your contacts")
+        )
     }
 }

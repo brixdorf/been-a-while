@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -75,8 +74,8 @@ import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
+import app.brixdorf.beenawhile.ui.components.PenNoteText
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
-import app.brixdorf.beenawhile.ui.theme.PenNote
 import kotlinx.coroutines.launch
 
 /** Spec screens 7 and 8. [items] is null while contacts load. */
@@ -102,12 +101,7 @@ fun PickerScreen(
     ) {
         BackButton(onClick = onBack)
         Text(stringResource(R.string.picker_title), style = MaterialTheme.typography.headlineSmall)
-        Text(
-            stringResource(R.string.picker_hint),
-            style = PenNote.copy(fontSize = 20.sp, lineHeight = 24.sp),
-            color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.rotate(-1.5f)
-        )
+        PenNoteText(stringResource(R.string.picker_hint))
         SearchField(query, onQueryChange)
         ContactList(items, query, picked, onToggle, Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
