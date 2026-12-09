@@ -125,4 +125,30 @@
     <string name="today_reached_out">Reached out</string>
     <string name="today_counted">Counted as a reach-out</string>
     <string name="today_undo">Undo</string>
+
+    <!-- Spec screen 26: one note under "Reached out". Each but the last has a big number, then
+    the _unit after it in small, then the line under them. %1$s or %2$s name: the person's
+    first name, or their number when the contact has no name. -->
+    <string name="note_gap_unit">days</string>
+    <!-- Never fewer than 21 days. -->
+    <plurals name="note_gap">
+        <item quantity="one">First time you\'ve talked to %1$s in %2$d day.</item>
+        <item quantity="other">First time you\'ve talked to %1$s in %2$d days.</item>
+    </plurals>
+    <string name="note_count_unit">times</string>
+    <!-- %1$s: the count as an ordinal, such as "25th". -->
+    <string name="note_count">That\'s your %1$s time reaching out to %2$s.</string>
+    <string name="note_month_unit">this month</string>
+    <string name="note_month">That\'s more than all of last month.</string>
+    <!-- %1$d: how many people are on the list. -->
+    <string name="note_people_unit">of %1$d</string>
+    <!-- %2$d, the people on the list, is never fewer than 2. -->
+    <plurals name="note_people">
+        <item quantity="one">You\'ve reached %1$d of your %2$d person this month.</item>
+        <item quantity="other">You\'ve reached %1$d of your %2$d people this month.</item>
+    </plurals>
+    <string name="note_week_unit">this week</string>
+    <string name="note_week">Different people you\'ve reached this week.</string>
+    <!-- When no other note fits; it has no number. -->
+    <string name="note_thanks">Thanks for reaching out to them. It is things like these which make our life a tad bit sweeter.</string>
 </resources>

@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.ui.today
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.pm.PackageManager
+import android.icu.text.MessageFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -73,6 +74,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -106,6 +108,7 @@ import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.people.keepHyphensTogether
 import app.brixdorf.beenawhile.ui.people.timeAgoText
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -322,11 +325,18 @@ private fun NobodyLeft(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Spec screen 25: who was reached out to today, for the rest of the day. */
+/**
+ * Spec screen 25: who was reached out to today, for the rest of the day, and under them one
+ * note (spec screen 26), fading in once the user is back in the app.
+ */
 @Composable
 private fun ReachedOutCard(reachedOut: ReachedOut) {
     val person = reachedOut.person
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    val note = reachedOut.note
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
         ListCard {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp),
@@ -350,8 +360,94 @@ private fun ReachedOutCard(reachedOut: ReachedOut) {
                 ReachedOutBadge()
             }
         }
+        AnimatedVisibility(
+            visible = reachedOut.noteShown && note != null,
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
+        ) {
+            if (note != null) NoteTile(note, person)
+        }
     }
 }
+
+/** Spec screen 26: a note on a pastel tile, its number big; the thanks note on paper. */
+@Composable
+private fun NoteTile(note: Note, person: PersonRow) {
+    val extra = BeenAWhileTheme.extraColors
+    val name = person.shortName
+    val (unit, caption) = when (note.kind) {
+        NoteKind.GAP -> stringResource(R.string.note_gap_unit) to
+            pluralStringResource(R.plurals.note_gap, note.number, name, note.number)
+
+        NoteKind.PERSON_COUNT -> stringResource(R.string.note_count_unit) to
+            stringResource(R.string.note_count, ordinal(note.number), name)
+
+        NoteKind.MONTH -> stringResource(R.string.note_month_unit) to
+            stringResource(R.string.note_month)
+
+        NoteKind.PEOPLE -> stringResource(R.string.note_people_unit, note.of) to
+            pluralStringResource(R.plurals.note_people, note.of, note.number, note.of)
+
+        NoteKind.WEEK -> stringResource(R.string.note_week_unit) to
+            stringResource(R.string.note_week)
+
+        NoteKind.THANKS -> null to stringResource(R.string.note_thanks)
+    }
+    val thanks = note.kind == NoteKind.THANKS
+    // The spec's colours for each note; a count of reach-outs takes the person's own colour.
+    val color = when (note.kind) {
+        NoteKind.GAP -> extra.sky
+
+        NoteKind.PERSON_COUNT -> listOf(extra.sky, extra.mint, extra.butter, extra.peach)[
+            person.colorIndex
+        ]
+
+        NoteKind.MONTH -> extra.mint
+
+        NoteKind.PEOPLE -> extra.butter
+
+        NoteKind.WEEK -> extra.peach
+
+        NoteKind.THANKS -> extra.card
+    }
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = color,
+        contentColor = if (thanks) MaterialTheme.colorScheme.onSurface else extra.onTile,
+        border = if (thanks) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 17.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (unit != null) {
+                val big = MaterialTheme.typography.headlineMedium
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        "%d".format(note.number),
+                        style = big,
+                        modifier = Modifier.alignByBaseline()
+                    )
+                    Text(
+                        unit,
+                        style = big.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                        modifier = Modifier.alignByBaseline()
+                    )
+                }
+            }
+            Text(
+                caption,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = if (thanks) MaterialTheme.colorScheme.secondary else extra.onTileVariant
+            )
+        }
+    }
+}
+
+/** [number] as an ordinal in the phone's language, such as "25th". */
+internal fun ordinal(number: Int): String =
+    MessageFormat("{0,ordinal}", Locale.getDefault()).format(arrayOf(number))
 
 /** Where Call and WhatsApp were: a green confirmation shaped like them, not a button. */
 @Composable

@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile.ui.today
 
 import app.brixdorf.beenawhile.MainDispatcherRule
+import app.brixdorf.beenawhile.data.FakeNoteRepository
 import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
@@ -73,9 +74,10 @@ class TodayViewModelTest {
         random: Random = Random(1),
         clock: Clock = this.clock,
         repository: FakePeopleRepository = FakePeopleRepository(people.toList()),
+        notes: FakeNoteRepository = FakeNoteRepository(),
         block: suspend (TodayViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
-        val viewModel = TodayViewModel(repository, clock, random)
+        val viewModel = TodayViewModel(repository, notes, clock, random)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect {}
         }
@@ -365,4 +367,77 @@ class TodayViewModelTest {
             assertNull(viewModel.undo.value)
             assertNull(viewModel.state.value!!.reachedOut)
         }
+
+    @Test
+    fun note_isHiddenUntilTheUserComesBack() = runWithViewModel(mom, priya) { viewModel, _ ->
+        viewModel.reveal()
+        viewModel.reachOut(ReachOutMethod.CALL) { true }
+        assertFalse(viewModel.state.value!!.reachedOut!!.noteShown)
+
+        viewModel.onResume()
+
+        assertTrue(viewModel.state.value!!.reachedOut!!.noteShown)
+    }
+
+    @Test
+    fun firstReachOutEver_getsTheThanksNote() = runWithViewModel(mom, priya) { viewModel, _ ->
+        viewModel.reveal()
+        viewModel.reachOut(ReachOutMethod.CALL) { true }
+
+        assertEquals(Note(NoteKind.THANKS), viewModel.state.value!!.reachedOut!!.note)
+    }
+
+    /** Mom (1) and Arjun (3) were reached this week; Priya (2) is reached now. */
+    private fun busyWeek() = FakePeopleRepository(
+        listOf(mom, priya, person(3, "Arjun Kapoor", addedDaysAgo = 90))
+    ).apply {
+        reachOuts.value = listOf(
+            ReachOut(1, 1, daysAgo(1), ReachOutMethod.CALL),
+            ReachOut(2, 3, daysAgo(1), ReachOutMethod.CALL)
+        )
+    }
+
+    @Test
+    fun note_isNeverTheSameKindAsTheLastShown() = repeat(20) { seed ->
+        // Both "3 this week" and "3 of 3" fit; the last note shown was a week one.
+        val notes = FakeNoteRepository(reachOutId = 2, kind = "WEEK")
+        runWithViewModel(
+            repository = busyWeek(),
+            notes = notes,
+            random = Random(seed),
+            clock = Clock.fixed(Instant.parse("2026-12-10T04:30:00Z"), zone)
+        ) { viewModel, repository ->
+            repository.now = Instant.parse("2026-12-10T04:30:00Z")
+            while (viewModel.state.value!!.picked?.id != 2L) viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+
+            assertEquals(Note(NoteKind.PEOPLE, 3, 3), viewModel.state.value!!.reachedOut!!.note)
+            assertEquals("PEOPLE", notes.kind)
+        }
+    }
+
+    @Test
+    fun note_staysTheSame_afterTheAppRestarts() {
+        val repository = busyWeek()
+        val notes = FakeNoteRepository()
+        val thursday = Clock.fixed(Instant.parse("2026-12-10T04:30:00Z"), zone)
+        repository.now = Instant.parse("2026-12-10T04:30:00Z")
+        var first: Note? = null
+        runWithViewModel(repository = repository, notes = notes, clock = thursday) { viewModel, _ ->
+            while (viewModel.state.value!!.picked?.id != 2L) viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            first = viewModel.state.value!!.reachedOut!!.note
+        }
+
+        repeat(10) { seed ->
+            runWithViewModel(
+                repository = repository,
+                notes = notes,
+                clock = thursday,
+                random = Random(seed)
+            ) { viewModel, _ ->
+                assertEquals(first, viewModel.state.value!!.reachedOut!!.note)
+            }
+        }
+    }
 }

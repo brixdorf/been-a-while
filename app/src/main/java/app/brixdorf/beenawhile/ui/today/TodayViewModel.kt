@@ -9,19 +9,26 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
+import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.toRow
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.WeekFields
+import java.util.Locale
 import kotlin.random.Random
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,14 +47,18 @@ data class TodayState(
     val reachedOut: ReachedOut? = null
 )
 
-/** Someone reached out to today, shown for the rest of the day. */
-data class ReachedOut(val person: PersonRow)
+/**
+ * Someone reached out to today, shown for the rest of the day, with a [note] under them (null
+ * while it is worked out). The note waits until the user comes back to the app: [noteShown].
+ */
+data class ReachedOut(val person: PersonRow, val note: Note?, val noteShown: Boolean)
 
 /** Kept by the tabs, not by Today, so the picked person stays through tab switches. */
 class TodayViewModel(
     private val repository: PeopleRepository,
+    private val noteRepository: NoteRepository,
     private val clock: Clock,
-    random: Random
+    private val random: Random
 ) : ViewModel() {
     private data class Reveal(val pickedId: Long?, val count: Int)
 
@@ -69,6 +80,13 @@ class TodayViewModel(
 
     private val _undo = MutableStateFlow<Long?>(null)
 
+    /** The note for today's reach-out, with its id; chosen once, as it is kept. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val note = combine(people, reachOuts, today, ::todaysReachOut)
+        .distinctUntilChanged()
+        .mapLatest { reachOut -> reachOut?.let { it.id to noteFor(it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** The reach-out the user can undo, set when they come back to the app after it. */
     val undo: StateFlow<Long?> = _undo
 
@@ -80,8 +98,9 @@ class TodayViewModel(
         people,
         reveal,
         reachOuts,
-        today
-    ) { people, reveal, reachOuts, today ->
+        today,
+        combine(note, away, ::Pair)
+    ) { people, reveal, reachOuts, today, (note, away) ->
         if (people == null || reachOuts == null) return@combine null
         val rows = people.map { it.toRow(today, clock.zone) }
         val picked = rows.singleOrNull() ?: rows.find { it.id == reveal.pickedId }
@@ -93,12 +112,44 @@ class TodayViewModel(
             picked = picked,
             reveals = reveal.count,
             next = if (picked == null) rows.find { it.id == nextId } else null,
-            reachedOut = reachOuts
-                .lastOrNull { it.at.atZone(clock.zone).toLocalDate() == today }
-                ?.let { reachOut -> rows.find { it.id == reachOut.personId } }
-                ?.let(::ReachedOut)
+            reachedOut = todaysReachOut(people, reachOuts, today)?.let { reachOut ->
+                ReachedOut(
+                    person = rows.first { it.id == reachOut.personId },
+                    note = note?.takeIf { it.first == reachOut.id }?.second,
+                    noteShown = away == null
+                )
+            }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The latest reach-out [today], if it was to someone on the list. */
+    private fun todaysReachOut(
+        people: List<Person>?,
+        reachOuts: List<ReachOut>?,
+        today: LocalDate
+    ): ReachOut? = reachOuts
+        ?.lastOrNull { it.at.atZone(clock.zone).toLocalDate() == today }
+        ?.takeIf { reachOut -> people.orEmpty().any { it.id == reachOut.personId } }
+
+    /**
+     * A note whose rule [reachOut] passes, at random, never of the last kind shown; the same
+     * one again for the same reach-out.
+     */
+    private suspend fun noteFor(reachOut: ReachOut): Note {
+        val notes = notesFor(
+            reachOut,
+            reachOuts.value.orEmpty(),
+            onList = people.value.orEmpty().map { it.id }.toSet(),
+            zone = clock.zone,
+            firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+        )
+        val kind = noteRepository.kindFor(reachOut.id) { last ->
+            chooseNote(notes, last?.let(NoteKind::valueOf), random).kind.name
+        }
+        // A note kept from earlier today whose rule no longer passes, as after someone was
+        // removed, becomes the thanks note.
+        return notes.find { it.kind.name == kind } ?: Note(NoteKind.THANKS)
+    }
 
     private fun candidates(people: List<Person>): List<Candidate> {
         val today = LocalDate.now(clock)
@@ -169,7 +220,12 @@ class TodayViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
-                TodayViewModel(container.peopleRepository, container.clock, Random.Default)
+                TodayViewModel(
+                    container.peopleRepository,
+                    container.noteRepository,
+                    container.clock,
+                    Random.Default
+                )
             }
         }
     }

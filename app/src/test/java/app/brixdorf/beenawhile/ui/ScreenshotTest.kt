@@ -30,6 +30,8 @@ import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
 import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.today.Note
+import app.brixdorf.beenawhile.ui.today.NoteKind
 import app.brixdorf.beenawhile.ui.today.ReachedOut
 import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
@@ -142,24 +144,28 @@ abstract class ScreenshotTest(private val mode: String) {
 
     protected fun todayEmpty(name: String) = today(name, TodayState(emptyList(), null, 0))
 
-    /** Spec screen 25, with its snackbar (shown at the bottom, as there is no bottom bar). */
-    protected fun todayReachedOut(name: String) = capture(name) {
-        val snackbars = remember { SnackbarHostState() }
-        LaunchedEffect(Unit) { snackbars.showSnackbar("Counted as a reach-out", "Undo") }
-        Box {
-            TodayScreen(
-                TodayState(people, priya, 1, reachedOut = ReachedOut(priya)),
-                evening = false,
-                hasWhatsApp = true,
-                canCall = true,
-                onReveal = {},
-                onCall = {},
-                onWhatsApp = {},
-                onAdd = {}
-            )
-            SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) { UndoSnackbar(it) }
+    /**
+     * Spec screens 25 and 26 with [note], and the snackbar (shown at the bottom, as there is no
+     * bottom bar).
+     */
+    protected fun todayReachedOut(name: String, note: Note = Note(NoteKind.MONTH, 25)) =
+        capture(name) {
+            val snackbars = remember { SnackbarHostState() }
+            LaunchedEffect(Unit) { snackbars.showSnackbar("Counted as a reach-out", "Undo") }
+            Box {
+                TodayScreen(
+                    TodayState(people, priya, 1, reachedOut = ReachedOut(priya, note, true)),
+                    evening = false,
+                    hasWhatsApp = true,
+                    canCall = true,
+                    onReveal = {},
+                    onCall = {},
+                    onWhatsApp = {},
+                    onAdd = {}
+                )
+                SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) { UndoSnackbar(it) }
+            }
         }
-    }
 
     @Test
     fun todayIdle() = todayIdle("today_idle")
@@ -178,6 +184,9 @@ abstract class ScreenshotTest(private val mode: String) {
 
     @Test
     fun todayReachedOut() = todayReachedOut("today_reached_out")
+
+    @Test
+    fun todayReachedOutThanks() = todayReachedOut("today_reached_out_thanks", Note(NoteKind.THANKS))
 
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
@@ -251,7 +260,8 @@ class LightScreenshotTest : ScreenshotTest("light") {
 
     @Config(fontScale = 2.0f)
     @Test
-    fun todayReachedOutAtTheLargestFont() = todayReachedOut("today_reached_out_largest_font")
+    fun todayReachedOutAtTheLargestFont() =
+        todayReachedOut("today_reached_out_largest_font", Note(NoteKind.THANKS))
 
     // A hyphenated name, a word too long for any line, and a short name. 2.0 is the largest
     // font size Android offers (Android 14 and newer).
