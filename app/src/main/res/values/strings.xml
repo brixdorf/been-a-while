@@ -119,4 +119,10 @@
     <string name="today_picked">Picked %1$s</string>
     <!-- With only one person on the list; its button opens people_add. -->
     <string name="today_one_person">You only have one person on your list. Want to add more?</string>
+
+    <!-- Spec screen 25 -->
+    <!-- Takes the place of Call and WhatsApp after either was tapped. -->
+    <string name="today_reached_out">Reached out</string>
+    <string name="today_counted">Counted as a reach-out</string>
+    <string name="today_undo">Undo</string>
 </resources>

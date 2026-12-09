@@ -59,13 +59,22 @@ class TodayViewModelTest {
     private val mom = person(1, "Mom", addedDaysAgo = 90, reachedDaysAgo = 0)
     private val priya = person(2, "Priya Sharma", addedDaysAgo = 30)
 
+    /** A clock whose time tests can move. */
+    private class MovableClock(var now: Instant, private val zone: ZoneId) : Clock() {
+        override fun instant() = now
+
+        override fun getZone() = zone
+
+        override fun withZone(zone: ZoneId) = MovableClock(now, zone)
+    }
+
     private fun runWithViewModel(
         vararg people: Person,
         random: Random = Random(1),
         clock: Clock = this.clock,
+        repository: FakePeopleRepository = FakePeopleRepository(people.toList()),
         block: suspend (TodayViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
-        val repository = FakePeopleRepository(people.toList())
         val viewModel = TodayViewModel(repository, clock, random)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect {}
@@ -232,5 +241,128 @@ class TodayViewModelTest {
 
             assertFalse(opened)
             assertEquals(emptyList<ReachOut>(), repository.reachOuts.value)
+        }
+
+    @Test
+    fun reachOut_showsReachedOut() = runWithViewModel(mom, priya, random = FixedRandom(1)) {
+            viewModel,
+            _
+        ->
+        viewModel.reveal()
+
+        viewModel.reachOut(ReachOutMethod.CALL) { true }
+
+        assertEquals("Priya Sharma", viewModel.state.value!!.reachedOut?.person?.displayName)
+    }
+
+    @Test
+    fun reachedOut_showsForTheRestOfTheDay_alsoAfterTheAppRestarts() {
+        val repository = FakePeopleRepository(listOf(mom, priya))
+        // 23:59 the same day in India.
+        val lateTonight = Clock.fixed(Instant.parse("2026-12-09T18:29:00Z"), zone)
+        runWithViewModel(repository = repository, random = FixedRandom(1)) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+        }
+
+        runWithViewModel(repository = repository, clock = lateTonight) { viewModel, _ ->
+            assertEquals("Priya Sharma", viewModel.state.value!!.reachedOut?.person?.displayName)
+        }
+    }
+
+    @Test
+    fun reachedOutYesterday_todayAsksTheQuestionAgain() {
+        val repository = FakePeopleRepository(listOf(mom, priya))
+        // 23:59 the day before, in India.
+        repository.now = Instant.parse("2026-12-08T18:29:00Z")
+        runWithViewModel(repository = repository, random = FixedRandom(1)) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+        }
+
+        runWithViewModel(repository = repository) { viewModel, _ ->
+            assertNull(viewModel.state.value!!.reachedOut)
+            assertNull(viewModel.state.value!!.picked)
+        }
+    }
+
+    @Test
+    fun appLeftOpenOvernight_nextMorningAsksTheQuestionAgain() {
+        val clock = MovableClock(now, zone)
+        runWithViewModel(mom, priya, clock = clock) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+
+            clock.now = now.plusSeconds(86_400)
+            viewModel.onResume()
+
+            assertNull(viewModel.state.value!!.reachedOut)
+            assertNull(viewModel.state.value!!.picked)
+            assertEquals(TimeAgo.Yesterday, viewModel.state.value!!.people[0].lastReachOut)
+        }
+    }
+
+    @Test
+    fun reachedOutPersonRemoved_todayGoesBackToTheStart() =
+        runWithViewModel(mom, priya, random = FixedRandom(1)) { viewModel, repository ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+
+            repository.remove(2)
+
+            assertNull(viewModel.state.value!!.reachedOut)
+        }
+
+    @Test
+    fun reachOut_onlyOnce_untilTheUserComesBack() =
+        runWithViewModel(mom, priya) { viewModel, repository ->
+            viewModel.reveal()
+
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.reachOut(ReachOutMethod.WHATSAPP) { true }
+
+            assertEquals(1, repository.reachOuts.value.size)
+        }
+
+    @Test
+    fun comingBack_offersUndo_onlyThatOnce() = runWithViewModel(mom, priya) { viewModel, _ ->
+        viewModel.reveal()
+        viewModel.reachOut(ReachOutMethod.CALL) { true }
+        assertNull(viewModel.undo.value)
+
+        viewModel.onResume()
+        assertEquals(1L, viewModel.undo.value)
+
+        viewModel.closeUndo(undo = false)
+        viewModel.onResume()
+        assertNull(viewModel.undo.value)
+    }
+
+    @Test
+    fun undo_deletesTheReachOut_andBringsBackWhoWasPicked() =
+        runWithViewModel(mom, priya, random = FixedRandom(1)) { viewModel, repository ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+
+            viewModel.closeUndo(undo = true)
+
+            assertEquals(emptyList<ReachOut>(), repository.reachOuts.value)
+            assertNull(viewModel.undo.value)
+            assertNull(viewModel.state.value!!.reachedOut)
+            assertEquals("Priya Sharma", viewModel.state.value!!.picked?.displayName)
+        }
+
+    @Test
+    fun undo_whenTheOtherAppCouldntOpen_isNotOffered() =
+        runWithViewModel(mom, priya) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { false }
+
+            viewModel.onResume()
+
+            assertNull(viewModel.undo.value)
+            assertNull(viewModel.state.value!!.reachedOut)
         }
 }

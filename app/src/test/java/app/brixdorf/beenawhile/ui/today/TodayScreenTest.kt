@@ -323,4 +323,36 @@ class TodayScreenTest {
             .performClick()
         assertEquals(0, calls)
     }
+
+    @Test
+    fun reachedOut_showsWhoWithReachedOut_insteadOfTheButtons() {
+        show(TodayState(people, picked = priya, reveals = 1, reachedOut = ReachedOut(priya)))
+
+        composeTestRule.onNodeWithText("Priya Sharma").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Reached out").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Call").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Pick someone else?").assertDoesNotExist()
+    }
+
+    @Test
+    fun undo_bringsBackTheResult_withBothButtons() {
+        var state by mutableStateOf(
+            TodayState(people, picked = priya, reveals = 1, reachedOut = ReachedOut(priya))
+        )
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+            }
+        }
+
+        state = state.copy(reachedOut = null)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Reached out").assertDoesNotExist()
+        announced("Picked Priya Sharma").assertExists()
+        composeTestRule.onNodeWithText("Call").assertIsEnabled()
+        composeTestRule.onNodeWithContentDescription("WhatsApp").assertIsEnabled()
+        composeTestRule.onNodeWithText("Pick someone else?").assertIsEnabled()
+    }
 }

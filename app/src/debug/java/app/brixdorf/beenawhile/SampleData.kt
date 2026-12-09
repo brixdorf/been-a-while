@@ -31,7 +31,8 @@ private suspend fun addSamplePeople(dao: PersonDao, clock: Clock) {
     // Name, reach-outs, days since the last one.
     val samples = listOf(
         Triple("Mom", 12, 2L),
-        Triple("Priya Sharma", 6, 0L),
+        // Not today: a reach-out today would open Today on "Reached out".
+        Triple("Priya Sharma", 6, 1L),
         Triple("Arjun Kapoor", 4, 9L),
         Triple("Rohan Nair", 2, 35L),
         Triple("Sara D'Souza", 3, 17L),

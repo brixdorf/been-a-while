@@ -45,6 +45,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +80,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -191,24 +193,37 @@ fun TodayScreen(
                     )
                 }
             }
-            Reveal(
-                state = state,
-                question = question,
-                actions = { merged ->
-                    Actions(
-                        merged = merged,
-                        single = state.people.size == 1,
-                        hasWhatsApp = hasWhatsApp,
-                        canCall = canCall,
-                        onCall = onCall,
-                        onWhatsApp = onWhatsApp,
-                        onAgain = onReveal
+            val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = state.reachedOut,
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                contentKey = { it == null },
+                modifier = Modifier.weight(1f),
+                label = "reached out"
+            ) { reachedOut ->
+                if (reachedOut != null) {
+                    ReachedOutCard(reachedOut)
+                } else {
+                    Reveal(
+                        state = state,
+                        question = question,
+                        actions = { merged ->
+                            Actions(
+                                merged = merged,
+                                single = state.people.size == 1,
+                                hasWhatsApp = hasWhatsApp,
+                                canCall = canCall,
+                                onCall = onCall,
+                                onWhatsApp = onWhatsApp,
+                                onAgain = onReveal
+                            )
+                        },
+                        onReveal = onReveal,
+                        random = random,
+                        modifier = Modifier.fillMaxSize()
                     )
-                },
-                onReveal = onReveal,
-                random = random,
-                modifier = Modifier.weight(1f)
-            )
+                }
+            }
         }
     }
 }
@@ -304,6 +319,67 @@ private fun NobodyLeft(onAdd: () -> Unit, modifier: Modifier = Modifier) {
             onClick = onAdd,
             icon = R.drawable.ic_user_plus
         )
+    }
+}
+
+/** Spec screen 25: who was reached out to today, for the rest of the day. */
+@Composable
+private fun ReachedOutCard(reachedOut: ReachedOut) {
+    val person = reachedOut.person
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ListCard {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(15.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Avatar(
+                    person.initial,
+                    person.colorIndex,
+                    size = 117.dp,
+                    letterSize = 38.sp,
+                    iconSize = 48.dp
+                )
+                Text(
+                    person.displayName.keepHyphensTogether(),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                ReachedOutBadge()
+            }
+        }
+    }
+}
+
+/** Where Call and WhatsApp were: a green confirmation shaped like them, not a button. */
+@Composable
+private fun ReachedOutBadge() {
+    val extra = BeenAWhileTheme.extraColors
+    Surface(
+        shape = ButtonDefaults.shape,
+        color = extra.ok,
+        contentColor = extra.onOk,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                stringResource(R.string.today_reached_out),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 10.dp)
+            )
+        }
     }
 }
 

@@ -102,7 +102,12 @@ data class ExtraColors(
     /** The welcome screen's glows, top left, right and bottom: sky, peach, butter. */
     val welcomeGlows: List<Color>,
     /** The WhatsApp button's icon. */
-    val whatsApp: Color
+    val whatsApp: Color,
+    /** "Reached out" (the spec's --ok); [onOk] on it. */
+    val ok: Color,
+    val onOk: Color,
+    /** The snackbar's action: butter on ink in light mode, pen blue on light ink in dark. */
+    val snackbarAction: Color
 )
 
 private val LightExtraColors = ExtraColors(
@@ -117,7 +122,10 @@ private val LightExtraColors = ExtraColors(
     peachDeep = PeachDeep,
     butterDeep = ButterDeep,
     welcomeGlows = listOf(Sky, Peach, Butter),
-    whatsApp = WhatsAppGreen
+    whatsApp = WhatsAppGreen,
+    ok = Ok,
+    onOk = Paper,
+    snackbarAction = Butter
 )
 
 private val DarkExtraColors = ExtraColors(
@@ -132,7 +140,10 @@ private val DarkExtraColors = ExtraColors(
     peachDeep = PeachDDark,
     butterDeep = ButterDeepDark,
     welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
-    whatsApp = WhatsAppGreenDark
+    whatsApp = WhatsAppGreenDark,
+    ok = OkDark,
+    onOk = Paper,
+    snackbarAction = Pen
 )
 
 private val LocalExtraColors = staticCompositionLocalOf { LightExtraColors }
