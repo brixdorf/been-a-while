@@ -359,7 +359,7 @@ private fun PersonListRow(
 private const val TIME_UNDER_FONT_SCALE = 1.5f
 
 /** Adds a word joiner after each hyphen, so lines never break there (Mary-Jane, reach-outs). */
-private fun String.keepHyphensTogether() = replace("-", "-\u2060")
+fun String.keepHyphensTogether() = replace("-", "-\u2060")
 
 /**
  * The name and reach-out count, in up to two lines each, with how long ago beside them, or
@@ -437,7 +437,7 @@ private fun PersonText(
 }
 
 @Composable
-private fun timeAgoText(timeAgo: TimeAgo): String = when (timeAgo) {
+fun timeAgoText(timeAgo: TimeAgo): String = when (timeAgo) {
     TimeAgo.Today -> stringResource(R.string.time_today)
     TimeAgo.Yesterday -> stringResource(R.string.time_yesterday)
     is TimeAgo.Days -> pluralStringResource(R.plurals.time_days, timeAgo.count, timeAgo.count)

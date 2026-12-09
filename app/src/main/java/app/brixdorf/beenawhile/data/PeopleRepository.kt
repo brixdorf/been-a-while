@@ -37,7 +37,8 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
                 phoneNumber = it.phoneNumber,
                 lookupKey = it.lookupKey,
                 reachOutCount = it.reachOutCount,
-                lastReachOutAt = it.lastReachOutAt?.let(Instant::ofEpochMilli)
+                lastReachOutAt = it.lastReachOutAt?.let(Instant::ofEpochMilli),
+                addedAt = Instant.ofEpochMilli(it.addedAt)
             )
         }
     }

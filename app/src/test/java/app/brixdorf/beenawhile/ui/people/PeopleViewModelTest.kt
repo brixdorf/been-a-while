@@ -37,7 +37,8 @@ class PeopleViewModelTest {
         phoneNumber = "+44 7700 900123",
         lookupKey = "key-$id",
         reachOutCount = reachOutCount,
-        lastReachOutAt = lastReachOutAt
+        lastReachOutAt = lastReachOutAt,
+        addedAt = Instant.parse("2026-11-28T09:00:00Z")
     )
 
     private fun runWithViewModel(vararg people: Person, block: suspend (PeopleViewModel) -> Unit) =

@@ -57,6 +57,13 @@ val PeopleCircle = PenStroke(
     40f
 )
 
+/** The circle around the picked person's name (spec screen 24). */
+val NameCircle = PenStroke(
+    "M28 4 C 60 0, 94 3, 97 19 C 99 33, 62 39, 44 38 C 20 37, 2 31, 3 19 C 4 8, 22 3, 40 3",
+    100f,
+    40f
+)
+
 /** The ring around a round badge (spec screen 3). */
 val BadgeRing = PenStroke(
     "M41 3 C 64 2, 80 18, 79 41 C 78 64, 62 80, 40 79 C 18 78, 3 62, 4 40 C 5 22, 16 8, 33 4",

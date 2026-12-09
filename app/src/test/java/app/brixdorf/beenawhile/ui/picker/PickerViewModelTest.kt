@@ -10,6 +10,7 @@ import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.contacts.Contact
+import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,7 +41,8 @@ class PickerViewModelTest {
         phoneNumber = number,
         lookupKey = c.lookupKey,
         reachOutCount = 0,
-        lastReachOutAt = null
+        lastReachOutAt = null,
+        addedAt = Instant.EPOCH
     )
 
     private fun run(

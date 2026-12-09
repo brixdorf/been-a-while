@@ -1,0 +1,157 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.ui.today
+
+import app.brixdorf.beenawhile.MainDispatcherRule
+import app.brixdorf.beenawhile.data.FakePeopleRepository
+import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.ui.people.TimeAgo
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.random.Random
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    // 9 Dec 2026, 10:00 in India.
+    private val now = Instant.parse("2026-12-09T04:30:00Z")
+    private val zone = ZoneId.of("Asia/Kolkata")
+    private val clock = Clock.fixed(now, zone)
+
+    /** Always draws [ticket], so the weighted pick is known. */
+    private class FixedRandom(private val ticket: Int) : Random() {
+        override fun nextBits(bitCount: Int) = error("not used")
+
+        override fun nextInt(until: Int) = ticket
+    }
+
+    private fun daysAgo(days: Long) = now.minusSeconds(days * 86_400)
+
+    private fun person(id: Long, name: String, addedDaysAgo: Long, reachedDaysAgo: Long? = null) =
+        Person(
+            id = id,
+            name = name,
+            phoneNumber = "+44 7700 90000$id",
+            lookupKey = "key-$id",
+            reachOutCount = if (reachedDaysAgo == null) 0 else 1,
+            lastReachOutAt = reachedDaysAgo?.let(::daysAgo),
+            addedAt = daysAgo(addedDaysAgo)
+        )
+
+    private val mom = person(1, "Mom", addedDaysAgo = 90, reachedDaysAgo = 0)
+    private val priya = person(2, "Priya Sharma", addedDaysAgo = 30)
+
+    private fun runWithViewModel(
+        vararg people: Person,
+        random: Random = Random(1),
+        clock: Clock = this.clock,
+        block: suspend (TodayViewModel, FakePeopleRepository) -> Unit
+    ) = runTest {
+        val repository = FakePeopleRepository(people.toList())
+        val viewModel = TodayViewModel(repository, clock, random)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect {}
+        }
+        block(viewModel, repository)
+    }
+
+    @Test
+    fun beforeAnyReveal_nobodyIsPicked() = runWithViewModel(mom, priya) { viewModel, _ ->
+        val state = viewModel.state.value!!
+
+        assertEquals(listOf("Mom", "Priya Sharma"), state.people.map { it.displayName })
+        assertNull(state.picked)
+        assertEquals(0, state.reveals)
+    }
+
+    @Test
+    fun onePerson_isPickedWithoutAReveal() = runWithViewModel(priya) { viewModel, _ ->
+        val state = viewModel.state.value!!
+
+        assertEquals("Priya Sharma", state.picked?.displayName)
+        assertEquals(0, state.reveals)
+    }
+
+    @Test
+    fun nobody_hasNobodyPicked() = runWithViewModel { viewModel, _ ->
+        assertEquals(TodayState(emptyList(), picked = null, reveals = 0), viewModel.state.value)
+    }
+
+    @Test
+    fun reveal_weighsByDaysSinceTheLastReachOut_orSinceAdded() {
+        // Mom was reached today: weight 1, ticket 0. Priya was added 30 days ago and never
+        // reached: weight 31, tickets 1 to 31.
+        runWithViewModel(mom, priya, random = FixedRandom(0)) { viewModel, _ ->
+            viewModel.reveal()
+            assertEquals("Mom", viewModel.state.value?.picked?.displayName)
+        }
+        runWithViewModel(mom, priya, random = FixedRandom(1)) { viewModel, _ ->
+            viewModel.reveal()
+            assertEquals("Priya Sharma", viewModel.state.value?.picked?.displayName)
+        }
+        runWithViewModel(mom, priya, random = FixedRandom(31)) { viewModel, _ ->
+            viewModel.reveal()
+            assertEquals("Priya Sharma", viewModel.state.value?.picked?.displayName)
+        }
+    }
+
+    @Test
+    fun reveal_showsHowLongAgoTheLastReachOutWas() {
+        val arjun = person(3, "Arjun Kapoor", addedDaysAgo = 90, reachedDaysAgo = 23)
+        runWithViewModel(arjun, priya, random = FixedRandom(0)) { viewModel, _ ->
+            viewModel.reveal()
+
+            assertEquals(TimeAgo.Days(23), viewModel.state.value?.picked?.lastReachOut)
+        }
+    }
+
+    @Test
+    fun pickAgain_alwaysPicksSomeoneElse_andCountsEachReveal() =
+        runWithViewModel(mom, priya) { viewModel, _ ->
+            viewModel.reveal()
+            repeat(5) {
+                val before = viewModel.state.value!!.picked
+
+                viewModel.reveal()
+
+                assertNotEquals(before, viewModel.state.value!!.picked)
+            }
+            assertEquals(6, viewModel.state.value!!.reveals)
+        }
+
+    @Test
+    fun pickedPersonRemoved_goesBackToTheStart() =
+        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
+            viewModel.reveal()
+            val picked = viewModel.state.value!!.picked!!
+
+            repository.remove(picked.id)
+
+            assertNull(viewModel.state.value!!.picked)
+            assertEquals(2, viewModel.state.value!!.people.size)
+        }
+
+    @Test
+    fun question_asksAboutTonightFromFivePm() {
+        val evening = Clock.fixed(Instant.parse("2026-12-09T11:30:00Z"), zone)
+        runWithViewModel(mom, clock = evening) { viewModel, _ ->
+            assertTrue(viewModel.isEvening())
+        }
+        runWithViewModel(mom) { viewModel, _ -> assertFalse(viewModel.isEvening()) }
+    }
+}

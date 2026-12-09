@@ -23,6 +23,8 @@ import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
 import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.today.TodayScreen
+import app.brixdorf.beenawhile.ui.today.TodayState
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -94,6 +96,32 @@ abstract class ScreenshotTest(private val mode: String) {
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
 
+    private val priya = PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Days(23))
+
+    protected fun today(name: String, state: TodayState) = capture(name) {
+        TodayScreen(state, evening = false, hasWhatsApp = true, onReveal = {}, onAdd = {})
+    }
+
+    protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))
+
+    protected fun todayResult(name: String) = today(name, TodayState(people, priya, 1))
+
+    protected fun todayOnePerson(name: String) = today(name, TodayState(listOf(priya), priya, 0))
+
+    protected fun todayEmpty(name: String) = today(name, TodayState(emptyList(), null, 0))
+
+    @Test
+    fun todayIdle() = todayIdle("today_idle")
+
+    @Test
+    fun todayResult() = todayResult("today_result")
+
+    @Test
+    fun todayOnePerson() = todayOnePerson("today_one_person")
+
+    @Test
+    fun todayEmpty() = todayEmpty("today_empty")
+
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
 
@@ -143,6 +171,22 @@ abstract class ScreenshotTest(private val mode: String) {
 }
 
 class LightScreenshotTest : ScreenshotTest("light") {
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayIdleAtTheLargestFont() = todayIdle("today_idle_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayResultAtTheLargestFont() = todayResult("today_result_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayOnePersonAtTheLargestFont() = todayOnePerson("today_one_person_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun todayEmptyAtTheLargestFont() = todayEmpty("today_empty_largest_font")
+
     // A hyphenated name, a word too long for any line, and a short name. 2.0 is the largest
     // font size Android offers (Android 14 and newer).
     @Config(fontScale = 2.0f)

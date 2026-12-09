@@ -32,7 +32,13 @@ fun initialOf(name: String?): String? = name?.firstOrNull()?.takeIf { it.isLette
  * picks the pastel: 0 sky, 1 mint, 2 butter, 3 peach.
  */
 @Composable
-fun Avatar(initial: String?, colorIndex: Int, size: Dp = 56.dp, letterSize: TextUnit = 19.sp) {
+fun Avatar(
+    initial: String?,
+    colorIndex: Int,
+    size: Dp = 56.dp,
+    letterSize: TextUnit = 19.sp,
+    iconSize: Dp = 24.dp
+) {
     val extra = BeenAWhileTheme.extraColors
     Box(
         modifier = Modifier
@@ -54,7 +60,7 @@ fun Avatar(initial: String?, colorIndex: Int, size: Dp = 56.dp, letterSize: Text
                 painterResource(R.drawable.ic_user),
                 contentDescription = null,
                 tint = extra.onTile,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
     }
