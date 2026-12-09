@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -144,6 +145,40 @@ class TodayViewModelTest {
 
             assertNull(viewModel.state.value!!.picked)
             assertEquals(2, viewModel.state.value!!.people.size)
+        }
+
+    @Test
+    fun beforeTheReveal_whoWillBePickedIsChosenAlready_andTheRevealLandsOnThem() =
+        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, _ ->
+            val next = viewModel.state.value!!.next
+            assertNotNull(next)
+            assertNull(viewModel.state.value!!.picked)
+
+            viewModel.reveal()
+
+            assertEquals(next, viewModel.state.value!!.picked)
+        }
+
+    @Test
+    fun whoWillBePicked_staysTheSame_whileTodayWaits() =
+        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
+            val next = viewModel.state.value!!.next!!
+
+            repository.remove(listOf(1L, 2L, 3L).first { it != next.id })
+
+            assertEquals(next, viewModel.state.value!!.next)
+        }
+
+    @Test
+    fun whoWillBePickedRemoved_someoneElseIsChosen() =
+        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
+            val next = viewModel.state.value!!.next!!
+
+            repository.remove(next.id)
+
+            val again = viewModel.state.value!!.next
+            assertNotNull(again)
+            assertNotEquals(next.id, again!!.id)
         }
 
     @Test

@@ -98,36 +98,36 @@ class RevealTimingTest {
     }
 
     /**
-     * Nothing in pen while it spins; the name's circle starts after 4.25 s, is still drawing at
-     * 4.7 s and is done by 5.05 s: 700 ms of drawing that ends 5 s after the tap.
+     * Nothing in pen while it spins; the name's circle starts after 5.25 s, is still drawing at
+     * 5.7 s and is done by 6.05 s: 700 ms of drawing that ends 6 s after the tap.
      */
-    private fun assertPenCircleFinishesAtFiveSeconds(name: String) {
+    private fun assertPenCircleFinishesAtSixSeconds(name: String) {
         advanceTo(500)
         assertEquals("no pen marks while it spins", 0, screenPen())
-        advanceTo(4_250)
+        advanceTo(5_250)
         assertEquals("circle not started", 0, namePen(name))
-        advanceTo(4_700)
+        advanceTo(5_700)
         val drawing = namePen(name)
-        advanceTo(5_050)
+        advanceTo(6_050)
         val done = namePen(name)
-        advanceTo(6_000)
+        advanceTo(7_000)
 
         assertTrue("circle started", drawing > 0)
-        assertTrue("still drawing at 4.7 s", drawing < done)
-        assertEquals("done by 5 s", namePen(name), done)
+        assertTrue("still drawing at 5.7 s", drawing < done)
+        assertEquals("done by 6 s", namePen(name), done)
     }
 
     @Test
-    fun reveal_penCircleFinishesFiveSecondsAfterTheTap() {
+    fun reveal_penCircleFinishesSixSecondsAfterTheTap() {
         show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
 
         composeTestRule.onNodeWithText("Reveal").performClick()
 
-        assertPenCircleFinishesAtFiveSeconds("Priya Sharma")
+        assertPenCircleFinishesAtSixSeconds("Priya Sharma")
     }
 
     @Test
-    fun pickSomeoneElse_penCircleFinishesFiveSecondsAfterTheTap() {
+    fun pickSomeoneElse_penCircleFinishesSixSecondsAfterTheTap() {
         show(
             TodayState(people, picked = people[1], reveals = 1),
             picks = listOf(people[1], people[0])
@@ -135,7 +135,7 @@ class RevealTimingTest {
 
         composeTestRule.onNodeWithText("Pick someone else?").performClick()
 
-        assertPenCircleFinishesAtFiveSeconds("Mom")
+        assertPenCircleFinishesAtSixSeconds("Mom")
     }
 
     /** Drawn outside the name's own area, part of the circle showed late on the phone. */
@@ -143,7 +143,7 @@ class RevealTimingTest {
     fun penCircle_staysInsideTheNamesArea() {
         show(TodayState(people, picked = null, reveals = 0), picks = listOf(people[1]))
         composeTestRule.onNodeWithText("Reveal").performClick()
-        advanceTo(6_000)
+        advanceTo(7_000)
 
         // The name's whole area: its letters' node, grown to the full size with its room.
         val name = composeTestRule.onNodeWithText("Priya Sharma").fetchSemanticsNode()
