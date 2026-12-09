@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -159,6 +160,8 @@ fun PenWriting(text: String, style: TextStyle, modifier: Modifier = Modifier) {
                     blendMode = BlendMode.DstIn
                 )
             }
+            // Room inside the layer for letters that reach past the text's edges, like Caveat's ?.
+            .padding(horizontal = 12.dp)
     )
 }
 
