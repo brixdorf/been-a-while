@@ -141,8 +141,8 @@ private val DarkExtraColors = ExtraColors(
     butterDeep = ButterDeepDark,
     welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
     whatsApp = WhatsAppGreenDark,
-    ok = OkDark,
-    onOk = Ink,
+    ok = Ok,
+    onOk = Paper,
     snackbarAction = Pen
 )
 

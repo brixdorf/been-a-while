@@ -68,8 +68,11 @@ class ThemeColorsTest {
         listOf(extra.sky, extra.mint, extra.butter, extra.peach).forEach {
             check("quieter text on pastel $it", extra.onTileVariant, it, 4.5f)
         }
-        // Its check icon too, which needs only 3:1.
+        // Its check icon too, which needs only 3:1. The text is white in both themes.
         check("Reached out", extra.onOk, extra.ok, 4.5f)
+        assertTrue("Reached out's text is white", extra.onOk == Color.White)
+        // The green stands out from its card, as shapes need 3:1.
+        check("Reached out on card", extra.ok, extra.card, 3f)
         check("button text", scheme.onPrimary, scheme.primary, 4.5f)
         check("peach container", scheme.onPrimaryContainer, scheme.primaryContainer, 4.5f)
         check("sky container", scheme.onSecondaryContainer, scheme.secondaryContainer, 4.5f)

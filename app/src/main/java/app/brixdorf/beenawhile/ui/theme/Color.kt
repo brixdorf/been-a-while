@@ -61,10 +61,9 @@ val SkyGlowDark = Color(0x42A9D7F3)
 val PeachGlowDark = Color(0x47F6BBA5)
 val ButterGlowDark = Color(0x2EF7DA7A)
 
-// "Reached out" (the spec's --ok): white on it in light mode, ink in dark mode, where white
-// would be only 3.4:1.
+// "Reached out" (the spec's light --ok), with white on it, in both modes: the spec's dark
+// #3F9B66 gives white only 3.4:1.
 val Ok = Color(0xFF2E7D4F)
-val OkDark = Color(0xFF3F9B66)
 
 // The WhatsApp button's icon (the spec's green, lighter in dark mode).
 val WhatsAppGreen = Color(0xFF1F8F4E)
