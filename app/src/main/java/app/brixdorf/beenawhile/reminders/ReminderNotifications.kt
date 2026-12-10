@@ -41,8 +41,8 @@ object ReminderNotifications {
         NotificationManagerCompat.from(context).getNotificationChannel(CHANNEL_ID)?.importance !=
             NotificationManager.IMPORTANCE_NONE
 
-    /** Shows the reminder, with an I choose time's [note] beside the app name. */
-    fun show(context: Context, note: String?) {
+    /** Shows the reminder: the same for every time, notes stay in the app. */
+    fun show(context: Context) {
         // Checked here rather than through permissionGranted, so Lint can see it.
         if (ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -61,7 +61,6 @@ object ReminderNotifications {
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentText(context.getString(R.string.reminder_text))
-            .setSubText(note?.takeIf { it.isNotBlank() })
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)

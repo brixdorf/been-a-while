@@ -114,7 +114,7 @@ class ReminderSchedulerTest {
     }
 
     @Test
-    fun whenTheAlarmGoesOff_theReminderShows_withItsNote_andTheNextIsSet() {
+    fun whenTheAlarmGoesOff_theReminderShows_withoutItsNote_andTheNextIsSet() {
         chooseTimes(dinner)
         update()
         assertEquals(0, shown().size)
@@ -124,12 +124,13 @@ class ReminderSchedulerTest {
         val reminder = shown().single()
         // Android shows the app's name already, so the reminder has no title of its own.
         assertNull(reminder.extras.getCharSequence(NotificationCompat.EXTRA_TITLE))
-        assertEquals(0xFFF3BFA9.toInt(), reminder.color)
+        assertEquals(0xFF2B5BD7.toInt(), reminder.color)
         assertEquals(
             "Someone's waiting to hear from you. Tap to see who.",
             reminder.extras.getString(NotificationCompat.EXTRA_TEXT)
         )
-        assertEquals("After dinner", reminder.extras.getString(NotificationCompat.EXTRA_SUB_TEXT))
+        // Notes stay in the app: every reminder reads the same.
+        assertNull(reminder.extras.getCharSequence(NotificationCompat.EXTRA_SUB_TEXT))
         assertEquals(thursday.plusWeeks(1).atTime(20, 0).atZone(london), alarmAt())
     }
 

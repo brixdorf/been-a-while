@@ -2,6 +2,6 @@
 <resources>
     <!-- Same as surface in ui/theme/Theme.kt (chalk). -->
     <color name="window_background">#FFF6F5F1</color>
-    <!-- The reminder's accent: the app icon's peach. -->
-    <color name="notification_accent">#FFF3BFA9</color>
+    <!-- The reminder's accent, pen blue as on spec screen 21. -->
+    <color name="notification_accent">#FF2B5BD7</color>
 </resources>

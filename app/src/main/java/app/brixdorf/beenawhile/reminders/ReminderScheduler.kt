@@ -53,7 +53,7 @@ class ReminderScheduler(
         if (pending != null && !pending.isAfter(now.toInstant())) {
             val latest = latestReminder(settings, now)?.takeIf { it.isAfter(pending) } ?: pending
             if (showMissedReminder(latest, now, settings.quietHours)) {
-                ReminderNotifications.show(context, noteAt(settings, latest, now))
+                ReminderNotifications.show(context)
             }
         }
         val next = when (settings.style) {
@@ -76,15 +76,6 @@ class ReminderScheduler(
                 ?.map { it.atZone(now.zone).toInstant() }
                 ?.lastOrNull { !it.isAfter(now.toInstant()) }
         }
-
-    /** The note of the I choose time at [at], if any. */
-    private fun noteAt(settings: ReminderSettings, at: Instant, now: ZonedDateTime): String? {
-        if (settings.style != ReminderStyle.CHOOSE) return null
-        val local = at.atZone(now.zone)
-        return settings.chosenTimes.firstOrNull {
-            it.day == local.dayOfWeek && it.time == local.toLocalTime() && it.note.isNotBlank()
-        }?.note
-    }
 
     /**
      * The next Surprise me reminder, from this week's plan, made now if there is none (for the
