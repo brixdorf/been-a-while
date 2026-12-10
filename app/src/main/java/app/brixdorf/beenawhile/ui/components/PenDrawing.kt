@@ -133,22 +133,32 @@ fun rememberDrawIn(
     return progress
 }
 
-/** A heading whose last words, [circled], have a pen circle around them, as in the spec. */
+/**
+ * A heading whose words [circled], after [start] and before [end], have a pen circle around
+ * them, as in the spec.
+ */
 @Composable
 fun CircledHeading(
     start: String,
     circled: String,
     stroke: PenStroke,
     style: TextStyle,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    end: String = ""
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
-    // The space before the circled words grows by the circle's reach, so the word before keeps
-    // its distance; a no-break space keeps the circled words on one line.
+    // The spaces around the circled words grow by the circle's reach, so the words beside keep
+    // their distance; no-break spaces keep the circled words on one line.
+    val wideSpace = SpanStyle(letterSpacing = CIRCLE_REACH_X.em)
+    val circledStart = start.length + 1
     val text = buildAnnotatedString {
         append(start)
-        withStyle(SpanStyle(letterSpacing = CIRCLE_REACH_X.em)) { append(' ') }
+        withStyle(wideSpace) { append(' ') }
         append(circled.replace(' ', '\u00A0'))
+        if (end.isNotEmpty()) {
+            withStyle(wideSpace) { append(' ') }
+            append(end)
+        }
     }
     var wordBox by remember { mutableStateOf<Rect?>(null) }
     val progress = rememberDrawIn()
@@ -170,7 +180,8 @@ fun CircledHeading(
             }
         },
         onTextLayout = { layout ->
-            wordBox = layout.getPathForRange(text.length - circled.length, text.length).getBounds()
+            wordBox =
+                layout.getPathForRange(circledStart, circledStart + circled.length).getBounds()
         }
     )
 }

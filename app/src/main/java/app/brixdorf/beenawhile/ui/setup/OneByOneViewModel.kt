@@ -12,7 +12,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
-import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,14 +20,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Spec screen 5: people added one at a time with Android's chooser. [inSetup] is true during
- * first-time setup; otherwise it opens from Your people.
+ * Spec screen 5: people added one at a time with Android's chooser, in first-time setup or
+ * from Your people.
  */
 class OneByOneViewModel(
     private val contactsSource: ContactsSource,
-    private val peopleRepository: PeopleRepository,
-    private val setupRepository: SetupRepository,
-    private val inSetup: Boolean
+    private val peopleRepository: PeopleRepository
 ) : ViewModel() {
     private val _added = MutableStateFlow(emptyList<PickedContact>())
 
@@ -47,6 +44,9 @@ class OneByOneViewModel(
 
     /** True once Continue has saved everyone: the only way people here get saved. */
     val finished: StateFlow<Boolean> = _finished.asStateFlow()
+
+    /** Who the last Continue saved, so a later one takes off anyone removed since. */
+    private var saved = emptySet<String>()
 
     /** The chooser's answer: a picked number, or null when it was closed without a pick. */
     fun onPicked(uri: Uri?) {
@@ -74,25 +74,29 @@ class OneByOneViewModel(
         _added.update { list -> list.filterNot { it.lookupKey == lookupKey } }
     }
 
-    /** Saves whoever was added; during setup, that ends it. */
+    /**
+     * Saves whoever was added. In setup, the user can come back here from the next step and
+     * Continue again: anyone removed in between is taken off.
+     */
     fun finish() {
         viewModelScope.launch {
-            peopleRepository.save(_added.value)
-            if (inSetup) setupRepository.markSetupDone()
+            val added = _added.value
+            peopleRepository.save(added, remove = saved - added.mapTo(HashSet()) { it.lookupKey })
+            saved = added.mapTo(HashSet()) { it.lookupKey }
             _finished.value = true
         }
     }
 
+    /** The screen has moved on after [finished]. */
+    fun onFinishHandled() {
+        _finished.value = false
+    }
+
     companion object {
-        fun factory(inSetup: Boolean) = viewModelFactory {
+        val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
-                OneByOneViewModel(
-                    container.contactsSource,
-                    container.peopleRepository,
-                    container.setupRepository,
-                    inSetup
-                )
+                OneByOneViewModel(container.contactsSource, container.peopleRepository)
             }
         }
     }

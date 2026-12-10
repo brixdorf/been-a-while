@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile
 
 import android.app.Application
+import app.brixdorf.beenawhile.reminders.ReminderNotifications
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -14,5 +15,8 @@ class BeenAWhileApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         MainScope().launch { addSampleData(container.database, container.clock) }
+        ReminderNotifications.createChannel(this)
+        // Covers starts after the app was stopped, which cancels its alarm.
+        container.appScope.launch { container.reminders.update() }
     }
 }

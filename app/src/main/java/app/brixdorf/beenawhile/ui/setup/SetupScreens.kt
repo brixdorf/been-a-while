@@ -91,7 +91,7 @@ import app.brixdorf.beenawhile.ui.theme.PenNote
  * font sizes), with [bottom] kept in view below it.
  */
 @Composable
-private fun SetupFrame(
+internal fun SetupFrame(
     modifier: Modifier = Modifier,
     bottom: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit

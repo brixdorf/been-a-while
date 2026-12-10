@@ -9,20 +9,31 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.brixdorf.beenawhile.data.DataStoreNoteRepository
+import app.brixdorf.beenawhile.data.DataStoreReminderRepository
 import app.brixdorf.beenawhile.data.DataStoreSetupRepository
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PhoneNumbers
+import app.brixdorf.beenawhile.data.ReminderRepository
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
+import app.brixdorf.beenawhile.reminders.ReminderScheduler
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
 class AppContainer(context: Context) {
-    val clock: Clock = Clock.systemDefaultZone()
+    val clock: Clock = PhoneClock
+
+    /** For work that outlives any screen, such as a reminder alarm going off. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val database: BeenAWhileDatabase = Room.databaseBuilder(
         context,
@@ -40,8 +51,24 @@ class AppContainer(context: Context) {
 
     val noteRepository: NoteRepository = DataStoreNoteRepository(settings)
 
+    val reminderRepository: ReminderRepository = DataStoreReminderRepository(settings)
+
+    val reminders = ReminderScheduler(context, reminderRepository, setupRepository, clock)
+
     val phoneNumbers = PhoneNumbers(PhoneNumbers.countryOf(context))
 
     val contactsSource: ContactsSource =
         AndroidContactsSource(context.contentResolver, context.resources)
+}
+
+/**
+ * The phone's clock, in its time zone at each moment: unlike Clock.systemDefaultZone(), it
+ * follows a time zone change while the app runs.
+ */
+private object PhoneClock : Clock() {
+    override fun getZone(): ZoneId = ZoneId.systemDefault()
+
+    override fun withZone(zone: ZoneId): Clock = system(zone)
+
+    override fun instant(): Instant = Instant.now()
 }

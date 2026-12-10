@@ -5,7 +5,6 @@ package app.brixdorf.beenawhile.ui.picker
 
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakePeopleRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.PickedContact
@@ -16,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,7 +33,6 @@ class PickerViewModelTest {
     private val all = listOf(anita, arjun, jose, meera, mom)
 
     private val people = FakePeopleRepository()
-    private val setup = FakeSetupRepository()
 
     private fun person(id: Long, c: Contact, number: String) = Person(
         id = id,
@@ -49,7 +48,6 @@ class PickerViewModelTest {
         contacts: List<Contact> = all,
         current: List<Person> = emptyList(),
         known: List<KnownPerson>? = null,
-        inSetup: Boolean = known == null,
         ticked: Map<String, String> = emptyMap(),
         block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
@@ -64,8 +62,6 @@ class PickerViewModelTest {
         val viewModel = PickerViewModel(
             FakeContactsSource(contacts),
             repository,
-            setup,
-            inSetup,
             ticked,
             sameNumber = lastTenDigits,
             workDispatcher = mainDispatcherRule.dispatcher
@@ -111,8 +107,7 @@ class PickerViewModelTest {
 
     @Test
     fun fromYourPeople_currentPeopleStartTicked_withTheirNumbers() = run(
-        current = listOf(person(1, arjun, "+91 80 4123 9876"), person(2, mom, "+44 7700 900001")),
-        inSetup = false
+        current = listOf(person(1, arjun, "+91 80 4123 9876"), person(2, mom, "+44 7700 900001"))
     ) { viewModel, _ ->
         assertEquals(
             mapOf("k-Arjun Kapoor" to "+91 80 4123 9876", "k-Mom" to "+44 7700 900001"),
@@ -188,8 +183,7 @@ class PickerViewModelTest {
 
     @Test
     fun aCurrentPersonsNumber_isTheOneChosen_whenTickedAgain() = run(
-        current = listOf(person(1, arjun, "+91 80 4123 9876")),
-        inSetup = false
+        current = listOf(person(1, arjun, "+91 80 4123 9876"))
     ) { viewModel, _ ->
         viewModel.toggle(arjun)
 
@@ -216,7 +210,7 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun saveInSetup_addsThePicksInListOrder_andFinishesSetup() = run { viewModel, repository ->
+    fun save_addsThePicksInListOrder() = run { viewModel, repository ->
         viewModel.toggle(mom)
         viewModel.toggle(anita)
 
@@ -234,18 +228,34 @@ class PickerViewModelTest {
             ),
             repository.saved
         )
-        assertTrue(setup.setupDone.first())
         assertTrue(viewModel.saved.value)
     }
 
+    // In setup, Back from the reminder step comes back here with everyone just saved.
     @Test
-    fun saveFromYourPeople_addsNewAndChanged_removesUnticked_andLeavesSetupAlone() = run(
+    fun savingAgain_afterComingBack_removesWhoWasUnticked() = run { viewModel, repository ->
+        viewModel.toggle(mom)
+        viewModel.toggle(anita)
+        viewModel.save()
+        viewModel.onSavedHandled()
+        assertFalse(viewModel.saved.value)
+
+        viewModel.toggle(mom) // untick
+        viewModel.save()
+
+        assertEquals(
+            FakePeopleRepository.Saved(add = emptyList(), remove = setOf("k-Mom")),
+            repository.saved.last()
+        )
+    }
+
+    @Test
+    fun saveFromYourPeople_addsNewAndChanged_removesUnticked() = run(
         current = listOf(
             person(1, arjun, "+91 98765 43210"),
             person(2, mom, "+44 7700 900001"),
             person(3, anita, "+91 99887 66554")
-        ),
-        inSetup = false
+        )
     ) { viewModel, repository ->
         viewModel.toggle(arjun) // untick
         viewModel.toggle(arjun) // tick again, with a new number
@@ -267,14 +277,12 @@ class PickerViewModelTest {
             ),
             repository.saved
         )
-        assertEquals(false, setup.setupDone.first())
         assertTrue(viewModel.saved.value)
     }
 
     @Test
     fun peopleNotInContacts_areLeftAlone() = run(
-        current = listOf(person(9, contact("Gone", "+1", key = "k-gone"), "+1")),
-        inSetup = false
+        current = listOf(person(9, contact("Gone", "+1", key = "k-gone"), "+1"))
     ) { viewModel, repository ->
         viewModel.toggle(mom)
 

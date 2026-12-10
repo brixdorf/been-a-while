@@ -459,18 +459,23 @@ private fun PickerPreview() {
 
 @Composable
 fun PickerRoute(
-    inSetup: Boolean,
     ticked: Map<String, String>,
     onBack: () -> Unit,
     onDone: () -> Unit,
-    viewModel: PickerViewModel = viewModel(factory = PickerViewModel.factory(inSetup, ticked))
+    viewModel: PickerViewModel = viewModel(factory = PickerViewModel.factory(ticked))
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val picked by viewModel.picked.collectAsStateWithLifecycle()
     val numberChoice by viewModel.numberChoice.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
-    LaunchedEffect(saved) { if (saved) onDone() }
+    LaunchedEffect(saved) {
+        if (saved) {
+            // Handled once: coming back here from the next setup step mustn't move on again.
+            viewModel.onSavedHandled()
+            onDone()
+        }
+    }
 
     PickerScreen(
         items = items,

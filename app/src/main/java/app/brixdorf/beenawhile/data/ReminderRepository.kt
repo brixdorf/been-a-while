@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.brixdorf.beenawhile.reminders.ChosenTime
+import app.brixdorf.beenawhile.reminders.ReminderSettings
+import app.brixdorf.beenawhile.reminders.ReminderStyle
+import app.brixdorf.beenawhile.reminders.TimeOfDay
+import app.brixdorf.beenawhile.reminders.chosenTimeOrder
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/** One week of Surprise me reminders: the [week]'s Monday, and the [times], in order. */
+data class SurprisePlan(val week: LocalDate, val times: List<LocalDateTime>)
+
+/**
+ * The reminder settings, and what the scheduler keeps between runs. Dates and times are kept
+ * as local ones, so 7:30 PM stays 7:30 PM wherever the phone is.
+ */
+interface ReminderRepository {
+    val settings: Flow<ReminderSettings>
+
+    /** Saves [settings]; a Surprise me plan made with the old ones is dropped. */
+    suspend fun save(settings: ReminderSettings)
+
+    /** True once the reminders-off banner's X was tapped. */
+    val bannerHidden: Flow<Boolean>
+
+    suspend fun hideBanner()
+
+    /** True once the app has asked Android for the notification permission. */
+    val notificationsAsked: Flow<Boolean>
+
+    suspend fun markNotificationsAsked()
+
+    suspend fun plan(): SurprisePlan?
+
+    suspend fun savePlan(plan: SurprisePlan)
+
+    /** When the alarm that is set goes off, or null with none set. */
+    suspend fun pending(): Instant?
+
+    suspend fun savePending(at: Instant?)
+}
+
+class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>) :
+    ReminderRepository {
+    private val styleKey = stringPreferencesKey("reminder_style")
+    private val timesAWeekKey = intPreferencesKey("reminder_times_a_week")
+    private val timesOfDayKey = stringSetPreferencesKey("reminder_times_of_day")
+
+    // Each "MONDAY|19:30|note"; the note may hold anything, so it comes last.
+    private val chosenTimesKey = stringSetPreferencesKey("reminder_chosen_times")
+    private val planWeekKey = stringPreferencesKey("surprise_plan_week")
+    private val planTimesKey = stringSetPreferencesKey("surprise_plan_times")
+    private val pendingKey = longPreferencesKey("reminder_pending")
+    private val bannerHiddenKey = booleanPreferencesKey("reminders_banner_hidden")
+    private val askedKey = booleanPreferencesKey("notifications_asked")
+
+    override val settings: Flow<ReminderSettings> = dataStore.data.map { saved ->
+        val defaults = ReminderSettings()
+        ReminderSettings(
+            style = saved[styleKey]?.let(ReminderStyle::valueOf) ?: defaults.style,
+            timesAWeek = saved[timesAWeekKey] ?: defaults.timesAWeek,
+            timesOfDay = saved[timesOfDayKey]?.mapTo(HashSet(), TimeOfDay::valueOf)
+                ?: defaults.timesOfDay,
+            chosenTimes = saved[chosenTimesKey]
+                ?.map { line ->
+                    val (day, time, note) = line.split('|', limit = 3)
+                    ChosenTime(DayOfWeek.valueOf(day), LocalTime.parse(time), note)
+                }
+                ?.sortedWith(chosenTimeOrder)
+                ?: defaults.chosenTimes
+        )
+    }
+
+    override suspend fun save(settings: ReminderSettings) {
+        dataStore.edit { saved ->
+            saved[styleKey] = settings.style.name
+            saved[timesAWeekKey] = settings.timesAWeek
+            saved[timesOfDayKey] = settings.timesOfDay.mapTo(HashSet()) { it.name }
+            saved[chosenTimesKey] =
+                settings.chosenTimes.mapTo(HashSet()) { "${it.day}|${it.time}|${it.note}" }
+            saved.remove(planWeekKey)
+            saved.remove(planTimesKey)
+        }
+    }
+
+    override val bannerHidden: Flow<Boolean> = dataStore.data.map { it[bannerHiddenKey] == true }
+
+    override suspend fun hideBanner() {
+        dataStore.edit { it[bannerHiddenKey] = true }
+    }
+
+    override val notificationsAsked: Flow<Boolean> = dataStore.data.map { it[askedKey] == true }
+
+    override suspend fun markNotificationsAsked() {
+        dataStore.edit { it[askedKey] = true }
+    }
+
+    override suspend fun plan(): SurprisePlan? {
+        val saved = dataStore.data.first()
+        val week = saved[planWeekKey] ?: return null
+        return SurprisePlan(
+            LocalDate.parse(week),
+            saved[planTimesKey].orEmpty().map(LocalDateTime::parse).sorted()
+        )
+    }
+
+    override suspend fun savePlan(plan: SurprisePlan) {
+        dataStore.edit { saved ->
+            saved[planWeekKey] = plan.week.toString()
+            saved[planTimesKey] = plan.times.mapTo(HashSet()) { it.toString() }
+        }
+    }
+
+    override suspend fun pending(): Instant? =
+        dataStore.data.first()[pendingKey]?.let(Instant::ofEpochMilli)
+
+    override suspend fun savePending(at: Instant?) {
+        dataStore.edit { saved ->
+            if (at == null) saved.remove(pendingKey) else saved[pendingKey] = at.toEpochMilli()
+        }
+    }
+}

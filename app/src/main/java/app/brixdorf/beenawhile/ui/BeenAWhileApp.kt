@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -57,7 +58,9 @@ import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
 import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
+import app.brixdorf.beenawhile.ui.setup.NotificationsAskRoute
 import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
+import app.brixdorf.beenawhile.ui.setup.RemindersRoute
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
 import app.brixdorf.beenawhile.ui.today.ReachOutUndo
@@ -99,31 +102,43 @@ data class PickerKey(val inSetup: Boolean, val ticked: Map<String, String> = emp
 @Serializable
 data class OneByOneKey(val inSetup: Boolean) : NavKey
 
+/** Setup step 2: how reminders are timed. */
+@Serializable
+data object RemindersKey : NavKey
+
+/** Setup step 3: allowing notifications. */
+@Serializable
+data object NotificationsAskKey : NavKey
+
 /** The tabs with the bottom bar. */
 @Serializable
 data object HomeKey : NavKey
 
-/** First-time setup until it is done, then the tabs. Nothing shows while that is read. */
+/**
+ * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
+ * [reminderTaps] (a tap on a reminder) brings Today to the front.
+ */
 @Composable
-fun BeenAWhileApp(setupRepository: SetupRepository) {
+fun BeenAWhileApp(setupRepository: SetupRepository, reminderTaps: Int = 0) {
     val setupDone by setupRepository.setupDone.collectAsStateWithLifecycle(initialValue = null)
-    setupDone?.let { done -> AppNavigation(startInSetup = !done) }
+    setupDone?.let { done -> AppNavigation(startInSetup = !done, reminderTaps) }
 }
 
 @Composable
-private fun AppNavigation(startInSetup: Boolean) {
+private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
     val backStack = rememberNavBackStack(if (startInSetup) WelcomeKey else HomeKey)
     val context = LocalContext.current
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
 
+    /** After people are picked: in setup, on to step 2; otherwise back to Your people. */
     fun done(inSetup: Boolean) {
-        if (inSetup) {
-            // Setup is over: the tabs replace every setup screen, so Back leaves the app.
-            backStack.add(HomeKey)
-            backStack.subList(0, backStack.lastIndex).clear()
-        } else {
-            backStack.removeLastOrNull()
-        }
+        if (inSetup) backStack.add(RemindersKey) else backStack.removeLastOrNull()
+    }
+
+    LaunchedEffect(reminderTaps) {
+        // Screens opened over the tabs (the picker, say) close.
+        val home = backStack.indexOf(HomeKey)
+        if (reminderTaps > 0 && home >= 0) backStack.subList(home + 1, backStack.size).clear()
     }
 
     // The screen's background, and the theme's text colour for every screen on it.
@@ -149,7 +164,6 @@ private fun AppNavigation(startInSetup: Boolean) {
                 }
                 entry<PickerKey> { key ->
                     PickerRoute(
-                        inSetup = key.inSetup,
                         ticked = key.ticked,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) }
@@ -157,7 +171,6 @@ private fun AppNavigation(startInSetup: Boolean) {
                 }
                 entry<OneByOneKey> { key ->
                     OneByOneRoute(
-                        inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) },
                         onContactsAllowed = { added ->
@@ -168,9 +181,27 @@ private fun AppNavigation(startInSetup: Boolean) {
                         }
                     )
                 }
+                entry<RemindersKey> {
+                    RemindersRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        onNext = { backStack.add(NotificationsAskKey) }
+                    )
+                }
+                entry<NotificationsAskKey> {
+                    NotificationsAskRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        onDone = {
+                            // Setup is over: the tabs replace every setup screen, so Back
+                            // leaves the app.
+                            backStack.add(HomeKey)
+                            backStack.subList(0, backStack.lastIndex).clear()
+                        }
+                    )
+                }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(
+                        reminderTaps = reminderTaps,
                         onAdd = {
                             backStack.add(
                                 if (context.mayReadContacts()) {
@@ -207,13 +238,22 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
         )
 }
 
-/** The bottom bar and the screen above it. Stats stays blank until it is built. */
+/**
+ * The bottom bar and the screen above it. Stats stays blank until it is built. A new
+ * [reminderTaps] shows Today, ready to reveal.
+ */
 @Composable
-private fun HomeScreen(onAdd: () -> Unit) {
+private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit) {
     // Holds one tab's key; picking a tab swaps it.
     val backStack = rememberNavBackStack(TodayKey)
     // Kept here rather than by the Today tab, so who was picked stays through tab switches.
     val todayViewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
+    LaunchedEffect(reminderTaps) {
+        if (reminderTaps > 0) {
+            backStack[backStack.lastIndex] = TodayKey
+            todayViewModel.readyToReveal()
+        }
+    }
     val snackbars = remember { SnackbarHostState() }
     ReachOutUndo(todayViewModel, snackbars)
 

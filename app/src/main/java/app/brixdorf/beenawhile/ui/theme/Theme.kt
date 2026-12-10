@@ -99,6 +99,10 @@ data class ExtraColors(
     val peachDeep: Color,
     /** Icons on butter cards (the spec's --butter-d). */
     val butterDeep: Color,
+    /** Borders of chosen sky things, like a chosen time of day (the spec's --sky-d). */
+    val skyDeep: Color,
+    /** Behind switches between options, and the time picker's dial (the spec's --track). */
+    val track: Color,
     /** The welcome screen's glows, top left, right and bottom: sky, peach, butter. */
     val welcomeGlows: List<Color>,
     /** The WhatsApp button's icon. */
@@ -121,6 +125,8 @@ private val LightExtraColors = ExtraColors(
     avatars = listOf(Sky, Mint, Butter, Peach),
     peachDeep = PeachDeep,
     butterDeep = ButterDeep,
+    skyDeep = SkyDeep,
+    track = Track,
     welcomeGlows = listOf(Sky, Peach, Butter),
     whatsApp = WhatsAppGreen,
     ok = Ok,
@@ -139,6 +145,8 @@ private val DarkExtraColors = ExtraColors(
     avatars = listOf(SkyBrightDark, MintBrightDark, ButterBrightDark, PeachAccentDark),
     peachDeep = PeachDDark,
     butterDeep = ButterDeepDark,
+    skyDeep = SkyDeepDark,
+    track = TrackDark,
     welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
     whatsApp = WhatsAppGreenDark,
     ok = Ok,

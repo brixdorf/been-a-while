@@ -3,13 +3,16 @@
 
 package app.brixdorf.beenawhile.ui.setup
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CONTACTS
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,13 +21,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.reminders.ReminderStyle
+import kotlinx.coroutines.launch
 
 fun Context.mayReadContacts() =
     ContextCompat.checkSelfPermission(this, READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
@@ -62,11 +71,10 @@ private class PickPhoneNumber : ActivityResultContract<Unit, Uri?>() {
  */
 @Composable
 fun OneByOneRoute(
-    inSetup: Boolean,
     onBack: () -> Unit,
     onDone: () -> Unit,
     onContactsAllowed: (added: List<PickedContact>) -> Unit,
-    viewModel: OneByOneViewModel = viewModel(factory = OneByOneViewModel.factory(inSetup))
+    viewModel: OneByOneViewModel = viewModel(factory = OneByOneViewModel.Factory)
 ) {
     val context = LocalContext.current
     val added by viewModel.added.collectAsStateWithLifecycle()
@@ -80,7 +88,13 @@ fun OneByOneRoute(
         if (!allowedAtStart && context.mayReadContacts()) onContactsAllowed(viewModel.added.value)
         onPauseOrDispose {}
     }
-    LaunchedEffect(finished) { if (finished) onDone() }
+    LaunchedEffect(finished) {
+        if (finished) {
+            // Handled once: coming back here from the next setup step mustn't move on again.
+            viewModel.onFinishHandled()
+            onDone()
+        }
+    }
 
     OneByOneScreen(
         added = added,
@@ -103,5 +117,91 @@ fun OneByOneRoute(
             )
         },
         onContinue = viewModel::finish
+    )
+}
+
+/**
+ * Spec screens 10 to 15. After Continue, with I choose on Android 14 and newer, asks for exact
+ * alarms if they're off; coming back from Android's page goes on to [onNext] either way.
+ */
+@Composable
+fun RemindersRoute(
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    viewModel: RemindersViewModel = viewModel(factory = RemindersViewModel.Factory)
+) {
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var exactAsk by rememberSaveable { mutableStateOf(false) }
+    val exactSettings = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { onNext() }
+
+    state?.let {
+        RemindersScreen(
+            state = it,
+            exactAsk = exactAsk,
+            onBack = onBack,
+            onStyle = viewModel::setStyle,
+            onChangeTimesAWeek = viewModel::changeTimesAWeek,
+            onToggle = viewModel::toggle,
+            onShuffle = viewModel::shuffle,
+            onSaveTimes = viewModel::saveTimes,
+            onDelete = viewModel::delete,
+            onContinue = {
+                scope.launch {
+                    viewModel.save().join()
+                    val askExact = it.settings.style == ReminderStyle.CHOOSE &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                        !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+                    if (askExact) exactAsk = true else onNext()
+                }
+            },
+            onOpenExactSettings = {
+                exactAsk = false
+                exactSettings.launch(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.fromParts("package", context.packageName, null)
+                    )
+                )
+            },
+            onSkipExact = {
+                exactAsk = false
+                onNext()
+            },
+            onCloseExact = { exactAsk = false }
+        )
+    }
+}
+
+/**
+ * Spec screens 17 and 18. Allow reminders asks Android; whatever the answer, and after Not now,
+ * setup is done and the first reminder is set.
+ */
+@Composable
+fun NotificationsAskRoute(onBack: () -> Unit, onDone: () -> Unit) {
+    val container = (LocalContext.current.applicationContext as BeenAWhileApplication).container
+    val scope = rememberCoroutineScope()
+    fun finish() {
+        scope.launch {
+            container.setupRepository.markSetupDone()
+            container.appScope.launch { container.reminders.update() }
+            onDone()
+        }
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        finish()
+    }
+    NotificationsAskScreen(
+        onBack = onBack,
+        onAllow = {
+            scope.launch {
+                container.reminderRepository.markNotificationsAsked()
+                ask.launch(POST_NOTIFICATIONS)
+            }
+        },
+        onNotNow = ::finish
     )
 }

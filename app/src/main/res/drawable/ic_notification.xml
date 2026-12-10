@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reminder's small icon: the monochrome app icon layer (ic_launcher_monochrome), white, cropped
+to its middle 64 units as the design spec's logo-mono. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:translateX="-22"
+        android:translateY="-22">
+        <group
+            android:pivotX="53.5"
+            android:pivotY="55"
+            android:scaleX="0.78"
+            android:scaleY="0.78"
+            android:translateX="0.5"
+            android:translateY="-1">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M33.5,47a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M27 77.5c0-9.4 7.2-16 16-16s16 6.6 16 16v.5a2.5 2.5 0 0 1-2.5 2.5h-27A2.5 2.5 0 0 1 27 78z" />
+            <path
+                android:pathData="M54.0 35.4A14 14 0 1 1 76.0 52.6"
+                android:strokeWidth="4.6"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineCap="round" />
+            <path
+                android:pathData="M65 37v7h6"
+                android:strokeWidth="4.2"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <group
+                android:scaleX="0.92"
+                android:scaleY="0.92"
+                android:translateX="58.5"
+                android:translateY="58">
+                <path
+                    android:fillColor="#FFFFFFFF"
+                    android:pathData="M9 3a1 1 0 0 1 .877 .519l.051 .11l2 5a1 1 0 0 1 -.313 1.16l-.1 .068l-1.674 1.004l.063 .103a10 10 0 0 0 3.132 3.132l.102 .062l1.005 -1.672a1 1 0 0 1 1.113 -.453l.115 .039l5 2a1 1 0 0 1 .622 .807l.007 .121v4c0 1.657 -1.343 3 -3.06 2.998c-8.579 -.521 -15.418 -7.36 -15.94 -15.998a3 3 0 0 1 2.824 -2.995l.176 -.005h4z" />
+            </group>
+        </group>
+    </group>
+</vector>
