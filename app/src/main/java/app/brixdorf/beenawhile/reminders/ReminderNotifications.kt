@@ -60,7 +60,6 @@ object ReminderNotifications {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
-            .setContentTitle(context.getString(R.string.app_name))
             .setContentText(context.getString(R.string.reminder_text))
             .setSubText(note?.takeIf { it.isNotBlank() })
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

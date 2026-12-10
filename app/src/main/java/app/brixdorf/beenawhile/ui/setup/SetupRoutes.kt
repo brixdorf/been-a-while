@@ -146,7 +146,6 @@ fun RemindersRoute(
             onStyle = viewModel::setStyle,
             onChangeTimesAWeek = viewModel::changeTimesAWeek,
             onToggle = viewModel::toggle,
-            onShuffle = viewModel::shuffle,
             onSaveTimes = viewModel::saveTimes,
             onDelete = viewModel::delete,
             onContinue = {

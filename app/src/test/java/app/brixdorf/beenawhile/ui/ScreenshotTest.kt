@@ -43,7 +43,6 @@ import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import java.time.LocalDate
 import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
@@ -203,13 +202,7 @@ abstract class ScreenshotTest(private val mode: String) {
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
 
-    // A sample week as on spec screen 10, and the spec's times on screen 11.
-    private val monday = LocalDate.of(2026, 12, 7)
-    private val sampleWeek = listOf(
-        monday.plusDays(1).atTime(20, 10),
-        monday.plusDays(3).atTime(19, 5),
-        monday.plusDays(5).atTime(18, 40)
-    )
+    // The spec's times on screen 11.
     private val spec11 = ReminderSettings().let {
         it.copy(
             chosenTimes = listOf(it.chosenTimes[0].copy(note = "After dinner")) +
@@ -224,13 +217,12 @@ abstract class ScreenshotTest(private val mode: String) {
         actions: () -> Unit = {}
     ) = capture(name, actions) {
         RemindersScreen(
-            state = RemindersState(spec11.copy(style = style), sampleWeek),
+            state = RemindersState(spec11.copy(style = style)),
             exactAsk = exactAsk,
             onBack = {},
             onStyle = {},
             onChangeTimesAWeek = {},
             onToggle = {},
-            onShuffle = {},
             onSaveTimes = { _, _, _, _ -> },
             onDelete = {},
             onContinue = {},

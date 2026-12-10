@@ -166,7 +166,6 @@ fun RemindersScreen(
     onStyle: (ReminderStyle) -> Unit,
     onChangeTimesAWeek: (Int) -> Unit,
     onToggle: (TimeOfDay) -> Unit,
-    onShuffle: () -> Unit,
     onSaveTimes: (ChosenTime?, Set<DayOfWeek>, LocalTime, String) -> Unit,
     onDelete: (ChosenTime) -> Unit,
     onContinue: () -> Unit,
@@ -217,8 +216,7 @@ fun RemindersScreen(
                     ReminderStyle.SURPRISE -> SurpriseMe(
                         state,
                         onChangeTimesAWeek,
-                        onToggle,
-                        onShuffle
+                        onToggle
                     )
 
                     ReminderStyle.CHOOSE -> IChoose(
@@ -277,13 +275,13 @@ private fun StyleSwitch(style: ReminderStyle, onStyle: (ReminderStyle) -> Unit) 
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(15.dp))
-                    .background(colors.surfaceContainerHigh.copy(alpha = fill))
+                    .background(extra.switchOn.copy(alpha = fill))
                     .selectable(selected, role = Role.Tab, onClick = { onStyle(option) })
                     .padding(horizontal = 8.dp, vertical = 11.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val color = if (selected) colors.onSurface else colors.secondary
+                val color = if (selected) extra.onSwitchOn else colors.secondary
                 Icon(
                     painterResource(icon),
                     contentDescription = null,
@@ -306,12 +304,10 @@ private fun StyleSwitch(style: ReminderStyle, onStyle: (ReminderStyle) -> Unit) 
 private fun SurpriseMe(
     state: RemindersState,
     onChangeTimesAWeek: (Int) -> Unit,
-    onToggle: (TimeOfDay) -> Unit,
-    onShuffle: () -> Unit
+    onToggle: (TimeOfDay) -> Unit
 ) {
     val settings = state.settings
     TimesAWeek(settings.timesAWeek, onChangeTimesAWeek)
-    SampleWeek(state.sample, settings.timesOfDay, settings.quietHours, onShuffle)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
@@ -422,155 +418,6 @@ private fun RoundButton(
             )
         }
     }
-}
-
-/** The bars of the sample week, from the end of quiet hours to their start. */
-private class Day(val quiet: QuietHours) {
-    private val span = Duration.between(quiet.end, quiet.start).toMinutes().mod(24 * 60).toFloat()
-
-    /** Where [time] sits, from 0 at the top to 1 at the bottom. */
-    fun place(time: LocalTime): Float =
-        (Duration.between(quiet.end, time).toMinutes().mod(24 * 60) / span).coerceIn(0f, 1f)
-
-    val middle: LocalTime = quiet.end.plusMinutes((span / 2).toLong())
-}
-
-/** "A week might look like": each day's chosen times of day, and the sample reminders. */
-@Composable
-private fun SampleWeek(
-    sample: List<LocalDateTime>,
-    timesOfDay: Set<TimeOfDay>,
-    quiet: QuietHours,
-    onShuffle: () -> Unit
-) {
-    val day = remember(quiet) { Day(quiet) }
-    val hour = rememberTimeFormat("ha", "H")
-    val axisWidth = 41.dp
-    val labelStyle = MaterialTheme.typography.labelSmall
-    Card {
-        Column(
-            modifier = Modifier.padding(start = 15.dp, end = 6.dp, top = 4.dp, bottom = 13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.reminders_week).uppercase(locale()),
-                    style = labelStyle.copy(letterSpacing = 0.1.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onShuffle) {
-                    Text(
-                        stringResource(R.string.reminders_shuffle),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.padding(end = 9.dp).height(123.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Column(
-                    modifier = Modifier.width(axisWidth).fillMaxHeight(),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    listOf(quiet.end, day.middle, quiet.start).forEach {
-                        Text(
-                            hour.format(it),
-                            style = labelStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-                week.forEach { weekday ->
-                    DayTrack(
-                        bands = timesOfDay,
-                        dot = sample.find { it.dayOfWeek == weekday }?.toLocalTime(),
-                        day = day,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.padding(end = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Spacer(Modifier.width(axisWidth))
-                week.forEach {
-                    Text(
-                        it.getDisplayName(TextStyle.NARROW, locale()),
-                        style = labelStyle,
-                        color = MaterialTheme.colorScheme.secondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** One day of the sample week: the times of day in sky, and a dot for a reminder. */
-@Composable
-private fun DayTrack(bands: Set<TimeOfDay>, dot: LocalTime?, day: Day, modifier: Modifier) {
-    val extra = BeenAWhileTheme.extraColors
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.background.luminance() < 0.5f
-    val sky = extra.avatars[0]
-    val motion = MaterialTheme.motionScheme
-    val bandAlphas = TimeOfDay.entries.associateWith {
-        animateFloatAsState(
-            if (it in
-                bands
-            ) {
-                1f
-            } else {
-                0f
-            },
-            motion.defaultEffectsSpec(),
-            label = "band"
-        )
-    }
-    // A dot that goes fades where it was; a new one fades in where it lands.
-    var dotPlace by remember { mutableFloatStateOf(dot?.let(day::place) ?: 0f) }
-    LaunchedEffect(dot) { if (dot != null) dotPlace = day.place(dot) }
-    val place by animateFloatAsState(dotPlace, motion.defaultSpatialSpec(), label = "dot")
-    val dotAlpha by animateFloatAsState(
-        if (dot != null) 1f else 0f,
-        motion.defaultEffectsSpec(),
-        label = "dot alpha"
-    )
-    Box(
-        modifier.drawBehind {
-            val corner = CornerRadius(13.dp.toPx())
-            drawRoundRect(colors.background, cornerRadius = corner)
-            bandAlphas.forEach { (band, alpha) ->
-                if (alpha.value > 0f) {
-                    val top = day.place(band.start) * size.height
-                    val bottom = day.place(band.end) * size.height
-                    drawRoundRect(
-                        sky,
-                        topLeft = Offset(0f, top),
-                        size = Size(size.width, bottom - top),
-                        cornerRadius = corner,
-                        alpha = alpha.value
-                    )
-                }
-            }
-            if (dotAlpha > 0f) {
-                val center = Offset(size.width / 2, place * size.height)
-                val radius = 7.5.dp.toPx()
-                // Ringed in paper, or in sky in dark mode, as in the spec.
-                drawCircle(if (dark) sky else extra.card, radius + 3.dp.toPx(), center, dotAlpha)
-                drawCircle(if (dark) extra.onTile else colors.onSurface, radius, center, dotAlpha)
-            }
-        }
-    )
 }
 
 @Composable
@@ -710,11 +557,13 @@ private fun SlotRow(time: ChosenTime, colorIndex: Int, onEdit: (ChosenTime) -> U
                 ),
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                time.note.ifBlank { stringResource(R.string.reminders_every_week) },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (time.note.isNotBlank()) {
+                Text(
+                    time.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         IconButton(onClick = { onEdit(time) }) {
             Icon(
@@ -981,7 +830,9 @@ private fun ClockDialog(time: LocalTime, onPicked: (LocalTime) -> Unit, onClose:
         initialMinute = time.minute,
         is24Hour = DateFormat.is24HourFormat(context)
     )
-    var mode by rememberSaveable { mutableStateOf(TimePickerDisplayMode.Picker) }
+    // Kept as true or false: Android can't store Material's mode type when saving state.
+    var typing by rememberSaveable { mutableStateOf(false) }
+    val mode = if (typing) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker
     TimePickerDialog(
         onDismissRequest = onClose,
         title = { TimePickerDialogDefaults.Title(displayMode = mode) },
@@ -1003,13 +854,7 @@ private fun ClockDialog(time: LocalTime, onPicked: (LocalTime) -> Unit, onClose:
         },
         modeToggleButton = {
             TimePickerDialogDefaults.DisplayModeToggle(
-                onDisplayModeChange = {
-                    mode = if (mode == TimePickerDisplayMode.Picker) {
-                        TimePickerDisplayMode.Input
-                    } else {
-                        TimePickerDisplayMode.Picker
-                    }
-                },
+                onDisplayModeChange = { typing = !typing },
                 displayMode = mode
             )
         },
@@ -1200,20 +1045,15 @@ private fun SampleNotification(text: String, modifier: Modifier = Modifier) {
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun RemindersPreview() {
-    val monday = LocalDate.of(2026, 12, 7)
     BeenAWhileTheme {
         Surface {
             RemindersScreen(
-                state = RemindersState(
-                    ReminderSettings(),
-                    listOf(monday.plusDays(1).atTime(20, 10), monday.plusDays(3).atTime(19, 0))
-                ),
+                state = RemindersState(ReminderSettings()),
                 exactAsk = false,
                 onBack = {},
                 onStyle = {},
                 onChangeTimesAWeek = {},
                 onToggle = {},
-                onShuffle = {},
                 onSaveTimes = { _, _, _, _ -> },
                 onDelete = {},
                 onContinue = {},

@@ -164,14 +164,11 @@
     <!-- Read out by screen readers for the minus and plus buttons. -->
     <string name="reminders_fewer">Fewer</string>
     <string name="reminders_more">More</string>
-    <string name="reminders_week">A week might look like</string>
-    <string name="reminders_shuffle">Shuffle</string>
     <string name="reminders_mornings">Mornings</string>
     <string name="reminders_afternoon">Afternoon</string>
     <string name="reminders_evenings">Evenings</string>
     <string name="reminders_quiet">Never between 10 PM and 8 AM</string>
     <!-- Under a time without a note. -->
-    <string name="reminders_every_week">Every week</string>
     <string name="reminders_add_time">Add a time</string>
     <!-- Handwritten. -->
     <string name="reminders_choose_note">pick times you\'re usually free</string>
@@ -201,7 +198,7 @@
     <string name="notifications_title_start">Can we</string>
     <string name="notifications_title_circled">nudge you</string>
     <string name="notifications_title_end">now and then?</string>
-    <string name="notifications_body">Reminders are how this works. They\'re gentle, and never more than you asked for.</string>
+    <string name="notifications_body">You will receive notifications as per your choices to remind you to make a call</string>
     <!-- A made-up second notification, under one that shows reminder_text. -->
     <string name="notifications_sample">It\'s been 3 weeks since you talked to Mom.</string>
     <string name="notifications_allow">Allow reminders</string>

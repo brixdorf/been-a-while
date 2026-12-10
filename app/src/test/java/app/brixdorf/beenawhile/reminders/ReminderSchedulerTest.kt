@@ -122,7 +122,9 @@ class ReminderSchedulerTest {
         goOff()
 
         val reminder = shown().single()
-        assertEquals("Been a While", reminder.extras.getString(NotificationCompat.EXTRA_TITLE))
+        // Android shows the app's name already, so the reminder has no title of its own.
+        assertNull(reminder.extras.getCharSequence(NotificationCompat.EXTRA_TITLE))
+        assertEquals(0xFFF3BFA9.toInt(), reminder.color)
         assertEquals(
             "Someone's waiting to hear from you. Tap to see who.",
             reminder.extras.getString(NotificationCompat.EXTRA_TEXT)

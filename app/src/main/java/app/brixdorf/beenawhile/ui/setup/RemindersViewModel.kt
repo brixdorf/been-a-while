@@ -15,14 +15,8 @@ import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
 import app.brixdorf.beenawhile.reminders.chosenTimeOrder
-import app.brixdorf.beenawhile.reminders.planWeek
-import java.time.Clock
 import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.TemporalAdjusters.previousOrSame
-import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,18 +25,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * The reminder settings being set, and [sample], a week Surprise me might make of them: drawn
- * by the same rule as the real plan, but only to show.
- */
-data class RemindersState(val settings: ReminderSettings, val sample: List<LocalDateTime>)
+/** The reminder settings being set. */
+data class RemindersState(val settings: ReminderSettings)
 
 /** Spec screens 10 to 14: how reminders are timed. Saved only on Continue. */
-class RemindersViewModel(
-    private val repository: ReminderRepository,
-    private val clock: Clock,
-    private val random: Random
-) : ViewModel() {
+class RemindersViewModel(private val repository: ReminderRepository) : ViewModel() {
     private val _state = MutableStateFlow<RemindersState?>(null)
 
     /** Null until the saved settings have loaded. */
@@ -50,38 +37,26 @@ class RemindersViewModel(
 
     init {
         viewModelScope.launch {
-            val settings = repository.settings.first()
-            _state.value = RemindersState(settings, sampleOf(settings))
+            _state.value = RemindersState(repository.settings.first())
         }
     }
 
-    private fun sampleOf(settings: ReminderSettings): List<LocalDateTime> {
-        val monday = LocalDate.now(clock).with(previousOrSame(DayOfWeek.MONDAY))
-        return planWeek(monday.atStartOfDay(), settings, random)
-    }
-
-    private fun change(newSample: Boolean = false, change: (ReminderSettings) -> ReminderSettings) {
-        _state.update { state ->
-            state ?: return@update null
-            val settings = change(state.settings)
-            RemindersState(settings, if (newSample) sampleOf(settings) else state.sample)
-        }
+    private fun change(change: (ReminderSettings) -> ReminderSettings) {
+        _state.update { state -> state?.let { RemindersState(change(it.settings)) } }
     }
 
     fun setStyle(style: ReminderStyle) = change { it.copy(style = style) }
 
-    fun changeTimesAWeek(by: Int) = change(newSample = true) {
+    fun changeTimesAWeek(by: Int) = change {
         it.copy(timesAWeek = (it.timesAWeek + by).coerceIn(ReminderSettings.TIMES_A_WEEK))
     }
 
     /** Turns [timeOfDay] on or off; the last one on stays on. */
-    fun toggle(timeOfDay: TimeOfDay) = change(newSample = true) {
+    fun toggle(timeOfDay: TimeOfDay) = change {
         val timesOfDay = it.timesOfDay.toMutableSet()
         if (!timesOfDay.add(timeOfDay) && timesOfDay.size > 1) timesOfDay.remove(timeOfDay)
         it.copy(timesOfDay = timesOfDay)
     }
-
-    fun shuffle() = change(newSample = true) { it }
 
     /** Adds a reminder at [time] on each of [days], in place of [replacing] when editing. */
     fun saveTimes(replacing: ChosenTime?, days: Set<DayOfWeek>, time: LocalTime, note: String) =
@@ -101,7 +76,7 @@ class RemindersViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
-                RemindersViewModel(container.reminderRepository, container.clock, Random.Default)
+                RemindersViewModel(container.reminderRepository)
             }
         }
     }

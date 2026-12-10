@@ -9,20 +9,15 @@ import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
-import java.time.Clock
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
-import java.time.Instant
 import java.time.LocalTime
-import java.time.ZoneId
-import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,11 +27,7 @@ class RemindersViewModelTest {
 
     private val repository = FakeReminderRepository()
 
-    // Thursday 10 December 2026.
-    private val clock =
-        Clock.fixed(Instant.parse("2026-12-10T09:00:00Z"), ZoneId.of("Europe/London"))
-
-    private fun viewModel() = RemindersViewModel(repository, clock, Random(1))
+    private fun viewModel() = RemindersViewModel(repository)
 
     private val RemindersViewModel.settings get() = state.value!!.settings
 
@@ -67,20 +58,6 @@ class RemindersViewModelTest {
         viewModel.toggle(TimeOfDay.EVENINGS)
         viewModel.toggle(TimeOfDay.MORNINGS)
         assertEquals(setOf(TimeOfDay.MORNINGS), viewModel.settings.timesOfDay)
-    }
-
-    @Test
-    fun theSampleWeek_followsTheSettings_andShuffleDrawsAnother() {
-        val viewModel = viewModel()
-        assertEquals(3, viewModel.state.value!!.sample.size)
-        viewModel.changeTimesAWeek(2)
-        val sample = viewModel.state.value!!.sample
-        assertEquals(5, sample.map { it.dayOfWeek }.distinct().size)
-
-        viewModel.shuffle()
-
-        assertNotEquals(sample, viewModel.state.value!!.sample)
-        assertEquals(5, viewModel.state.value!!.sample.size)
     }
 
     @Test
