@@ -3,8 +3,10 @@
 
 package app.brixdorf.beenawhile
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CONTACTS
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
@@ -39,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 
 /** First-time setup in the whole app, with made-up contacts. */
 @OptIn(ExperimentalTestApi::class)
@@ -112,6 +115,20 @@ class AppSetupTest {
         )
     }
 
+    /** Setup steps 2 and 3, with what they start with, and Not now. */
+    private fun finishReminderSteps() {
+        waitFor("When should we nudge you?")
+        assertFalse(setupDone())
+        tap("Continue")
+        waitForStepThree()
+        tap("Not now")
+    }
+
+    private fun waitForStepThree() = composeTestRule.waitUntilExactlyOneExists(
+        hasText("nudge", substring = true) and hasText("now and then?", substring = true),
+        APP_START_MILLIS
+    )
+
     private fun goToContactsQuestion() {
         waitFor("Been a while?")
         tap("Next")
@@ -136,6 +153,7 @@ class AppSetupTest {
         waitFor("Zara Quinn")
         tap("Zara Quinn")
         tap("Continue")
+        finishReminderSteps()
 
         openPeopleTab()
         waitFor("Zara Quinn")
@@ -173,6 +191,7 @@ class AppSetupTest {
         )
         waitFor("Yusuf Okafor")
         tap("Continue")
+        finishReminderSteps()
 
         openPeopleTab()
         waitFor("Yusuf Okafor")
@@ -266,6 +285,95 @@ class AppSetupTest {
         waitFor("1 selected")
         assertFalse("Yusuf Okafor" in savedNames())
         assertFalse(setupDone())
+    }
+
+    @Test
+    fun allowReminders_asksAndroid_thenSetupIsDone_andTheFirstReminderIsSet() {
+        goToContactsQuestion()
+        tap("Add people one by one")
+        addYusufOneByOne()
+        tap("Continue")
+        waitFor("When should we nudge you?")
+        tap("Continue")
+        waitForStepThree()
+
+        tap("Allow reminders")
+        // It first notes that it asked, on disk.
+        composeTestRule.waitUntil(APP_START_MILLIS) {
+            shadowOf(activity).lastRequestedPermission != null
+        }
+        val request = shadowOf(activity).lastRequestedPermission
+        assertEquals(listOf(POST_NOTIFICATIONS), request.requestedPermissions.toList())
+        shadowOf(activity.application).grantPermissions(POST_NOTIFICATIONS)
+        @Suppress("DEPRECATION")
+        activity.onRequestPermissionsResult(
+            request.requestCode,
+            arrayOf(POST_NOTIFICATIONS),
+            intArrayOf(PackageManager.PERMISSION_GRANTED)
+        )
+
+        waitFor("Today")
+        assertTrue(setupDone())
+        composeTestRule.waitUntil(APP_START_MILLIS) {
+            shadowOf(
+                activity.getSystemService(AlarmManager::class.java)
+            ).peekNextScheduledAlarm() !=
+                null
+        }
+    }
+
+    // Continue on the people step saves and moves on; coming back must not move on again.
+    @Test
+    fun backFromReminderStep_staysOnThePeopleStep_andContinueGoesOnAgain() {
+        goToContactsQuestion()
+        tap("Add people one by one")
+        addYusufOneByOne()
+        tap("Continue")
+        waitFor("When should we nudge you?")
+
+        androidx.test.espresso.Espresso.pressBack()
+        waitFor("No worries if you don't want to share your contacts")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("When should we nudge you?").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Yusuf Okafor").assertIsDisplayed()
+
+        tap("Continue")
+        waitFor("When should we nudge you?")
+    }
+
+    @Test
+    fun iChoose_withoutExactAlarms_asksForThem_andOpensAndroidsPage() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        goToContactsQuestion()
+        tap("Add people one by one")
+        addYusufOneByOne()
+        tap("Continue")
+        waitFor("When should we nudge you?")
+
+        tap("I choose")
+        tap("Continue")
+        waitFor("Want reminders right on time?")
+        tap("Open settings")
+
+        composeTestRule.waitForIdle()
+        val settings = shadowOf(activity).nextStartedActivityForResult.intent
+        assertEquals(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, settings.action)
+        assertEquals("package:${activity.packageName}", settings.dataString)
+    }
+
+    @Test
+    fun surpriseMe_neverAsksForExactAlarms() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        goToContactsQuestion()
+        tap("Add people one by one")
+        addYusufOneByOne()
+        tap("Continue")
+        waitFor("When should we nudge you?")
+
+        tap("Continue")
+
+        waitForStepThree()
+        composeTestRule.onNodeWithText("Want reminders right on time?").assertDoesNotExist()
     }
 
     @Test

@@ -90,4 +90,16 @@ class ThemeColorsTest {
         val (scheme, extra) = colorsFor(darkTheme = true)
         assertReadable(scheme, extra)
     }
+
+    // Surprise me or I choose: the chosen half stands out from the track, as parts of a
+    // control need 3:1. Light mode keeps the spec's paper on track.
+    @Test
+    fun darkTheme_theChosenHalfOfASwitch_standsOut() {
+        val (_, extra) = colorsFor(darkTheme = true)
+
+        val ratio = contrast(extra.switchOn, extra.track)
+        assertTrue("chosen half on track is $ratio:1, needs 3:1", ratio >= 3f)
+        val text = contrast(extra.onSwitchOn, extra.switchOn)
+        assertTrue("text on the chosen half is $text:1, needs 4.5:1", text >= 4.5f)
+    }
 }

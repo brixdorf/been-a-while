@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakePeopleRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.ui.picker.FakeContactsSource
@@ -31,10 +30,7 @@ class OneByOneViewModelTest {
 
     private val contacts = FakeContactsSource()
     private var people = FakePeopleRepository()
-    private val setup = FakeSetupRepository()
-
-    private fun viewModel(inSetup: Boolean = true) =
-        OneByOneViewModel(contacts, people, setup, inSetup)
+    private fun viewModel() = OneByOneViewModel(contacts, people)
 
     private fun OneByOneViewModel.pick(contact: PickedContact?) {
         contacts.picked = contact
@@ -134,8 +130,8 @@ class OneByOneViewModelTest {
     }
 
     @Test
-    fun finish_inSetup_savesEveryone_andMarksSetupDone() = runTest {
-        val viewModel = viewModel(inSetup = true)
+    fun finish_savesEveryone() = runTest {
+        val viewModel = viewModel()
         viewModel.pick(mom)
         viewModel.pick(priya)
 
@@ -147,23 +143,26 @@ class OneByOneViewModelTest {
             ),
             people.saved
         )
-        assertTrue(setup.setupDone.value)
         assertTrue(viewModel.finished.value)
     }
 
+    // In setup, Back from the reminder step comes back here with everyone just saved.
     @Test
-    fun finish_fromYourPeople_savesWithoutTouchingSetup() = runTest {
-        val viewModel = viewModel(inSetup = false)
+    fun finishingAgain_afterComingBack_takesOffWhoWasRemoved() = runTest {
+        val viewModel = viewModel()
         viewModel.pick(mom)
+        viewModel.pick(priya)
+        viewModel.finish()
+        viewModel.onFinishHandled()
+        assertFalse(viewModel.finished.value)
 
+        viewModel.remove(mom.lookupKey)
         viewModel.finish()
 
         assertEquals(
-            listOf(FakePeopleRepository.Saved(listOf(mom.copy(id = 1)), emptySet())),
-            people.saved
+            FakePeopleRepository.Saved(listOf(priya.copy(id = 2)), setOf(mom.lookupKey)),
+            people.saved.last()
         )
-        assertFalse(setup.setupDone.value)
-        assertTrue(viewModel.finished.value)
     }
 
     // Back, or the app closing, drops the view model: only Continue saves.

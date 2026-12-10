@@ -12,12 +12,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.reminders.ReminderSettings
+import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.ui.people.PeopleScreen
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
@@ -27,7 +30,10 @@ import app.brixdorf.beenawhile.ui.picker.contact
 import app.brixdorf.beenawhile.ui.picker.pickerEntries
 import app.brixdorf.beenawhile.ui.picker.pickerItems
 import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
+import app.brixdorf.beenawhile.ui.setup.NotificationsAskScreen
 import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
+import app.brixdorf.beenawhile.ui.setup.RemindersScreen
+import app.brixdorf.beenawhile.ui.setup.RemindersState
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.today.Note
@@ -110,20 +116,22 @@ abstract class ScreenshotTest(private val mode: String) {
 
     private val priya = PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Days(23))
 
-    protected fun today(name: String, state: TodayState) = capture(name) {
-        // The same 7 round the ring every run.
-        TodayScreen(
-            state,
-            evening = false,
-            hasWhatsApp = true,
-            canCall = true,
-            onReveal = {},
-            onCall = {},
-            onWhatsApp = {},
-            onAdd = {},
-            random = Random(7)
-        )
-    }
+    protected fun today(name: String, state: TodayState, remindersOff: Boolean = false) =
+        capture(name) {
+            // The same 7 round the ring every run.
+            TodayScreen(
+                state,
+                evening = false,
+                hasWhatsApp = true,
+                canCall = true,
+                onReveal = {},
+                onCall = {},
+                onWhatsApp = {},
+                onAdd = {},
+                remindersOff = remindersOff,
+                random = Random(7)
+            )
+        }
 
     protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))
 
@@ -189,7 +197,65 @@ abstract class ScreenshotTest(private val mode: String) {
     fun todayReachedOutThanks() = todayReachedOut("today_reached_out_thanks", Note(NoteKind.THANKS))
 
     @Test
+    fun todayRemindersOff() = today("today_reminders_off", TodayState(people, null, 0), true)
+
+    @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
+
+    // The spec's times on screen 11.
+    private val spec11 = ReminderSettings().let {
+        it.copy(
+            chosenTimes = listOf(it.chosenTimes[0].copy(note = "After dinner")) +
+                it.chosenTimes.drop(1)
+        )
+    }
+
+    private fun reminders(
+        name: String,
+        style: ReminderStyle,
+        exactAsk: Boolean = false,
+        actions: () -> Unit = {}
+    ) = capture(name, actions) {
+        RemindersScreen(
+            state = RemindersState(spec11.copy(style = style)),
+            exactAsk = exactAsk,
+            onBack = {},
+            onStyle = {},
+            onChangeTimesAWeek = {},
+            onToggle = {},
+            onSaveTimes = { _, _, _, _ -> },
+            onDelete = {},
+            onContinue = {},
+            onOpenExactSettings = {},
+            onSkipExact = {},
+            onCloseExact = {}
+        )
+    }
+
+    @Test
+    fun remindersSurpriseMe() = reminders("setup_reminders_surprise", ReminderStyle.SURPRISE)
+
+    @Test
+    fun remindersIChoose() = reminders("setup_reminders_choose", ReminderStyle.CHOOSE)
+
+    @Test
+    fun remindersAddTime() =
+        reminders("setup_reminders_add_time", ReminderStyle.CHOOSE) { tap("Add a time") }
+
+    @Test
+    fun remindersEditTime() = reminders("setup_reminders_edit_time", ReminderStyle.CHOOSE) {
+        composeTestRule.onNode(hasContentDescription("Edit Tuesday", substring = true))
+            .performClick()
+    }
+
+    @Test
+    fun remindersExactAsk() =
+        reminders("setup_reminders_exact", ReminderStyle.CHOOSE, exactAsk = true)
+
+    @Test
+    fun notificationsAsk() = capture("setup_notifications") {
+        NotificationsAskScreen(onBack = {}, onAllow = {}, onNotNow = {})
+    }
 
     @Test
     fun contactsAsk() = capture("setup_contacts") {

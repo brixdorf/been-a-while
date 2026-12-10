@@ -5,6 +5,7 @@ package app.brixdorf.beenawhile.ui.today
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.icu.text.MessageFormat
 import androidx.compose.animation.AnimatedContent
@@ -25,6 +26,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,9 +72,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -89,10 +94,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.reminders.ReminderNotifications
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -125,13 +132,36 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit) {
     val context = LocalContext.current
     val hasWhatsApp = remember(context) { context.hasWhatsApp() }
     val canCall = remember(context) { context.canMakeCalls() }
-    val phoneNumbers = (context.applicationContext as BeenAWhileApplication).container.phoneNumbers
+    val container = (context.applicationContext as BeenAWhileApplication).container
+    val phoneNumbers = container.phoneNumbers
+    val remindersOff = rememberRemindersOffBanner()
+    // Today is what a reminder leads to, so the reminder has done its job.
+    LifecycleResumeEffect(Unit) {
+        ReminderNotifications.clear(context)
+        onPauseOrDispose {}
+    }
+    val haptics = LocalHapticFeedback.current
+    val debuggable = remember(context) {
+        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
     state?.let {
         TodayScreen(
             state = it,
             evening = viewModel.isEvening(),
             hasWhatsApp = hasWhatsApp,
             canCall = canCall,
+            remindersOff = remindersOff.shown,
+            onTurnOnReminders = remindersOff.turnOn,
+            onHideRemindersOff = remindersOff.hide,
+            // Debug app only: a real reminder in 10 seconds, to test on the phone.
+            onQuestionLongPress = if (debuggable) {
+                {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    container.appScope.launch { container.reminders.remindSoon() }
+                }
+            } else {
+                null
+            },
             onReveal = viewModel::reveal,
             onCall = {
                 viewModel.reachOut(ReachOutMethod.CALL) { number ->
@@ -169,6 +199,10 @@ fun TodayScreen(
     onWhatsApp: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    remindersOff: Boolean = false,
+    onTurnOnReminders: () -> Unit = {},
+    onHideRemindersOff: () -> Unit = {},
+    onQuestionLongPress: (() -> Unit)? = null,
     random: Random = Random.Default
 ) {
     val question = stringResource(
@@ -180,8 +214,16 @@ fun TodayScreen(
             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp)
     ) {
         AppMark(Modifier.padding(bottom = 18.dp))
+        // Spec screen 23.
+        AnimatedVisibility(visible = remindersOff, enter = foldIn(), exit = foldOut()) {
+            RemindersOffCard(
+                onTurnOnReminders,
+                onHideRemindersOff,
+                Modifier.padding(bottom = 18.dp)
+            )
+        }
         if (state.people.isEmpty()) {
-            Question(question)
+            Question(question, onQuestionLongPress)
             NobodyLeft(onAdd, Modifier.weight(1f))
         } else {
             if (state.people.size == 1) {
@@ -210,6 +252,7 @@ fun TodayScreen(
                     Reveal(
                         state = state,
                         question = question,
+                        onQuestionLongPress = onQuestionLongPress,
                         actions = { merged ->
                             Actions(
                                 merged = merged,
@@ -260,12 +303,23 @@ private fun AppMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Question(text: String) {
+private fun Question(text: String, onLongPress: (() -> Unit)?) {
     Text(
         text,
         style = MaterialTheme.typography.headlineSmall,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onLongPress == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(onLongPress) {
+                        detectTapGestures(onLongPress = { onLongPress() })
+                    }
+                }
+            )
+            .padding(bottom = 18.dp)
     )
 }
 
@@ -581,6 +635,7 @@ private fun landingTurn(index: Int, count: Int): Float =
 private fun Reveal(
     state: TodayState,
     question: String,
+    onQuestionLongPress: (() -> Unit)?,
     actions: @Composable (merged: Boolean) -> Unit,
     onReveal: () -> Unit,
     random: Random,
@@ -620,7 +675,7 @@ private fun Reveal(
 
     Column(modifier) {
         AnimatedVisibility(visible = phase == Phase.Idle, enter = foldIn(), exit = foldOut()) {
-            Question(question)
+            Question(question, onQuestionLongPress)
         }
         TodayCard(Modifier.weight(1f)) {
             RevealStage(

@@ -12,7 +12,6 @@ import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
-import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.ui.components.initialOf
@@ -55,14 +54,12 @@ sealed interface PickerItem {
 data class NumberChoice(val contact: Contact, val preselected: String)
 
 /**
- * Spec screens 7 and 8: contacts to tick, with search. [inSetup] is true during first-time
- * setup; otherwise it opens from Your people with the current people ticked.
+ * Spec screens 7 and 8: contacts to tick, with search, the people on the list ticked at the
+ * start.
  */
 class PickerViewModel(
     private val contactsSource: ContactsSource,
     private val peopleRepository: PeopleRepository,
-    private val setupRepository: SetupRepository,
-    private val inSetup: Boolean,
     /** Contacts to start ticked, unsaved: lookup key to number. */
     private val ticked: Map<String, String>,
     /** Whether two phone numbers are the same, in the phone's country. */
@@ -160,23 +157,29 @@ class PickerViewModel(
         }
         // Only contacts ticked at the start and then unticked; never anyone not recognised.
         val remove = (startingPicks.keys - picked.keys)
-            .mapTo(HashSet()) { matches.getValue(it).person.lookupKey }
+            .mapTo(HashSet()) { matches[it]?.person?.lookupKey ?: it }
         viewModelScope.launch {
             peopleRepository.save(add, remove)
-            if (inSetup) setupRepository.markSetupDone()
+            // Everyone ticked is now saved under their contact's own key, so a later Continue
+            // (after coming back in setup) starts from them.
+            startingPicks = picked
+            matches = emptyMap()
             _saved.value = true
         }
     }
 
+    /** The screen has moved on after [saved]. */
+    fun onSavedHandled() {
+        _saved.value = false
+    }
+
     companion object {
-        fun factory(inSetup: Boolean, ticked: Map<String, String>) = viewModelFactory {
+        fun factory(ticked: Map<String, String>) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
                 PickerViewModel(
                     container.contactsSource,
                     container.peopleRepository,
-                    container.setupRepository,
-                    inSetup,
                     ticked,
                     container.phoneNumbers::same
                 )

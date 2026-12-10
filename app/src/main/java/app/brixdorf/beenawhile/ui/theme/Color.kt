@@ -24,6 +24,7 @@ val Butter = Color(0xFFFBE7A1)
 val Peach = Color(0xFFF8D5C6)
 
 val ButterDeep = Color(0xFFE9BE3A)
+val SkyDeep = Color(0xFF6FB6E4)
 
 // The remove icon: the spec's --peach-d (#EF9F86) made darker, same hue, to reach 3:1 on paper.
 val PeachDeep = Color(0xFFE7704B)
@@ -55,6 +56,8 @@ val MintBrightDark = Color(0xFFB9E2A6)
 val ButterBrightDark = Color(0xFFF7DA7A)
 val PeachDDark = Color(0xFFF5A68C)
 val ButterDeepDark = Color(0xFFF3CD57)
+val SkyDeepDark = Color(0xFF8FCAF0)
+val TrackDark = Color(0xFF2E2A2B)
 
 // The welcome screen's glows in dark mode: the spec's sky, peach and butter, mostly see-through.
 val SkyGlowDark = Color(0x42A9D7F3)

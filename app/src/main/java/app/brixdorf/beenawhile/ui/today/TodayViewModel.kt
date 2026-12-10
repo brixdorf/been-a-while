@@ -170,6 +170,11 @@ class TodayViewModel(
         reveal.update { Reveal(picked, it.count + 1) }
     }
 
+    /** A reminder was tapped: Today asks its question again, ready for Reveal. */
+    fun readyToReveal() {
+        reveal.update { it.copy(pickedId = null) }
+    }
+
     /**
      * Saves a reach-out to who is showing, then [open]s the other app with their number. Each
      * tap counts, as the app can't know if the call connected; if the app can't open, the
