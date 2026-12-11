@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -54,7 +55,6 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier = Modifier) {
     BackHandler(onBack = onKeepGoing)
     val extra = BeenAWhileTheme.extraColors
-    val words = inWords(milestone)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -94,12 +94,12 @@ fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier 
                     }
                 }
                 Title(
-                    start = stringResource(R.string.milestone_title_start, words),
+                    whole = pluralStringResource(R.plurals.milestone_title, milestone, milestone),
                     underlined = stringResource(R.string.milestone_title_underlined),
                     modifier = Modifier.padding(top = 13.dp)
                 )
                 Text(
-                    stringResource(R.string.milestone_body, words),
+                    pluralStringResource(R.plurals.milestone_body, milestone, milestone),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     textAlign = TextAlign.Center,
@@ -118,15 +118,16 @@ fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier 
 /** The spec's wavy pen line under "reached out". */
 private val Underline = PenStroke("M2 6 C 30 2, 60 9, 98 4", 100f, 10f)
 
-/** "Fifty times you reached out", with a pen line drawing itself under "reached out". */
+/** [whole], with a pen line drawing itself under the [underlined] words in it. */
 @Composable
-private fun Title(start: String, underlined: String, modifier: Modifier = Modifier) {
+private fun Title(whole: String, underlined: String, modifier: Modifier = Modifier) {
     val pen = MaterialTheme.colorScheme.tertiary
     val progress = rememberDrawIn()
     var box by remember { mutableStateOf<Rect?>(null) }
     // No-break spaces keep the underlined words on one line.
     val kept = underlined.replace(' ', '\u00A0')
-    val text = "$start $kept"
+    val start = whole.indexOf(underlined)
+    val text = if (start < 0) whole else whole.replaceRange(start, start + underlined.length, kept)
     Text(
         text,
         style = MaterialTheme.typography.headlineMedium,
@@ -148,7 +149,14 @@ private fun Title(start: String, underlined: String, modifier: Modifier = Modifi
             // Room for the line under the last line of text.
             .padding(bottom = 6.dp),
         onTextLayout = { layout ->
-            box = layout.getPathForRange(text.length - kept.length, text.length).getBounds()
+            box =
+                if (start <
+                    0
+                ) {
+                    null
+                } else {
+                    layout.getPathForRange(start, start + kept.length).getBounds()
+                }
         }
     )
 }

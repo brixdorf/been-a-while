@@ -3,7 +3,6 @@
 
 package app.brixdorf.beenawhile.ui.stats
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import java.time.Instant
@@ -16,10 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
 
-// Robolectric, for android.icu's number words.
-@RunWith(AndroidJUnit4::class)
 class StatsRulesTest {
     private val zone = ZoneId.of("Asia/Kolkata")
 
@@ -72,8 +68,8 @@ class StatsRulesTest {
     }
 
     @Test
-    fun upFrom_countsAMonthWithoutReachOutsAsZero() {
-        assertEquals(0, upFrom(august, june, mapOf(june to 4, august to 2)))
+    fun upFrom_hidesWhenLastMonthHadNoReachOuts() {
+        assertNull(upFrom(august, june, mapOf(june to 4, august to 2)))
     }
 
     @Test
@@ -248,14 +244,5 @@ class StatsRulesTest {
             listOf(10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000),
             milestones
         )
-    }
-
-    @Test
-    fun milestones_areSpelledInWords() {
-        assertEquals("Ten", inWords(10))
-        assertEquals("Twenty-five", inWords(25))
-        assertEquals("Fifty", inWords(50))
-        assertEquals("One hundred", inWords(100))
-        assertEquals("One thousand two hundred", inWords(1200))
     }
 }

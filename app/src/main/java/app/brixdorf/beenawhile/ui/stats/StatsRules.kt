@@ -3,7 +3,6 @@
 
 package app.brixdorf.beenawhile.ui.stats
 
-import android.icu.text.MessageFormat
 import app.brixdorf.beenawhile.data.ReachOut
 import java.time.DayOfWeek
 import java.time.Instant
@@ -11,7 +10,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 // Everything here is a count from the reach-outs, in the phone's time zone.
 
@@ -32,13 +30,13 @@ fun monthCounts(reachOuts: List<ReachOut>, zone: ZoneId): Map<YearMonth, Int> =
     reachOuts.groupingBy { YearMonth.from(it.at.atZone(zone)) }.eachCount()
 
 /**
- * Last month's count, only when [month] has more than it, and last month wasn't before the
- * user started; otherwise null, and no comparison shows.
+ * Last month's count, only when [month] has more than it, last month had any, and it wasn't
+ * before the user started; otherwise null, and no comparison shows.
  */
 fun upFrom(month: YearMonth, start: YearMonth, counts: Map<YearMonth, Int>): Int? {
     if (month <= start) return null
     val last = counts[month.minusMonths(1)] ?: 0
-    return last.takeIf { (counts[month] ?: 0) > it }
+    return last.takeIf { it > 0 && (counts[month] ?: 0) > it }
 }
 
 /**
@@ -120,11 +118,3 @@ fun longestGap(reachOuts: List<ReachOut>, zone: ZoneId): Int? = reachOuts
 /** The milestone [count] reach-outs reach: 10, 25, 50, 100, then every 100. Null otherwise. */
 fun milestoneAt(count: Int): Int? =
     count.takeIf { it in setOf(10, 25, 50) || (it >= 100 && it % 100 == 0) }
-
-/**
- * [number] in words with a capital, such as "Twenty-five" or "One hundred", in English like
- * the app's text.
- */
-fun inWords(number: Int): String =
-    MessageFormat("{0,spellout}", Locale.ENGLISH).format(arrayOf(number))
-        .replaceFirstChar { it.titlecase(Locale.ENGLISH) }

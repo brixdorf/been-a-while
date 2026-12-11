@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile
 
 import android.Manifest.permission.READ_CONTACTS
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,11 +12,16 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -129,5 +135,31 @@ class AppNavigationTest {
         composeTestRule.waitUntilExactlyOneExists(
             hasText("No worries if you don't want to share your contacts")
         )
+    }
+
+    @Test
+    fun debugApp_longPressOnTheStatsTitle_opensTheMilestone() {
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+        tab("Stats").performClick()
+        composeTestRule.waitUntilExactlyOneExists(hasText("This month"), APP_START_MILLIS)
+
+        composeTestRule.onNode(isHeading()).performTouchInput { longClick() }
+
+        composeTestRule.waitUntilExactlyOneExists(hasText("Keep going"), APP_START_MILLIS)
+    }
+
+    @Test
+    fun debugApp_longPressBesideTheStatsTitle_opensTheMilestoneToo() {
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+        tab("Stats").performClick()
+        composeTestRule.waitUntilExactlyOneExists(hasText("This month"), APP_START_MILLIS)
+        val title = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
+
+        // Past the end of the month's name, where the header row is empty.
+        composeTestRule.onRoot().performTouchInput {
+            longClick(Offset(title.right + 40.dp.toPx(), title.center.y))
+        }
+
+        composeTestRule.waitUntilExactlyOneExists(hasText("Keep going"), APP_START_MILLIS)
     }
 }

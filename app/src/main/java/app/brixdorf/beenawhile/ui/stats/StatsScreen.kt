@@ -195,7 +195,10 @@ fun StatsScreen(
     }
 }
 
-/** The tab's title, with a long press in the debug app, and [end] on the right. */
+/**
+ * The tab's title, with a long press in the debug app anywhere beside it, and [end] on the
+ * right. Always 48dp tall, so the tabs below don't move when [end] has a button.
+ */
 @Composable
 private fun Header(
     title: String,
@@ -203,30 +206,33 @@ private fun Header(
     end: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(bottom = 18.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp).height(48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Crossfade(
             title,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .then(
+                    if (onLongPress == null) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(onLongPress) {
+                            detectTapGestures(onLongPress = { onLongPress() })
+                        }
+                    }
+                ),
             label = "title"
         ) {
-            Text(
-                it,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .then(
-                        if (onLongPress == null) {
-                            Modifier
-                        } else {
-                            Modifier.pointerInput(onLongPress) {
-                                detectTapGestures(onLongPress = { onLongPress() })
-                            }
-                        }
-                    )
-            )
+            Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
         }
         end()
     }
@@ -378,7 +384,8 @@ private fun MonthTab(month: MonthStats, onCallOne: () -> Unit) {
         }
     }
     val everyone = month.reached + month.notReached
-    if (everyone.isNotEmpty()) {
+    // With one person, "1 of your 1" says nothing.
+    if (everyone.size > 1) {
         LineTile {
             Text(
                 boldFromTo(
@@ -531,20 +538,12 @@ private fun CircleTab(circle: CircleStats) {
     Duo(
         first = circle.drifting.takeIf { it.isNotEmpty() }?.let { drifting ->
             {
-                PastelTile(extra.peach) {
-                    val label = stringResource(R.string.stats_drifting_label)
-                    val rest = stringResource(
-                        R.string.stats_drifting,
-                        names(drifting.map { it.shortName })
-                    )
+                PastelTile(extra.butter) {
                     Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) {
-                                append(label)
-                            }
-                            append(" ")
-                            append(rest)
-                        },
+                        stringResource(
+                            R.string.stats_drifting,
+                            names(drifting.map { it.shortName })
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = extra.onTile
@@ -624,10 +623,11 @@ private fun CircleBarRow(bar: CircleBar, share: Float) {
                 Text(
                     it,
                     style = MaterialTheme.typography.labelSmall,
-                    color = extra.onTile,
+                    color = colors.onSurfaceVariant,
                     maxLines = 1,
+                    // A quiet grey, so it never reads as a warning.
                     modifier = Modifier
-                        .background(extra.peach, CircleShape)
+                        .background(extra.track, CircleShape)
                         .padding(horizontal = 9.dp, vertical = 3.dp)
                 )
             }
