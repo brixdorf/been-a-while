@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
+import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
@@ -16,6 +17,7 @@ import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.toRow
+import app.brixdorf.beenawhile.ui.stats.milestoneAt
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -53,10 +56,14 @@ data class TodayState(
  */
 data class ReachedOut(val person: PersonRow, val note: Note?, val noteShown: Boolean)
 
-/** Kept by the tabs, not by Today, so the picked person stays through tab switches. */
+/**
+ * Kept by the tabs, not by Today, so the picked person stays through tab switches. Also shows
+ * milestones (spec screen 41), which a reach-out from Today reaches.
+ */
 class TodayViewModel(
     private val repository: PeopleRepository,
     private val noteRepository: NoteRepository,
+    private val milestones: MilestoneRepository,
     private val clock: Clock,
     private val random: Random
 ) : ViewModel() {
@@ -72,11 +79,20 @@ class TodayViewModel(
 
     /**
      * Set from a tap on Call or WhatsApp until the user comes back to the app, holding the
-     * reach-out's id once it is saved and the other app opened.
+     * reach-out's id once it is saved and the other app opened, and the milestone it reached,
+     * if one not shown before.
      */
     private val away = MutableStateFlow<Away?>(null)
 
-    private data class Away(val reachOutId: Long? = null)
+    private data class Away(val reachOutId: Long? = null, val milestone: Int? = null)
+
+    private val _milestone = MutableStateFlow<Int?>(null)
+
+    /** The milestone to show full screen, until Keep going. */
+    val milestone: StateFlow<Int?> = _milestone
+
+    /** The reach-out Undo is offered for once the milestone closes. */
+    private var undoAfterMilestone: Long? = null
 
     private val _undo = MutableStateFlow<Long?>(null)
 
@@ -99,8 +115,8 @@ class TodayViewModel(
         reveal,
         reachOuts,
         today,
-        combine(note, away, ::Pair)
-    ) { people, reveal, reachOuts, today, (note, away) ->
+        combine(note, away, milestones.shownFor, ::Triple)
+    ) { people, reveal, reachOuts, today, (note, away, milestoneFor) ->
         if (people == null || reachOuts == null) return@combine null
         val rows = people.map { it.toRow(today, clock.zone) }
         val picked = rows.singleOrNull() ?: rows.find { it.id == reveal.pickedId }
@@ -116,7 +132,8 @@ class TodayViewModel(
                 ReachedOut(
                     person = rows.first { it.id == reachOut.personId },
                     note = note?.takeIf { it.first == reachOut.id }?.second,
-                    noteShown = away == null
+                    // A milestone shows in place of its reach-out's note.
+                    noteShown = away == null && reachOut.id != milestoneFor
                 )
             }
         )
@@ -187,8 +204,10 @@ class TodayViewModel(
         away.value = Away()
         viewModelScope.launch {
             val id = repository.addReachOut(person.id, method)
+            val milestone = milestoneAt(repository.observeReachOuts().first().size)
+                ?.takeIf { it > milestones.lastShown() }
             if (open(person.phoneNumber)) {
-                away.value = Away(id)
+                away.value = Away(id, milestone)
             } else {
                 repository.deleteReachOut(id)
                 away.value = null
@@ -197,13 +216,20 @@ class TodayViewModel(
     }
 
     /**
-     * The app is back on screen: after a reach-out, Undo is offered, once. On a new day, Today
-     * asks the question again.
+     * The app is back on screen: after a reach-out, Undo is offered, once, after its milestone
+     * if it reached one. On a new day, Today asks the question again.
      */
     fun onResume() {
-        away.value?.reachOutId?.let {
+        away.value?.let { (id, milestone) ->
+            if (id == null) return@let
             away.value = null
-            _undo.value = it
+            if (milestone == null) {
+                _undo.value = id
+            } else {
+                _milestone.value = milestone
+                undoAfterMilestone = id
+                viewModelScope.launch { milestones.markShown(milestone, id) }
+            }
         }
         val now = LocalDate.now(clock)
         if (now != today.value) {
@@ -219,6 +245,18 @@ class TodayViewModel(
         if (undo) viewModelScope.launch { repository.deleteReachOut(id) }
     }
 
+    /** Keep going: the milestone closes, and its reach-out can be undone. */
+    fun closeMilestone() {
+        _milestone.value = null
+        _undo.value = undoAfterMilestone ?: return
+        undoAfterMilestone = null
+    }
+
+    /** Debug app only: shows [milestone] without saving anything. */
+    fun showMilestone(milestone: Int) {
+        _milestone.value = milestone
+    }
+
     fun isEvening(): Boolean = isEvening(LocalTime.now(clock))
 
     companion object {
@@ -228,6 +266,7 @@ class TodayViewModel(
                 TodayViewModel(
                     container.peopleRepository,
                     container.noteRepository,
+                    container.milestoneRepository,
                     container.clock,
                     Random.Default
                 )

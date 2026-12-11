@@ -1,0 +1,231 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.ui.stats
+
+import app.brixdorf.beenawhile.MainDispatcherRule
+import app.brixdorf.beenawhile.data.FakePeopleRepository
+import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.ReachOut
+import app.brixdorf.beenawhile.data.ReachOutMethod
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class StatsViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val zone = ZoneId.of("Asia/Kolkata")
+
+    // Thursday 26 Nov 2026, in the last 7 days of November.
+    private val today = LocalDate.of(2026, 11, 26)
+
+    private fun at(text: String): Instant = LocalDateTime.parse(text).atZone(zone).toInstant()
+
+    private fun person(id: Long, name: String, added: String = "2026-06-10T10:00") =
+        Person(id, name, "+44 7700 90000$id", "key-$id", 0, null, at(added))
+
+    private val mom = person(1, "Mom")
+    private val rohan = person(2, "Rohan Nair")
+    private val arjun = person(3, "Arjun Kapoor")
+
+    private var nextId = 1L
+
+    private fun reachOut(
+        personId: Long,
+        time: String,
+        method: ReachOutMethod = ReachOutMethod.CALL
+    ) = ReachOut(nextId++, personId, at(time), method)
+
+    private val start = LocalDate.of(2026, 6, 10)
+
+    private fun state(
+        people: List<Person>,
+        reachOuts: List<ReachOut>,
+        month: YearMonth? = null,
+        start: LocalDate = this.start
+    ) = statsState(people, reachOuts, start, today, zone, month)
+
+    @Test
+    fun thisMonth_countsItsReachOuts_andWhoWasReached() {
+        val reachOuts = listOf(
+            reachOut(1, "2026-10-03T19:00"),
+            reachOut(1, "2026-11-02T19:00"),
+            reachOut(3, "2026-11-05T19:00", ReachOutMethod.WHATSAPP),
+            // Someone since removed still counts.
+            reachOut(9, "2026-11-06T19:00")
+        )
+
+        val month = state(listOf(mom, rohan, arjun), reachOuts).month
+
+        assertEquals(YearMonth.of(2026, 11), month.month)
+        assertEquals(3, month.count)
+        assertEquals(1, month.upFrom)
+        assertEquals(listOf("Mom", "Arjun Kapoor"), month.reached.map { it.displayName })
+        assertEquals(listOf("Rohan Nair"), month.notReached.map { it.displayName })
+        assertTrue(month.showNotYet)
+        assertEquals(2, month.calls)
+        assertEquals(1, month.whatsApp)
+    }
+
+    @Test
+    fun theMonthBars_goBackSixMonths_butNeverBeforeTheStart() {
+        val reachOuts = listOf(reachOut(1, "2026-07-03T19:00"))
+
+        val august = state(listOf(mom), reachOuts, YearMonth.of(2026, 8)).month
+        val november = state(listOf(mom), reachOuts).month
+
+        assertEquals(listOf(6, 7, 8), august.bars.map { it.month.monthValue })
+        assertEquals(listOf(6, 7, 8, 9, 10, 11), november.bars.map { it.month.monthValue })
+        assertEquals(listOf(0, 1, 0, 0, 0, 0), november.bars.map { it.count })
+    }
+
+    @Test
+    fun theMonthSwitch_goesBackToTheStartMonth_andForwardToThisOne() {
+        val reachOuts = listOf(reachOut(1, "2026-07-03T19:00"))
+
+        val november = state(listOf(mom), reachOuts).month
+        val june = state(listOf(mom), reachOuts, YearMonth.of(2026, 6)).month
+
+        assertEquals(YearMonth.of(2026, 10), november.previous)
+        assertNull(november.next)
+        assertNull(june.previous)
+        assertEquals(YearMonth.of(2026, 7), june.next)
+        // An earlier month shows no "Not yet": it is over.
+        assertFalse(june.showNotYet)
+    }
+
+    @Test
+    fun yourCircle_isSortedByName_withWhoIsDrifting() {
+        val reachOuts = listOf(
+            reachOut(1, "2026-11-20T10:00"),
+            reachOut(1, "2026-11-24T10:00"),
+            reachOut(2, "2026-10-01T10:00"),
+            reachOut(3, "2026-11-25T10:00")
+        )
+
+        val circle = state(listOf(mom, rohan, arjun), reachOuts).circle
+
+        assertEquals(
+            listOf("Arjun Kapoor", "Mom", "Rohan Nair"),
+            circle.bars.map {
+                it.person.displayName
+            }
+        )
+        assertEquals(listOf(1, 2, 1), circle.bars.map { it.count })
+        assertEquals(listOf(null, null, 56), circle.bars.map { it.driftingDays })
+        assertEquals(listOf("Rohan Nair"), circle.drifting.map { it.displayName })
+        assertEquals(4, circle.longestGap)
+    }
+
+    @Test
+    fun theYear_isFaintBeforeTheStartAndAfterThisMonth() {
+        val reachOuts = listOf(
+            reachOut(1, "2026-06-12T10:00"),
+            reachOut(1, "2026-09-12T10:00"),
+            reachOut(1, "2026-09-13T10:00")
+        )
+
+        val year = state(listOf(mom, rohan), reachOuts).year
+
+        assertEquals(2026, year.year)
+        assertEquals(3, year.total)
+        assertEquals(YearMonth.of(2026, 6), year.startedIn)
+        assertEquals(
+            listOf(true, true, true, true, true, false, false, false, false, false, false, true),
+            year.bars.map { it.faint }
+        )
+        assertEquals(MonthBar(YearMonth.of(2026, 9), 2), year.best)
+        assertEquals(1, year.reached)
+        assertEquals(2, year.onList)
+    }
+
+    @Test
+    fun theYear_countsOnlyThisYear_andNamesNoStartMonthFromAnEarlierYear() {
+        val reachOuts = listOf(reachOut(1, "2025-12-12T10:00"), reachOut(1, "2026-02-12T10:00"))
+
+        val year = state(listOf(mom), reachOuts, start = LocalDate.of(2025, 12, 1)).year
+
+        assertEquals(1, year.total)
+        assertNull(year.startedIn)
+        assertTrue(year.bars.take(11).none { it.faint })
+    }
+
+    @Test
+    fun theYearsBestMonth_hidesInTheFirstMonth() {
+        val reachOuts = listOf(reachOut(1, "2026-11-12T10:00"))
+
+        val year = state(listOf(mom), reachOuts, start = LocalDate.of(2026, 11, 1)).year
+
+        assertNull(year.best)
+    }
+
+    // The view model
+
+    private fun runWithViewModel(
+        repository: FakePeopleRepository,
+        setup: FakeSetupRepository,
+        block: suspend (StatsViewModel) -> Unit
+    ) = runTest {
+        val clock = Clock.fixed(at("2026-11-26T10:00"), zone)
+        val viewModel = StatsViewModel(repository, setup, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect {}
+        }
+        block(viewModel)
+    }
+
+    @Test
+    fun dayOne_showsUntilTheFirstReachOut() {
+        val repository = FakePeopleRepository(listOf(mom))
+        runWithViewModel(repository, FakeSetupRepository(true, at("2026-11-20T10:00"))) {
+            assertEquals(StatsState.DayOne, it.state.value)
+
+            repository.addReachOut(1, ReachOutMethod.CALL)
+
+            assertTrue(it.state.value is StatsState.Ready)
+        }
+    }
+
+    @Test
+    fun withoutASavedStart_theFirstPersonAddedIsTheStart() {
+        val repository = FakePeopleRepository(listOf(mom)).apply {
+            firstAdded = at("2026-08-04T10:00")
+            reachOuts.value = listOf(reachOut(1, "2026-09-01T10:00"))
+        }
+        runWithViewModel(repository, FakeSetupRepository(done = true)) {
+            val ready = it.state.value as StatsState.Ready
+            assertEquals(YearMonth.of(2026, 8), ready.year.startedIn)
+        }
+    }
+
+    @Test
+    fun showMonth_switchesThisMonth() {
+        val repository = FakePeopleRepository(listOf(mom)).apply {
+            reachOuts.value = listOf(reachOut(1, "2026-09-01T10:00"))
+        }
+        runWithViewModel(repository, FakeSetupRepository(true, at("2026-06-10T10:00"))) {
+            it.showMonth(YearMonth.of(2026, 9))
+
+            val ready = it.state.value as StatsState.Ready
+            assertEquals(1, ready.month.count)
+            assertEquals(YearMonth.of(2026, 9), ready.month.month)
+        }
+    }
+}

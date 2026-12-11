@@ -3,13 +3,21 @@
 
 package app.brixdorf.beenawhile.data
 
+import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Keeps the setup flag in memory, for tests. */
-class FakeSetupRepository(done: Boolean = false) : SetupRepository {
+/** Keeps the setup flag and the start in memory, for tests. */
+class FakeSetupRepository(done: Boolean = false, startedAt: Instant? = null) : SetupRepository {
     override val setupDone = MutableStateFlow(done)
 
-    override suspend fun markSetupDone() {
+    override val startedAt = MutableStateFlow(startedAt)
+
+    override suspend fun markSetupDone(at: Instant) {
         setupDone.value = true
+        markStarted(at)
+    }
+
+    override suspend fun markStarted(at: Instant) {
+        if (startedAt.value == null) startedAt.value = at
     }
 }

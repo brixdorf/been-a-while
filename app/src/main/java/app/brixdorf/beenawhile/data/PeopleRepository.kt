@@ -27,6 +27,9 @@ interface PeopleRepository {
     /** Everyone ever added, people on the list first, then by when they were added. */
     suspend fun knownPeople(): List<KnownPerson>
 
+    /** When the first person was ever added, removed people included; null before anyone. */
+    suspend fun firstAddedAt(): Instant?
+
     /** Every reach-out, removed people's included, oldest first. */
     fun observeReachOuts(): Flow<List<ReachOut>>
 
@@ -60,6 +63,8 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
     override suspend fun knownPeople(): List<KnownPerson> = dao.everyone().map {
         KnownPerson(it.id, it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
     }
+
+    override suspend fun firstAddedAt(): Instant? = dao.firstAddedAt()?.let(Instant::ofEpochMilli)
 
     override fun observeReachOuts(): Flow<List<ReachOut>> = dao.observeReachOuts().map { rows ->
         rows.map { ReachOut(it.id, it.personId, Instant.ofEpochMilli(it.at), it.method) }

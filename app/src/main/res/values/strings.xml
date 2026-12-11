@@ -213,4 +213,95 @@
     <string name="reminders_off_turn_on">Turn them on</string>
     <!-- Read out by screen readers for the X. -->
     <string name="reminders_off_hide">Hide</string>
+    <!-- Spec screens 37 to 41: Stats -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_tab_month">This month</string>
+    <string name="stats_tab_circle">Your circle</string>
+    <string name="stats_tab_year">Year</string>
+    <!-- The months ‹ and › go to, such as "‹ Oct". -->
+    <string name="stats_previous">‹ %1$s</string>
+    <string name="stats_next">%1$s ›</string>
+    <!-- Handwritten. -->
+    <string name="stats_best_month">your best month!</string>
+    <!-- After the big number. -->
+    <plurals name="stats_reach_outs">
+        <item quantity="one">reach-out</item>
+        <item quantity="other">reach-outs</item>
+    </plurals>
+    <!-- %1$d: last month\'s count, shown only when this month is higher. -->
+    <plurals name="stats_reach_outs_up_from">
+        <item quantity="one">reach-out, up from %1$d</item>
+        <item quantity="other">reach-outs, up from %1$d</item>
+    </plurals>
+    <!-- "7 of your 9" is shown in bold. -->
+    <plurals name="stats_reached">
+        <item quantity="one">You reached %1$d of your %2$d person</item>
+        <item quantity="other">You reached %1$d of your %2$d people</item>
+    </plurals>
+    <!-- %1$s: first names, such as "Rohan and Neha". -->
+    <string name="stats_not_yet">Not yet: %1$s</string>
+    <string name="stats_call_one">Call one</string>
+    <!-- Joins names: "Rohan and Neha", and the last two of "Sara, Rohan and Neha". -->
+    <string name="stats_and">%1$s and %2$s</string>
+    <string name="stats_list_separator">, </string>
+    <!-- Above stats_usual_*, which is shown in bold. -->
+    <string name="stats_usually_on">Usually on</string>
+    <string name="stats_usual_weekday_mornings">weekday mornings</string>
+    <string name="stats_usual_weekday_afternoons">weekday afternoons</string>
+    <string name="stats_usual_weekday_evenings">weekday evenings</string>
+    <string name="stats_usual_weekend_mornings">weekend mornings</string>
+    <string name="stats_usual_weekend_afternoons">weekend afternoons</string>
+    <string name="stats_usual_weekend_evenings">weekend evenings</string>
+    <!-- The numbers are shown in bold, the two parts on two lines. -->
+    <plurals name="stats_calls">
+        <item quantity="one">%d call</item>
+        <item quantity="other">%d calls</item>
+    </plurals>
+    <plurals name="stats_on_whatsapp">
+        <item quantity="one">%d on WhatsApp</item>
+        <item quantity="other">%d on WhatsApp</item>
+    </plurals>
+    <!-- Read out by screen readers for the calls bar. -->
+    <string name="stats_calls_and_whatsapp">%1$s, %2$s</string>
+    <string name="stats_since_you_started">Reach-outs since you started</string>
+    <!-- %1$s: first names, such as "Rohan and Neha". "Drifting:" is shown in bold. -->
+    <string name="stats_drifting_label">Drifting:</string>
+    <string name="stats_drifting">%1$s. We\'ll pick them a bit more often.</string>
+    <!-- After the big number. -->
+    <plurals name="stats_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <string name="stats_longest_gap">longest gap you closed</string>
+    <!-- On a drifting person\'s bar: days since their last reach-out. -->
+    <plurals name="stats_days_since">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <!-- %1$s: the month, such as "June". -->
+    <plurals name="stats_this_year_since">
+        <item quantity="one">reach-out this year, since you started in %1$s</item>
+        <item quantity="other">reach-outs this year, since you started in %1$s</item>
+    </plurals>
+    <!-- When the user started in an earlier year. -->
+    <plurals name="stats_this_year">
+        <item quantity="one">reach-out this year</item>
+        <item quantity="other">reach-outs this year</item>
+    </plurals>
+    <!-- %1$s: the month, such as "November". -->
+    <string name="stats_best_month_in">in %1$s, your best month</string>
+    <!-- After "9", with "of 9" in small: %1$d. -->
+    <string name="stats_of">of %1$d</string>
+    <string name="stats_reached_once">people reached at least once</string>
+    <string name="stats_day_one_title">Your story starts with one call</string>
+    <string name="stats_day_one_body">Make your first call and this fills up.</string>
+    <!-- Read out by screen readers for the month bars: "June 9, July 12". -->
+    <string name="stats_month_count">%1$s %2$d</string>
+
+    <!-- Spec screen 41. %1$s: the number in words, such as "Fifty". "reached out" is
+    underlined by a pen. -->
+    <string name="milestone_title_start">%1$s times you</string>
+    <string name="milestone_title_underlined">reached out</string>
+    <string name="milestone_body">%1$s reach-outs that probably made someone\'s day.</string>
+    <string name="milestone_keep_going">Keep going</string>
 </resources>

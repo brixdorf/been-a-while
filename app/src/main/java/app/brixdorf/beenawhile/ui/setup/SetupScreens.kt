@@ -48,12 +48,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -78,6 +76,7 @@ import app.brixdorf.beenawhile.ui.components.PenWriting
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.components.colorIndexOf
+import app.brixdorf.beenawhile.ui.components.drawGlow
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
 import app.brixdorf.beenawhile.ui.components.foldOut
@@ -120,26 +119,9 @@ internal fun SetupFrame(
 private fun Modifier.welcomeBackground(): Modifier {
     val glows = BeenAWhileTheme.extraColors.welcomeGlows
     return background(MaterialTheme.colorScheme.background).drawBehind {
-        // Each glow: its centre, its width and height as parts of the screen, and where it fades out.
-        fun glow(color: Color, center: Offset, width: Float, height: Float, fade: Float) {
-            val radius = size.height * height
-            scale(scaleX = size.width * width / radius, scaleY = 1f, pivot = center) {
-                // The glow's whole circle, so stretching it never shows an edge.
-                drawRect(
-                    Brush.radialGradient(
-                        0f to color,
-                        fade to color.copy(alpha = 0f),
-                        center = center,
-                        radius = radius
-                    ),
-                    topLeft = center - Offset(radius, radius),
-                    size = Size(radius * 2, radius * 2)
-                )
-            }
-        }
-        glow(glows[0], Offset(0f, 0f), 1.2f, 0.7f, 0.62f)
-        glow(glows[1], Offset(size.width * 1.05f, size.height * 0.35f), 1f, 0.6f, 0.58f)
-        glow(glows[2], Offset(size.width * 0.4f, size.height * 1.05f), 1.1f, 0.6f, 0.62f)
+        drawGlow(glows[0], Offset(0f, 0f), 1.2f, 0.7f, 0.62f)
+        drawGlow(glows[1], Offset(size.width * 1.05f, size.height * 0.35f), 1f, 0.6f, 0.58f)
+        drawGlow(glows[2], Offset(size.width * 0.4f, size.height * 1.05f), 1.1f, 0.6f, 0.62f)
     }
 }
 

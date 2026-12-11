@@ -51,6 +51,12 @@ class SampleDataTest {
     }
 
     @Test
+    fun theStart_isWhenTheFirstSamplePersonWasAdded_onlyWhenAdded() = runTest {
+        assertEquals(Instant.parse("2026-10-06T10:00:00Z"), addSampleData(database, clock))
+        assertEquals(null, addSampleData(database, clock))
+    }
+
+    @Test
     fun laterStarts_addNobody_evenAfterRemovingEveryone() = runTest {
         addSampleData(database, clock)
         addSampleData(database, clock)

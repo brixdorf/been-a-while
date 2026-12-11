@@ -185,7 +185,7 @@ fun NotificationsAskRoute(onBack: () -> Unit, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     fun finish() {
         scope.launch {
-            container.setupRepository.markSetupDone()
+            container.setupRepository.markSetupDone(container.clock.instant())
             container.appScope.launch { container.reminders.update() }
             onDone()
         }

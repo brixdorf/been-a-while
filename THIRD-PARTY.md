@@ -45,6 +45,8 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 |---|---|---|---|
 | Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow, the pale leaves are green and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 | Empty circle picture (`app/src/main/res/drawable/illustration_empty_circle.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and the pale leaves are green), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Empty stats picture (`app/src/main/res/drawable/illustration_empty_stats.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Milestone picture (`app/src/main/res/drawable/illustration_milestone.xml`, with a dark mode copy in `drawable-night/` where the pen blue marks are lighter), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 
 ## Build and test tools only (not inside the app)
 

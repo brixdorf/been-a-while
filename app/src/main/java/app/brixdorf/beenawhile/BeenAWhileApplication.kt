@@ -14,7 +14,12 @@ class BeenAWhileApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        MainScope().launch { addSampleData(container.database, container.clock) }
+        MainScope().launch {
+            // Sample people's reach-outs go back two months, so stats start with them.
+            addSampleData(container.database, container.clock)?.let {
+                container.setupRepository.markStarted(it)
+            }
+        }
         ReminderNotifications.createChannel(this)
         // Covers starts after the app was stopped, which cancels its alarm.
         container.appScope.launch { container.reminders.update() }

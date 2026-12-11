@@ -5,6 +5,7 @@ package app.brixdorf.beenawhile.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -17,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,7 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -63,6 +67,8 @@ import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
 import app.brixdorf.beenawhile.ui.setup.RemindersRoute
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
+import app.brixdorf.beenawhile.ui.stats.MilestoneScreen
+import app.brixdorf.beenawhile.ui.stats.StatsRoute
 import app.brixdorf.beenawhile.ui.today.ReachOutUndo
 import app.brixdorf.beenawhile.ui.today.TodayRoute
 import app.brixdorf.beenawhile.ui.today.TodayViewModel
@@ -239,7 +245,7 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
 }
 
 /**
- * The bottom bar and the screen above it. Stats stays blank until it is built. A new
+ * The bottom bar and the screen above it, and a milestone over both when one is reached. A new
  * [reminderTaps] shows Today, ready to reveal.
  */
 @Composable
@@ -256,30 +262,46 @@ private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit) {
     }
     val snackbars = remember { SnackbarHostState() }
     ReachOutUndo(todayViewModel, snackbars)
+    val milestone by todayViewModel.milestone.collectAsStateWithLifecycle()
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbars) { UndoSnackbar(it) } },
-        bottomBar = {
-            BottomBar(current = backStack.last(), onSelect = {
-                backStack[backStack.lastIndex] = it
-            })
-        }
-    ) { padding ->
-        NavDisplay(
-            backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator()
-            ),
-            transitionSpec = { fadeThrough() },
-            entryProvider = entryProvider {
-                entry<TodayKey> { TodayRoute(todayViewModel, onAdd = onAdd) }
-                entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
-                entry<StatsKey> {}
+    Box {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbars) { UndoSnackbar(it) } },
+            bottomBar = {
+                BottomBar(current = backStack.last(), onSelect = {
+                    backStack[backStack.lastIndex] = it
+                })
             }
-        )
+        ) { padding ->
+            NavDisplay(
+                backStack = backStack,
+                onBack = { backStack.removeLastOrNull() },
+                modifier = Modifier.padding(padding),
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator()
+                ),
+                transitionSpec = { fadeThrough() },
+                entryProvider = entryProvider {
+                    entry<TodayKey> { TodayRoute(todayViewModel, onAdd = onAdd) }
+                    entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
+                    entry<StatsKey> {
+                        StatsRoute(
+                            onCallOne = { backStack[backStack.lastIndex] = TodayKey },
+                            // Debug app only.
+                            onMilestone = { todayViewModel.showMilestone(50) }
+                        )
+                    }
+                }
+            )
+        }
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedVisibility(milestone != null, enter = fadeIn(effects), exit = fadeOut(effects)) {
+            // Keeps the number while it fades out.
+            var shown by remember { mutableIntStateOf(0) }
+            milestone?.let { shown = it }
+            MilestoneScreen(shown, onKeepGoing = todayViewModel::closeMilestone)
+        }
     }
 }
 

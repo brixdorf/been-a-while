@@ -39,6 +39,11 @@ class FakePeopleRepository(
 
     override fun observeReachOuts(): Flow<List<ReachOut>> = reachOuts
 
+    /** By default, when the first of the starting people was added. */
+    var firstAdded: Instant? = people.minOfOrNull { it.addedAt }
+
+    override suspend fun firstAddedAt() = firstAdded
+
     override suspend fun addReachOut(personId: Long, method: ReachOutMethod): Long {
         val id = (reachOuts.value.maxOfOrNull { it.id } ?: 0) + 1
         reachOuts.update { it + ReachOut(id, personId, now, method) }

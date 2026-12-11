@@ -309,4 +309,14 @@ class OfflinePeopleRepositoryTest {
             repository.knownPeople()
         )
     }
+
+    @Test
+    fun firstAddedAt_countsRemovedPeople() = runTest {
+        assertEquals(null, repository.firstAddedAt())
+        val first = addPerson("Mom", "2026-06-01T08:00:00Z")
+        addPerson("Priya", "2026-06-03T08:00:00Z")
+        repository.remove(first)
+
+        assertEquals(Instant.parse("2026-06-01T08:00:00Z"), repository.firstAddedAt())
+    }
 }

@@ -101,6 +101,10 @@ interface PersonDao {
         }
     }
 
+    /** When the first person was ever added, removed people included; null before anyone. */
+    @Query("SELECT MIN(addedAt) FROM person")
+    suspend fun firstAddedAt(): Long?
+
     /** Everyone ever added, removed people included. */
     @Query("SELECT COUNT(*) FROM person")
     suspend fun countEveryoneEverAdded(): Int

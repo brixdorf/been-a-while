@@ -1,0 +1,165 @@
+// SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package app.brixdorf.beenawhile.ui.stats
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.components.InkButton
+import app.brixdorf.beenawhile.ui.components.PenStroke
+import app.brixdorf.beenawhile.ui.components.drawGlow
+import app.brixdorf.beenawhile.ui.components.drawPenStroke
+import app.brixdorf.beenawhile.ui.components.rememberDrawIn
+import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+
+/**
+ * Spec screen 41: [milestone] reach-outs, over the whole screen. Keep going and Back both
+ * close it.
+ */
+@Composable
+fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier = Modifier) {
+    BackHandler(onBack = onKeepGoing)
+    val extra = BeenAWhileTheme.extraColors
+    val words = inWords(milestone)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .milestoneBackground()
+            .safeDrawingPadding()
+            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Centred in the room above the button, and scrolls if too tall.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.fillMaxWidth()) {
+                    Image(
+                        painterResource(R.drawable.illustration_milestone),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(294.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(9.dp)
+                            .size(87.dp)
+                            .border(9.dp, extra.badgeHalo, CircleShape)
+                            .padding(9.dp)
+                            .background(extra.badge, CircleShape)
+                            .clearAndSetSemantics {},
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "$milestone",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = extra.onTile
+                        )
+                    }
+                }
+                Title(
+                    start = stringResource(R.string.milestone_title_start, words),
+                    underlined = stringResource(R.string.milestone_title_underlined),
+                    modifier = Modifier.padding(top = 13.dp)
+                )
+                Text(
+                    stringResource(R.string.milestone_body, words),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 18.dp)
+                )
+            }
+        }
+        InkButton(
+            stringResource(R.string.milestone_keep_going),
+            onClick = onKeepGoing,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        )
+    }
+}
+
+/** The spec's wavy pen line under "reached out". */
+private val Underline = PenStroke("M2 6 C 30 2, 60 9, 98 4", 100f, 10f)
+
+/** "Fifty times you reached out", with a pen line drawing itself under "reached out". */
+@Composable
+private fun Title(start: String, underlined: String, modifier: Modifier = Modifier) {
+    val pen = MaterialTheme.colorScheme.tertiary
+    val progress = rememberDrawIn()
+    var box by remember { mutableStateOf<Rect?>(null) }
+    // No-break spaces keep the underlined words on one line.
+    val kept = underlined.replace(' ', '\u00A0')
+    val text = "$start $kept"
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineMedium,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .semantics { heading() }
+            .drawBehind {
+                box?.let { words ->
+                    val height = 13.dp.toPx()
+                    val area = Rect(
+                        words.left,
+                        words.bottom - height / 2,
+                        words.right,
+                        words.bottom + height / 2
+                    )
+                    drawPenStroke(Underline, area, pen, progress.value)
+                }
+            }
+            // Room for the line under the last line of text.
+            .padding(bottom = 6.dp),
+        onTextLayout = { layout ->
+            box = layout.getPathForRange(text.length - kept.length, text.length).getBounds()
+        }
+    )
+}
+
+/** The spec's --g-mile: butter with a peach glow top left and a sky glow bottom right. */
+@Composable
+private fun Modifier.milestoneBackground(): Modifier {
+    val (base, peach, sky, butter) = BeenAWhileTheme.extraColors.milestone
+    return background(base).drawBehind {
+        drawGlow(peach, Offset(size.width * 0.25f, size.height * 0.15f), 0.8f, 0.5f, 0.7f)
+        drawGlow(sky, Offset(size.width * 0.85f, size.height * 0.85f), 0.8f, 0.6f, 0.7f)
+        drawGlow(butter, Offset(size.width * 0.6f, size.height * 0.45f), 0.9f, 0.7f, 0.75f)
+    }
+}

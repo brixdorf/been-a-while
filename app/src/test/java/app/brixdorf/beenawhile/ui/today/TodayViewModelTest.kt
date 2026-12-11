@@ -4,6 +4,7 @@
 package app.brixdorf.beenawhile.ui.today
 
 import app.brixdorf.beenawhile.MainDispatcherRule
+import app.brixdorf.beenawhile.data.FakeMilestoneRepository
 import app.brixdorf.beenawhile.data.FakeNoteRepository
 import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.Person
@@ -75,9 +76,10 @@ class TodayViewModelTest {
         clock: Clock = this.clock,
         repository: FakePeopleRepository = FakePeopleRepository(people.toList()),
         notes: FakeNoteRepository = FakeNoteRepository(),
+        milestones: FakeMilestoneRepository = FakeMilestoneRepository(),
         block: suspend (TodayViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
-        val viewModel = TodayViewModel(repository, notes, clock, random)
+        val viewModel = TodayViewModel(repository, notes, milestones, clock, random)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect {}
         }
@@ -438,6 +440,83 @@ class TodayViewModelTest {
             ) { viewModel, _ ->
                 assertEquals(first, viewModel.state.value!!.reachedOut!!.note)
             }
+        }
+    }
+
+    /** [count] earlier reach-outs to Mom, before today. */
+    private fun reachedBefore(count: Int) = FakePeopleRepository(listOf(mom, priya)).apply {
+        reachOuts.value = (1..count).map {
+            ReachOut(it.toLong(), 1, daysAgo(2), ReachOutMethod.CALL)
+        }
+    }
+
+    @Test
+    fun theTapReachingAMilestone_showsItOnComingBack_inPlaceOfTheNote_thenUndo() {
+        val milestones = FakeMilestoneRepository()
+        runWithViewModel(repository = reachedBefore(49), milestones = milestones) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            assertNull(viewModel.milestone.value)
+
+            viewModel.onResume()
+
+            assertEquals(50, viewModel.milestone.value)
+            assertEquals(50, milestones.shown)
+            assertFalse(viewModel.state.value!!.reachedOut!!.noteShown)
+            assertNull(viewModel.undo.value)
+
+            viewModel.closeMilestone()
+
+            assertNull(viewModel.milestone.value)
+            assertEquals(50L, viewModel.undo.value)
+            assertFalse(viewModel.state.value!!.reachedOut!!.noteShown)
+        }
+    }
+
+    @Test
+    fun aTapNotReachingAMilestone_showsNone() =
+        runWithViewModel(repository = reachedBefore(50)) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+
+            assertNull(viewModel.milestone.value)
+            assertEquals(51L, viewModel.undo.value)
+        }
+
+    @Test
+    fun undoingAMilestone_neitherShowsItAgainNorTakesItBack() {
+        val milestones = FakeMilestoneRepository()
+        runWithViewModel(repository = reachedBefore(9), milestones = milestones) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+            viewModel.closeMilestone()
+            viewModel.closeUndo(undo = true)
+            assertEquals(10, milestones.shown)
+
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+
+            assertNull(viewModel.milestone.value)
+            assertEquals(10, milestones.shown)
+        }
+    }
+
+    @Test
+    fun aMilestone_isCountedFromEveryReachOut_removedPeoplesIncluded() {
+        // 24 reach-outs to someone since removed, then one to Mom: the 25th.
+        val repository = FakePeopleRepository(listOf(mom, priya)).apply {
+            reachOuts.value =
+                (1..24).map { ReachOut(it.toLong(), 9, daysAgo(3), ReachOutMethod.CALL) }
+        }
+        runWithViewModel(repository = repository) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+
+            assertEquals(25, viewModel.milestone.value)
         }
     }
 }
