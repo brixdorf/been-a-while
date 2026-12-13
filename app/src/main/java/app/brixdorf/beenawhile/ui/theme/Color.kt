@@ -25,6 +25,7 @@ val Peach = Color(0xFFF8D5C6)
 
 val ButterDeep = Color(0xFFE9BE3A)
 val SkyDeep = Color(0xFF6FB6E4)
+val MintDeep = Color(0xFF7CC18A)
 
 // The remove icon: the spec's --peach-d (#EF9F86) made darker, same hue, to reach 3:1 on paper.
 val PeachDeep = Color(0xFFE7704B)
@@ -58,11 +59,21 @@ val PeachDDark = Color(0xFFF5A68C)
 val ButterDeepDark = Color(0xFFF3CD57)
 val SkyDeepDark = Color(0xFF8FCAF0)
 val TrackDark = Color(0xFF2E2A2B)
+val MintDeepDark = Color(0xFF8FD49B)
 
 // The welcome screen's glows in dark mode: the spec's sky, peach and butter, mostly see-through.
 val SkyGlowDark = Color(0x42A9D7F3)
 val PeachGlowDark = Color(0x47F6BBA5)
 val ButterGlowDark = Color(0x2EF7DA7A)
+
+// The milestone screen's glows in dark mode: the spec's peach, sky and butter, see-through.
+val PeachMileGlowDark = Color(0x5CF6BBA5)
+val SkyMileGlowDark = Color(0x42A9D7F3)
+val ButterMileGlowDark = Color(0x33F7DA7A)
+
+// The milestone badge's halo: white at 50% in light mode, butter at 18% in dark.
+val BadgeHalo = Color(0x80FFFFFF)
+val BadgeHaloDark = Color(0x2EF7DA7A)
 
 // "Reached out" (the spec's light --ok), with white on it, in both modes: the spec's dark
 // #3F9B66 gives white only 3.4:1.

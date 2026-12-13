@@ -112,6 +112,18 @@ data class ExtraColors(
     val onSwitchOn: Color,
     /** The welcome screen's glows, top left, right and bottom: sky, peach, butter. */
     val welcomeGlows: List<Color>,
+    /** The WhatsApp part of the calls bar (the spec's --mint-d). */
+    val mintDeep: Color,
+    /** The bars on Your circle: the spec's --mint-d in light mode, its bright mint in dark. */
+    val circleBar: Color,
+    /**
+     * The milestone screen's background, then its glows: peach top left, sky bottom right,
+     * butter in the middle.
+     */
+    val milestone: List<Color>,
+    /** The milestone badge, its halo, and its number. */
+    val badge: Color,
+    val badgeHalo: Color,
     /** The WhatsApp button's icon. */
     val whatsApp: Color,
     /** "Reached out" (the spec's --ok); [onOk], its text and icon, on it. */
@@ -137,6 +149,11 @@ private val LightExtraColors = ExtraColors(
     switchOn = Paper,
     onSwitchOn = Ink,
     welcomeGlows = listOf(Sky, Peach, Butter),
+    mintDeep = MintDeep,
+    circleBar = MintDeep,
+    milestone = listOf(Butter, Peach, Sky, Color.Transparent),
+    badge = Paper,
+    badgeHalo = BadgeHalo,
     whatsApp = WhatsAppGreen,
     ok = Ok,
     onOk = Paper,
@@ -159,6 +176,11 @@ private val DarkExtraColors = ExtraColors(
     switchOn = SkyBrightDark,
     onSwitchOn = Ink,
     welcomeGlows = listOf(SkyGlowDark, PeachGlowDark, ButterGlowDark),
+    mintDeep = MintDeepDark,
+    circleBar = MintBrightDark,
+    milestone = listOf(MileDark, PeachMileGlowDark, SkyMileGlowDark, ButterMileGlowDark),
+    badge = ButterBrightDark,
+    badgeHalo = BadgeHaloDark,
     whatsApp = WhatsAppGreenDark,
     ok = Ok,
     onOk = Paper,

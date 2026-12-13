@@ -37,7 +37,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
 
 ## Pictures inside the app
 
@@ -45,12 +45,14 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 |---|---|---|---|
 | Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow, the pale leaves are green and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 | Empty circle picture (`app/src/main/res/drawable/illustration_empty_circle.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and the pale leaves are green), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Empty stats picture (`app/src/main/res/drawable/illustration_empty_stats.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Milestone picture (`app/src/main/res/drawable/illustration_milestone.xml`, with a dark mode copy in `drawable-night/` where the pen blue marks are lighter), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 
 ## Build and test tools only (not inside the app)
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Gradle (and the wrapper in `gradle/wrapper`) | 9.9.3 | Apache 2.0 | https://github.com/gradle/gradle |
+| Gradle (and the wrapper in `gradle/wrapper`) | 9.9.4 | Apache 2.0 | https://github.com/gradle/gradle |
 | Android Gradle Plugin | 9.5.3 | Apache 2.0 | https://developer.android.com/build/releases/gradle-plugin |
 | Foojay Toolchains Plugin | 1.0.0 | Apache 2.0 | https://github.com/gradle/foojay-toolchains |
 | KSP (Kotlin Symbol Processing) | 2.3.15 | Apache 2.0 | https://github.com/google/ksp |
@@ -63,7 +65,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Compose UI Test (ui-test-junit4, ui-test-manifest, ui-tooling) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | Robolectric | 4.18.1 | MIT | https://github.com/robolectric/robolectric |
 | kotlinx.coroutines test | 1.11.0 | Apache 2.0 | https://github.com/Kotlin/kotlinx.coroutines |
-| Roborazzi (Gradle plugin and library) | 1.81.0 | Apache 2.0 | https://github.com/takahirom/roborazzi |
+| Roborazzi (Gradle plugin and library) | 1.82.0 | Apache 2.0 | https://github.com/takahirom/roborazzi |
 
 ## Pictures in this repository only (not inside the app)
 

@@ -5,7 +5,8 @@ package app.brixdorf.beenawhile
 
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import java.time.Clock
+import java.time.Instant
 
 /** Release builds have no sample people; the debug build's version adds them. */
 @Suppress("UNUSED_PARAMETER")
-suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock) = Unit
+suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock): Instant? = null

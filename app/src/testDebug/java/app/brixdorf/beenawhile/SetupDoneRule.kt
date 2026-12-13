@@ -17,6 +17,6 @@ const val APP_START_MILLIS = 5_000L
 class SetupDoneRule : ExternalResource() {
     override fun before() = runBlocking {
         ApplicationProvider.getApplicationContext<BeenAWhileApplication>()
-            .container.setupRepository.markSetupDone()
+            .container.let { it.setupRepository.markSetupDone(it.clock.instant()) }
     }
 }

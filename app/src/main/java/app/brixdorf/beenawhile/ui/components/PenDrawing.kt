@@ -190,15 +190,22 @@ fun CircledHeading(
 private const val CIRCLE_REACH_X = 0.55f
 private const val CIRCLE_REACH_Y = 0.6f
 
-/** Text in pen blue that writes itself in from left to right, like a pen writing. */
+/**
+ * Text in pen blue (or [color]) that writes itself in from left to right, like a pen writing.
+ */
 @Composable
-fun PenWriting(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+fun PenWriting(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.tertiary
+) {
     val progress = rememberDrawIn(durationMillis = 1000)
     val edge = with(LocalDensity.current) { 24.dp.toPx() }
     Text(
         text,
         style = style,
-        color = MaterialTheme.colorScheme.tertiary,
+        color = color,
         textAlign = TextAlign.Center,
         modifier = modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

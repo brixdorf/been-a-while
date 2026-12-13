@@ -12,21 +12,23 @@ import app.brixdorf.beenawhile.data.local.PersonEntity
 import app.brixdorf.beenawhile.data.local.ReachOutEntity
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 /**
  * Debug builds only: fills an empty database with the people from the design spec,
  * until adding people exists. Numbers are from a range kept for TV and films (+44 7700 900xxx).
+ * Returns when the first of them was added, as the start for stats, or null if nobody was.
  */
-suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock) {
+suspend fun addSampleData(database: BeenAWhileDatabase, clock: Clock): Instant? {
     val dao = database.personDao()
     // One transaction, so the list shows all six at once.
-    database.useWriterConnection { connection ->
+    return database.useWriterConnection { connection ->
         connection.immediateTransaction { addSamplePeople(dao, clock) }
     }
 }
 
-private suspend fun addSamplePeople(dao: PersonDao, clock: Clock) {
-    if (dao.countEveryoneEverAdded() > 0) return
+private suspend fun addSamplePeople(dao: PersonDao, clock: Clock): Instant? {
+    if (dao.countEveryoneEverAdded() > 0) return null
     val now = clock.instant()
     // Name, reach-outs, days since the last one.
     val samples = listOf(
@@ -57,4 +59,5 @@ private suspend fun addSamplePeople(dao: PersonDao, clock: Clock) {
             )
         }
     }
+    return now.minus(Duration.ofDays(60))
 }

@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +37,20 @@ import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
 import app.brixdorf.beenawhile.ui.setup.RemindersScreen
 import app.brixdorf.beenawhile.ui.setup.RemindersState
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
+import app.brixdorf.beenawhile.ui.stats.BackInTouch
+import app.brixdorf.beenawhile.ui.stats.CircleBar
+import app.brixdorf.beenawhile.ui.stats.CircleStats
+import app.brixdorf.beenawhile.ui.stats.DayMemory
+import app.brixdorf.beenawhile.ui.stats.DayPart
+import app.brixdorf.beenawhile.ui.stats.MilestoneScreen
+import app.brixdorf.beenawhile.ui.stats.MonthBar
+import app.brixdorf.beenawhile.ui.stats.MonthStats
+import app.brixdorf.beenawhile.ui.stats.MoreOftenRow
+import app.brixdorf.beenawhile.ui.stats.StatsScreen
+import app.brixdorf.beenawhile.ui.stats.StatsState
+import app.brixdorf.beenawhile.ui.stats.UsualTime
+import app.brixdorf.beenawhile.ui.stats.YearBar
+import app.brixdorf.beenawhile.ui.stats.YearStats
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.today.Note
 import app.brixdorf.beenawhile.ui.today.NoteKind
@@ -43,6 +59,8 @@ import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
@@ -198,6 +216,125 @@ abstract class ScreenshotTest(private val mode: String) {
 
     @Test
     fun todayRemindersOff() = today("today_reminders_off", TodayState(people, null, 0), true)
+
+    // Spec screens 37 to 41, with the spec's numbers.
+
+    private fun row(id: Long, name: String, colorIndex: Int) =
+        PersonRow(id, name, name, name.take(1), colorIndex, 0, null)
+
+    private val statsPeople = listOf(
+        row(1, "Mom", 0),
+        row(2, "Priya", 1),
+        row(3, "Arjun", 2),
+        row(4, "Sara", 0),
+        row(5, "Kabir", 2),
+        row(6, "Tara", 3),
+        row(7, "Dev", 1),
+        row(8, "Rohan", 3),
+        row(9, "Neha", 1)
+    )
+
+    private val november = YearMonth.of(2026, 11)
+
+    private val statsReady = StatsState.Ready(
+        month = MonthStats(
+            month = november,
+            count = 25,
+            upFrom = 17,
+            best = true,
+            bars = listOf(9, 12, 11, 15, 17, 25).mapIndexed { i, count ->
+                MonthBar(YearMonth.of(2026, 6 + i), count)
+            },
+            usual = UsualTime(weekends = false, DayPart.EVENINGS),
+            calls = 18,
+            whatsApp = 7,
+            previous = YearMonth.of(2026, 10),
+            next = null,
+            backInTouch = BackInTouch(listOf(statsPeople[2], statsPeople[3]), 61),
+            firsts = listOf(statsPeople[5], statsPeople[6]),
+            moreOften = MoreOftenRow(statsPeople[1], 4, 1)
+        ),
+        circle = CircleStats(
+            bars = listOf(
+                CircleBar(statsPeople[2], 4, null),
+                CircleBar(statsPeople[4], 5, null),
+                CircleBar(statsPeople[0], 12, null),
+                CircleBar(statsPeople[8], 1, 41),
+                CircleBar(statsPeople[1], 6, null),
+                CircleBar(statsPeople[7], 2, 35),
+                CircleBar(statsPeople[3], 3, null)
+            ),
+            longestGap = 61
+        ),
+        year = YearStats(
+            year = 2026,
+            total = 89,
+            startedIn = YearMonth.of(2026, 6),
+            bars = (1..12).map {
+                val counts = mapOf(6 to 9, 7 to 12, 8 to 11, 9 to 15, 10 to 17, 11 to 25)
+                YearBar(YearMonth.of(2026, it), counts[it] ?: 0, faint = it !in 6..11)
+            },
+            best = MonthBar(november, 25),
+            reached = 9,
+            onList = 9,
+            backInTouchTimes = 6,
+            backInTouch = listOf(2, 3, 7, 8, 4).map { statsPeople[it] },
+            everyDays = 2,
+            fullestDay = DayMemory(LocalDate.of(2026, 11, 8), statsPeople.take(3))
+        )
+    )
+
+    protected fun stats(name: String, tab: Int, state: StatsState = statsReady) = capture(name) {
+        StatsScreen(state, onShowMonth = {}, startTab = tab)
+    }
+
+    @Test
+    fun statsMonth() = stats("stats_month", 0)
+
+    @Test
+    fun statsCircle() = stats("stats_circle", 1)
+
+    @Test
+    fun statsYear() = stats("stats_year", 2)
+
+    /** Nothing to show yet but the totals, as in the first days. */
+    @Test
+    fun statsYearFewReachOuts() = stats(
+        "stats_year_few",
+        2,
+        statsReady.copy(
+            year = statsReady.year.copy(
+                best = null,
+                backInTouchTimes = 0,
+                backInTouch = emptyList(),
+                everyDays = null,
+                fullestDay = null
+            )
+        )
+    )
+
+    /** The tabs' box halfway to Year, its corners as round as at rest. */
+    @Test
+    fun statsTabsSliding() {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            BeenAWhileTheme {
+                Surface { StatsScreen(statsReady, onShowMonth = {}) }
+            }
+        }
+        composeTestRule.mainClock.advanceTimeBy(2_000)
+        composeTestRule.onNode(hasText("Year") and isSelectable()).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(96)
+        composeTestRule.waitForIdle()
+        captureScreenRoboImage("stats_tabs_sliding_$mode.png")
+    }
+
+    @Test
+    fun statsDayOne() = stats("stats_day_one", 0, StatsState.DayOne)
+
+    @Test
+    fun milestone() = capture("milestone") { MilestoneScreen(50, onKeepGoing = {}) }
 
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
