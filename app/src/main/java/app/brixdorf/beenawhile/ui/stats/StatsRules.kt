@@ -194,6 +194,9 @@ fun everyDays(count: Int, start: LocalDate, today: LocalDate): Int? {
     return (days.toDouble() / count).roundToInt().coerceAtLeast(1)
 }
 
-/** The milestone [count] reach-outs reach: 10, 25, 50, 100, then every 100. Null otherwise. */
-fun milestoneAt(count: Int): Int? =
-    count.takeIf { it in setOf(10, 25, 50) || (it >= 100 && it % 100 == 0) }
+/** Milestones are 10, 25, 50, 100, then every 50: the highest [count] has reached, or 0. */
+fun latestMilestone(count: Int): Int =
+    if (count >= 100) count - count % 50 else listOf(50, 25, 10).find { count >= it } ?: 0
+
+/** The milestone that [count] reach-outs land on exactly. Null otherwise. */
+fun milestoneAt(count: Int): Int? = count.takeIf { it > 0 && it == latestMilestone(it) }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -89,11 +90,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -105,7 +108,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.reminders.ChosenTime
-import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
@@ -166,7 +168,7 @@ fun RemindersScreen(
     onStyle: (ReminderStyle) -> Unit,
     onChangeTimesAWeek: (Int) -> Unit,
     onToggle: (TimeOfDay) -> Unit,
-    onSaveTimes: (ChosenTime?, Set<DayOfWeek>, LocalTime, String) -> Unit,
+    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
     onDelete: (ChosenTime) -> Unit,
     onContinue: () -> Unit,
     onOpenExactSettings: () -> Unit,
@@ -349,6 +351,21 @@ internal val TimeOfDay.icon: Int
         TimeOfDay.EVENINGS -> R.drawable.ic_sunset_2
     }
 
+/** "8 to 11 AM", or "08:00 to 11:00" on phones set to 24 hours. Both ends share AM or PM. */
+@Composable
+private fun TimeOfDay.hours(): String {
+    val clock = rememberClockTime()
+    if (DateFormat.is24HourFormat(LocalContext.current)) {
+        return stringResource(R.string.reminders_slot_hours, clock.format(start), clock.format(end))
+    }
+    val hour = rememberTimeFormat("h", "H")
+    return stringResource(
+        R.string.reminders_slot_hours,
+        DateTimeFormatter.ofPattern("h", locale()).format(start),
+        (if (end.minute == 0) hour else clock).format(end)
+    )
+}
+
 /** A paper card with a hairline (the spec's freq, week and slots). */
 @Composable
 private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -461,7 +478,7 @@ private fun TimeOfDayChip(timeOfDay: TimeOfDay, selected: Boolean, onToggle: (Ti
 @Composable
 internal fun ChosenTimes(
     settings: ReminderSettings,
-    onSaveTimes: (ChosenTime?, Set<DayOfWeek>, LocalTime, String) -> Unit,
+    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
     onDelete: (ChosenTime) -> Unit
 ) {
     // Null: no sheet. A sheet with no time in it adds one.
@@ -470,7 +487,7 @@ internal fun ChosenTimes(
         Column {
             Slots(
                 settings.chosenTimes,
-                settings.quietHours,
+                settings::isQuiet,
                 onEdit = { editing = TimeSheet(it) }
             )
             AddTimeRow(
@@ -483,7 +500,7 @@ internal fun ChosenTimes(
         TimeSheet(
             original = sheet.original,
             onClose = { editing = null },
-            onSave = { days, time, note -> onSaveTimes(sheet.original, days, time, note) },
+            onSave = { added -> onSaveTimes(sheet.original, added) },
             onDelete = { sheet.original?.let(onDelete) }
         )
     }
@@ -494,7 +511,11 @@ internal fun ChosenTimes(
  * in at its place.
  */
 @Composable
-private fun Slots(times: List<ChosenTime>, quietHours: QuietHours, onEdit: (ChosenTime) -> Unit) {
+private fun Slots(
+    times: List<ChosenTime>,
+    isQuiet: (ChosenTime) -> Boolean,
+    onEdit: (ChosenTime) -> Unit
+) {
     val rows = remember { mutableStateListOf(*times.toTypedArray()) }
     val current by rememberUpdatedState(times)
     LaunchedEffect(times) {
@@ -526,7 +547,7 @@ private fun Slots(times: List<ChosenTime>, quietHours: QuietHours, onEdit: (Chos
                     SlotRow(
                         time,
                         colorIndex = times.indexOf(time).coerceAtLeast(0),
-                        quiet = time.time in quietHours,
+                        quiet = isQuiet(time),
                         onEdit
                     )
                 }
@@ -543,9 +564,9 @@ private fun SlotRow(
     onEdit: (ChosenTime) -> Unit
 ) {
     val extra = BeenAWhileTheme.extraColors
-    val clock = rememberClockTime()
     val locale = locale()
-    val shownTime = clock.format(time.time)
+    val shownTime = time.slot?.let { stringResource(it.label) }
+        ?: rememberClockTime().format(time.time)
     Row(
         modifier = Modifier.padding(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -578,6 +599,13 @@ private fun SlotRow(
                 ),
                 fontWeight = FontWeight.Bold
             )
+            time.slot?.let {
+                Text(
+                    it.hours(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (time.note.isNotBlank()) {
                 Text(
                     time.note,
@@ -686,7 +714,7 @@ internal fun Modifier.field(color: Color, hair: Color) = this
 private fun TimeSheet(
     original: ChosenTime?,
     onClose: () -> Unit,
-    onSave: (Set<DayOfWeek>, LocalTime, String) -> Unit,
+    onSave: (List<ChosenTime>) -> Unit,
     onDelete: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -694,7 +722,11 @@ private fun TimeSheet(
     val colors = MaterialTheme.colorScheme
     val clock = rememberClockTime()
     var days by rememberSaveable { mutableStateOf(listOfNotNull(original?.day)) }
-    var time by rememberSaveable { mutableStateOf(original?.time ?: LocalTime.of(19, 0)) }
+    var time by rememberSaveable {
+        mutableStateOf(original?.takeIf { it.slot == null }?.time ?: LocalTime.of(19, 0))
+    }
+    // Null: the exact time.
+    var slot by rememberSaveable { mutableStateOf(original?.slot) }
     var note by rememberSaveable { mutableStateOf(original?.note.orEmpty()) }
     var picking by rememberSaveable { mutableStateOf(false) }
 
@@ -730,25 +762,46 @@ private fun TimeSheet(
             }
         }
         FieldLabel(R.string.time_sheet_time)
-        Row(
-            modifier = Modifier
-                .field(colors.background, colors.outlineVariant)
-                .clickable(role = Role.Button) { picking = true }
-                .padding(horizontal = 18.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                clock.format(time),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                painterResource(R.drawable.ic_clock),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(23.dp)
-            )
+            TimeOption(
+                selected = slot == null,
+                onClick = { picking = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        clock.format(time),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_clock),
+                        contentDescription = null,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+            }
+            val slots: @Composable (Modifier) -> Unit = { modifier ->
+                TimeOfDay.entries.forEach {
+                    TimeOption(slot == it, onClick = { slot = it }, modifier) { SlotOption(it) }
+                }
+            }
+            if (LocalDensity.current.fontScale >= 1.5f) {
+                // Side by side, the names wouldn't fit on a line.
+                slots(Modifier.fillMaxWidth())
+            } else {
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) { slots(Modifier.weight(1f).fillMaxHeight()) }
+            }
         }
         FieldLabel(R.string.time_sheet_note)
         BasicTextField(
@@ -778,7 +831,9 @@ private fun TimeSheet(
                 }
             }
         )
-        val save = { close { onSave(days.toSet(), time, note) } }
+        val save = {
+            close { onSave(days.map { ChosenTime(it, slot?.start ?: time, note.trim(), slot) }) }
+        }
         if (original == null) {
             InkButton(
                 stringResource(R.string.time_sheet_add),
@@ -808,7 +863,63 @@ private fun TimeSheet(
     }
 
     if (picking) {
-        ClockDialog(time, onPicked = { time = it }, onClose = { picking = false })
+        ClockDialog(
+            time,
+            onPicked = {
+                time = it
+                slot = null
+            },
+            onClose = { picking = false }
+        )
+    }
+}
+
+/** A way to set the time in the sheet: filled with sky when it is the one used, as the chips. */
+@Composable
+private fun TimeOption(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val extra = BeenAWhileTheme.extraColors
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) extra.avatars[0] else colors.background,
+        contentColor = if (selected) extra.onTile else colors.onSurface,
+        border = BorderStroke(1.5.dp, if (selected) extra.skyDeep else colors.outlineVariant),
+        modifier = modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+        content = content
+    )
+}
+
+/** A time slot's icon, name and hours. */
+@Composable
+private fun SlotOption(slot: TimeOfDay) {
+    Column(
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+    ) {
+        Icon(
+            painterResource(slot.icon),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            stringResource(slot.label),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            slot.hours(),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -1082,7 +1193,7 @@ private fun RemindersPreview() {
                 onStyle = {},
                 onChangeTimesAWeek = {},
                 onToggle = {},
-                onSaveTimes = { _, _, _, _ -> },
+                onSaveTimes = { _, _ -> },
                 onDelete = {},
                 onContinue = {},
                 onOpenExactSettings = {},

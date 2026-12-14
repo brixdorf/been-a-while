@@ -2,7 +2,8 @@
 
 Been a While is licensed under GPL-3.0-or-later (see `LICENSE`).
 It uses the following software by others. The app's "About and licences" screen
-lists every library inside the app, including the ones these pull in.
+lists every library inside the app, including the ones these pull in. The `licences/`
+folder holds the full licence texts and goes into the app as it is.
 
 ## Inside the app
 
@@ -37,7 +38,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge, settings, calendar-repeat, battery-2, sun-moon, chevron-right, alarm, arrows-shuffle, bell-off, bell-ringing, calendar-event, clock, coffee, minus, moon-stars, pencil, share, sunset-2, trending-up, alert-circle, cloud-upload, file-export, file-import), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge, settings, calendar-repeat, battery-2, sun-moon, chevron-right, alarm, arrows-shuffle, bell-off, bell-ringing, calendar-event, clock, coffee, minus, moon-stars, pencil, share, sunset-2, trending-up, alert-circle, cloud-upload, file-export, file-import, brand-github, chart-line, eye-off, license, lock, message, shield-lock), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
 
 ## Pictures inside the app
 
@@ -67,6 +68,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Compose UI Test (ui-test-junit4, ui-test-manifest, ui-tooling) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |
 | Robolectric | 4.18.1 | MIT | https://github.com/robolectric/robolectric |
 | kotlinx.coroutines test | 1.11.0 | Apache 2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| AboutLibraries (Gradle plugin, which lists the libraries inside the app for its "About and licences" screen) | 15.3.0 | Apache 2.0 | https://github.com/mikepenz/AboutLibraries |
 | Roborazzi (Gradle plugin and library) | 1.82.0 | Apache 2.0 | https://github.com/takahirom/roborazzi |
 
 ## Pictures in this repository only (not inside the app)

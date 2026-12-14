@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,6 +103,7 @@ import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
+import app.brixdorf.beenawhile.ui.components.AppIcon
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.IconSquareButton
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -326,16 +325,7 @@ private fun AppMark(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        // The icon's layers are 108 units wide; the middle 72 show, as on the home screen.
-        Box(Modifier.size(31.dp).clip(RoundedCornerShape(9.dp))) {
-            listOf(R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground).forEach {
-                Image(
-                    painterResource(it),
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.Center).requiredSize(46.5.dp)
-                )
-            }
-        }
+        AppIcon(size = 31.dp, corner = 9.dp)
         Text(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineSmall.copy(

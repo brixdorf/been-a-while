@@ -82,7 +82,10 @@ class SettingsLinks(
     /** Your times; true when switching to I choose, false to change them. */
     val yourTimes: (switching: Boolean) -> Unit = {},
     val batteryHelp: () -> Unit = {},
-    val backup: () -> Unit = {}
+    val backup: () -> Unit = {},
+    val feedback: () -> Unit = {},
+    val privacy: () -> Unit = {},
+    val about: () -> Unit = {}
 )
 
 /** Spec screens 42 to 53. */
@@ -292,6 +295,28 @@ fun SettingsScreen(
                 extra.mint,
                 stringResource(R.string.backup_title),
                 onClick = links.backup
+            )
+        }
+        SettingsGroup(stringResource(R.string.settings_about)) {
+            LinkRow(
+                R.drawable.ic_message,
+                extra.mint,
+                stringResource(R.string.feedback_title),
+                onClick = links.feedback
+            )
+            RowDivider()
+            LinkRow(
+                R.drawable.ic_shield_lock,
+                extra.sky,
+                stringResource(R.string.privacy_title),
+                onClick = links.privacy
+            )
+            RowDivider()
+            LinkRow(
+                R.drawable.ic_license,
+                extra.butter,
+                stringResource(R.string.about_title),
+                onClick = links.about
             )
         }
         Text(

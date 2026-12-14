@@ -10,6 +10,7 @@ import app.brixdorf.beenawhile.data.SurprisePlan
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters.previousOrSame
 import kotlin.random.Random
@@ -55,7 +56,11 @@ class ReminderScheduler(
             }
         }
         val next = when (settings.style) {
-            ReminderStyle.CHOOSE -> nextChosenTime(settings.chosenTimes, now)
+            ReminderStyle.CHOOSE -> listOfNotNull(
+                nextChosenTime(settings.chosenTimes, now),
+                nextInSlot(settings, now)
+            ).minOrNull()
+
             ReminderStyle.SURPRISE -> nextSurprise(settings, now)
         }
         if (next == null) cancelAlarm() else setAlarm(next.toInstant())
@@ -66,32 +71,49 @@ class ReminderScheduler(
         setAlarm(clock.instant().plusSeconds(10))
     }
 
-    private suspend fun latestReminder(settings: ReminderSettings, now: ZonedDateTime): Instant? =
-        when (settings.style) {
-            ReminderStyle.CHOOSE -> latestChosenTime(settings.chosenTimes, now)?.toInstant()
+    /** The last reminder at or before [now]; only I choose has any outside the plan. */
+    private suspend fun latestReminder(settings: ReminderSettings, now: ZonedDateTime): Instant? {
+        val planned = repository.plan()?.times
+            ?.map { it.atZone(now.zone).toInstant() }
+            ?.lastOrNull { !it.isAfter(now.toInstant()) }
+        val chosen = latestChosenTime(settings.chosenTimes, now)?.toInstant()
+            ?.takeIf { settings.style == ReminderStyle.CHOOSE }
+        return listOfNotNull(planned, chosen).maxOrNull()
+    }
 
-            ReminderStyle.SURPRISE -> repository.plan()?.times
-                ?.map { it.atZone(now.zone).toInstant() }
-                ?.lastOrNull { !it.isAfter(now.toInstant()) }
-        }
-
-    /**
-     * The next Surprise me reminder, from this week's plan, made now if there is none (for the
-     * rest of the week), or else from next week's, made when this week's are all past.
-     */
     private suspend fun nextSurprise(
         settings: ReminderSettings,
         now: ZonedDateTime
     ): ZonedDateTime? {
+        val lastShown = repository.lastShown()?.atZone(now.zone)?.toLocalDate()
+        return nextPlanned(now) { planWeek(it, settings, random, lastShown) }
+    }
+
+    private suspend fun nextInSlot(settings: ReminderSettings, now: ZonedDateTime): ZonedDateTime? {
+        if (settings.chosenTimes.none { it.slot != null }) return null
+        val lastShown = repository.lastShown()?.atZone(now.zone)?.toLocalDateTime()
+        return nextPlanned(now) { planSlots(it, settings, lastShown, random) }
+    }
+
+    /**
+     * The next reminder at a random time, from this week's plan, made now if there is none (for
+     * the rest of the week), or else from next week's, made when this week's are all past.
+     * [planFrom] plans the rest of the week from a moment in it.
+     */
+    private suspend fun nextPlanned(
+        now: ZonedDateTime,
+        planFrom: (LocalDateTime) -> List<LocalDateTime>
+    ): ZonedDateTime? {
         val thisWeek = now.toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
         var plan = repository.plan()?.takeIf { it.week >= thisWeek }
-            ?: SurprisePlan(thisWeek, planWeek(now.toLocalDateTime(), settings, random))
-                .also { repository.savePlan(it) }
+            ?: SurprisePlan(thisWeek, planFrom(now.toLocalDateTime())).also {
+                repository.savePlan(it)
+            }
         fun SurprisePlan.next() = times.map { it.atZone(now.zone) }.firstOrNull { it.isAfter(now) }
         plan.next()?.let { return it }
         if (plan.week > thisWeek) return null
         val nextWeek = thisWeek.plusWeeks(1)
-        plan = SurprisePlan(nextWeek, planWeek(nextWeek.atStartOfDay(), settings, random))
+        plan = SurprisePlan(nextWeek, planFrom(nextWeek.atStartOfDay()))
         repository.savePlan(plan)
         return plan.next()
     }

@@ -26,7 +26,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** One week of Surprise me reminders: the [week]'s Monday, and the [times], in order. */
+/**
+ * One week of reminders at random times, for Surprise me or for I choose's time slots: the
+ * [week]'s Monday, and the [times], in order.
+ */
 data class SurprisePlan(val week: LocalDate, val times: List<LocalDateTime>)
 
 /**
@@ -36,7 +39,7 @@ data class SurprisePlan(val week: LocalDate, val times: List<LocalDateTime>)
 interface ReminderRepository {
     val settings: Flow<ReminderSettings>
 
-    /** Saves [settings]; a Surprise me plan made with the old ones is dropped. */
+    /** Saves [settings]; a plan made with the old ones is dropped. */
     suspend fun save(settings: ReminderSettings)
 
     /** True once reminders came at the user's own times, which are kept from then on. */
@@ -73,7 +76,8 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
     private val timesAWeekKey = intPreferencesKey("reminder_times_a_week")
     private val timesOfDayKey = stringSetPreferencesKey("reminder_times_of_day")
 
-    // Each "MONDAY|19:30|note"; the note may hold anything, so it comes last.
+    // Each "MONDAY|19:30|note", or "MONDAY|EVENINGS|note" for a time slot; the note may hold
+    // anything, so it comes last.
     private val chosenTimesKey = stringSetPreferencesKey("reminder_chosen_times")
     private val timesChosenKey = booleanPreferencesKey("reminder_times_chosen")
     private val quietStartKey = stringPreferencesKey("quiet_start")
@@ -99,7 +103,12 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             chosenTimes = saved[chosenTimesKey]
                 ?.map { line ->
                     val (day, time, note) = line.split('|', limit = 3)
-                    ChosenTime(DayOfWeek.valueOf(day), LocalTime.parse(time), note)
+                    val slot = TimeOfDay.entries.find { it.name == time }
+                    if (slot != null) {
+                        ChosenTime(DayOfWeek.valueOf(day), slot, note)
+                    } else {
+                        ChosenTime(DayOfWeek.valueOf(day), LocalTime.parse(time), note)
+                    }
                 }
                 ?.sortedWith(chosenTimeOrder)
                 ?: defaults.chosenTimes
@@ -119,7 +128,9 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             saved[timesAWeekKey] = settings.timesAWeek
             saved[timesOfDayKey] = settings.timesOfDay.mapTo(HashSet()) { it.name }
             saved[chosenTimesKey] =
-                settings.chosenTimes.mapTo(HashSet()) { "${it.day}|${it.time}|${it.note}" }
+                settings.chosenTimes.mapTo(HashSet()) {
+                    "${it.day}|${it.slot ?: it.time}|${it.note}"
+                }
             saved.remove(planWeekKey)
             saved.remove(planTimesKey)
         }

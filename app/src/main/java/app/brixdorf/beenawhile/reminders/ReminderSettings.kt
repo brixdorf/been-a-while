@@ -9,7 +9,7 @@ import java.time.LocalTime
 /** How reminders are timed: at random each week, or at times the user picked. */
 enum class ReminderStyle { SURPRISE, CHOOSE }
 
-/** The parts of the day Surprise me picks from: from [start], up to but not including [end]. */
+/** A part of the day a reminder can come in at random: from [start], up to but not including [end]. */
 enum class TimeOfDay(val start: LocalTime, val end: LocalTime) {
     MORNINGS(LocalTime.of(8, 0), LocalTime.of(11, 0)),
     AFTERNOON(LocalTime.of(12, 0), LocalTime.of(16, 0)),
@@ -31,11 +31,22 @@ data class QuietHours(
     }
 }
 
-/** One "I choose" reminder: every week on [day] at [time], with the user's [note], if any. */
-data class ChosenTime(val day: DayOfWeek, val time: LocalTime, val note: String = "")
+/**
+ * One "I choose" reminder: every week on [day] at [time], with the user's [note], if any. With
+ * a [slot], it comes at a random time inside that instead, and [time] is the slot's start.
+ */
+data class ChosenTime(
+    val day: DayOfWeek,
+    val time: LocalTime,
+    val note: String = "",
+    val slot: TimeOfDay? = null
+) {
+    constructor(day: DayOfWeek, slot: TimeOfDay, note: String = "") :
+        this(day, slot.start, note, slot)
+}
 
 /** In the order the week runs, Monday first. */
-val chosenTimeOrder = compareBy<ChosenTime>({ it.day }, { it.time }, { it.note })
+val chosenTimeOrder = compareBy<ChosenTime>({ it.day }, { it.time }, { it.slot }, { it.note })
 
 data class ReminderSettings(
     val style: ReminderStyle = ReminderStyle.SURPRISE,
@@ -47,6 +58,19 @@ data class ReminderSettings(
     /** The [timesOfDay] that quiet hours leave at least a minute of. */
     fun withRoom(timesOfDay: Set<TimeOfDay> = this.timesOfDay): Set<TimeOfDay> =
         timesOfDay.filterTo(LinkedHashSet()) { it.minutes().any { time -> time !in quietHours } }
+
+    /** Whether quiet hours cover all of [chosen], so it never shows. */
+    fun isQuiet(chosen: ChosenTime): Boolean = if (chosen.slot ==
+        null
+    ) {
+        chosen.time in quietHours
+    } else {
+        withRoom(setOf(chosen.slot)).isEmpty()
+    }
+
+    /** Whether reminders come at exact times, which Android may need a switch for. */
+    val needExactAlarms: Boolean
+        get() = style == ReminderStyle.CHOOSE && chosenTimes.any { it.slot == null }
 
     /** With Surprise me, in times of day that have room outside quiet hours, if any do. */
     fun asSurprise(): ReminderSettings = copy(

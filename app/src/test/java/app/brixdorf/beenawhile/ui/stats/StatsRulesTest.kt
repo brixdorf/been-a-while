@@ -373,12 +373,12 @@ class StatsRulesTest {
     // Milestones
 
     @Test
-    fun milestones_are10_25_50_100_thenEvery100() {
-        val milestones = (1..1000).mapNotNull(::milestoneAt)
+    fun milestones_are10_25_50_100_thenEvery50() {
+        val milestones = listOf(10, 25, 50, 100, 150, 200, 250, 300)
 
-        assertEquals(
-            listOf(10, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000),
-            milestones
-        )
+        assertEquals(milestones, (0..300).mapNotNull(::milestoneAt))
+        assertEquals(listOf(0) + milestones, (0..300).map(::latestMilestone).distinct())
+        assertEquals(0, latestMilestone(9))
+        assertEquals(100, latestMilestone(149))
     }
 }

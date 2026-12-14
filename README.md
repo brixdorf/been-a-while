@@ -63,7 +63,8 @@ Tests that need a real phone live in `app/src/androidTest`.
    ```
 
 5. After any tool that rewrites files, read `git diff` and undo anything unexpected.
-6. Update the versions in `THIRD-PARTY.md`.
+6. Update the versions in `THIRD-PARTY.md`. The app's own list of libraries is made by the build;
+   a library with a new licence needs its text in `licences/` (a test fails until it is there).
 7. Install on a phone and go through the main screens, then merge into `main`.
 
 `targetSdk` stays at 36 on purpose (see the comment in `app/build.gradle.kts`).

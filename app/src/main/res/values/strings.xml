@@ -9,7 +9,7 @@
     <string name="people_edit">Edit</string>
     <string name="people_done">Done</string>
     <string name="people_empty_title">Your circle is empty</string>
-    <string name="people_empty_body">Add a few people and we\'ll pick one.</string>
+    <string name="people_empty_body">Add a few people and the app will pick one.</string>
     <string name="people_no_reach_outs">No reach-outs yet</string>
     <plurals name="people_reach_outs">
         <item quantity="one">%d reach-out</item>
@@ -56,7 +56,7 @@
     <string name="contacts_ask_title_start">First, find</string>
     <!-- Drawn with a pen circle around it. -->
     <string name="contacts_ask_title_circled">your people</string>
-    <string name="contacts_ask_body">We\'ll show you your contacts list and you can pick the lot you wish to connect with.</string>
+    <string name="contacts_ask_body">You\'ll see your contacts list and can pick the ones you wish to connect with.</string>
     <string name="contacts_ask_show">Show my contacts</string>
     <string name="contacts_ask_one_by_one">Add people one by one</string>
 
@@ -153,7 +153,7 @@
     <string name="note_thanks">Thanks for reaching out to them. It is things like these which make our life a tad bit sweeter.</string>
 
     <!-- Spec screens 10 to 15: setup step 2 -->
-    <string name="reminders_title">When should we nudge you?</string>
+    <string name="reminders_title">When would you like a nudge?</string>
     <string name="reminders_surprise">Surprise me</string>
     <string name="reminders_choose">I choose</string>
     <!-- After the big number. -->
@@ -167,6 +167,8 @@
     <string name="reminders_mornings">Mornings</string>
     <string name="reminders_afternoon">Afternoon</string>
     <string name="reminders_evenings">Evenings</string>
+    <!-- The hours of Mornings, Afternoon or Evenings, such as "6 to 9:30 PM". -->
+    <string name="reminders_slot_hours">%1$s to %2$s</string>
     <string name="reminders_quiet">Never between 10 PM and 8 AM</string>
     <!-- Under a time that quiet hours cover. -->
     <string name="reminders_in_quiet_hours">In quiet hours, so it won\'t show</string>
@@ -196,7 +198,7 @@
     <string name="not_now">Not now</string>
 
     <!-- Spec screen 17: setup step 3. The middle part has a pen circle around it. -->
-    <string name="notifications_title_start">Can we</string>
+    <string name="notifications_title_start">Okay to</string>
     <string name="notifications_title_circled">nudge you</string>
     <string name="notifications_title_end">now and then?</string>
     <string name="notifications_body">You will receive notifications as per your choices to remind you to make a call.</string>
@@ -388,7 +390,7 @@
     <string name="settings_battery">Keep them working</string>
     <string name="settings_done">Done</string>
     <string name="settings_style_title">Reminder style</string>
-    <string name="settings_surprise_body">We pick the time for you.</string>
+    <string name="settings_surprise_body">The app picks the time for you.</string>
     <string name="settings_choose_body">You set the days and times.</string>
     <string name="settings_now_choose">Reminders now come at your times</string>
     <string name="settings_now_surprise">Reminders will be a surprise again</string>
@@ -416,8 +418,8 @@
     <!-- Spec screen 44 -->
     <string name="your_times_title">Your times</string>
     <plurals name="your_times_started">
-        <item quantity="one">We started you with %d time, like before. Change it if you like.</item>
-        <item quantity="other">We started you with %d times, like before. Change any of them.</item>
+        <item quantity="one">You start with %d time, like before. Change it if you like.</item>
+        <item quantity="other">You start with %d times, like before. Change any of them.</item>
     </plurals>
     <string name="your_times_save">Save</string>
 
@@ -460,7 +462,7 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_not_saved">Couldn\'t save the backup</string>
     <!-- When nothing on the phone can open the picker for files or contacts. -->
-    <string name="backup_no_app">No app on this phone can do that</string>
+    <string name="no_app">No app on this phone can do that</string>
     <string name="restore_title">Restore this backup?</string>
     <string name="restore_body">It replaces what\'s on this phone.</string>
     <string name="restore_bad_title">Can\'t use this file</string>
@@ -481,4 +483,39 @@
     <!-- After picking a contact who is already one of the people. -->
     <string name="restored_taken">That contact is already one of your people</string>
     <string name="restored_relink">Re-link</string>
+
+    <!-- Settings\' last group -->
+    <string name="settings_about">About</string>
+
+    <!-- Send feedback -->
+    <string name="feedback_title">Send feedback</string>
+    <string name="feedback_body">Found a bug or have an idea? Tell me here.</string>
+    <string name="feedback_message">What\'s on your mind?</string>
+    <string name="feedback_email">Your email (optional, if you\'d like a reply)</string>
+    <string name="feedback_note">The app and Android version are sent with it.</string>
+    <string name="feedback_send">Send</string>
+    <!-- Near the limit. %1$s: characters typed, %2$s: the limit, such as "1,950 of 2,000". -->
+    <string name="feedback_length">%1$s of %2$s</string>
+    <string name="feedback_sent">Sent. Thank you!</string>
+    <string name="feedback_not_sent">It couldn\'t be sent. Your text is still here, so you can try again later.</string>
+
+    <!-- Spec screen 54 -->
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_in_short">In short</string>
+    <string name="privacy_on_phone">Your people and reach-outs stay on your phone.</string>
+    <string name="privacy_never_shared">Your contacts, names and numbers are never shared.</string>
+    <string name="privacy_analytics">Aptabase is used for privacy preserving analytics.</string>
+    <string name="privacy_backups">Backups go only where you choose.</string>
+    <string name="privacy_full">Read the full policy</string>
+
+    <!-- Spec screens 59 and 60 -->
+    <string name="about_title">About and licences</string>
+    <!-- %1$s: the app\'s version, such as "1.0.0". -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_body">Free and open source under the GNU GPL 3.0 or later.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_made_with">Made with</string>
+    <!-- %1$s: who made it, such as "Square, Inc.". -->
+    <string name="about_by">by %1$s</string>
 </resources>

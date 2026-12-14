@@ -213,6 +213,51 @@ class ReminderSchedulerTest {
     }
 
     @Test
+    fun aSlot_keepsItsTime_comesOnceAWeek_besideExactTimes() {
+        chooseTimes(dinner, ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        fun assertInAfternoon(day: LocalDate) {
+            assertTrue(alarmAt().toLocalDateTime() >= day.atTime(12, 0))
+            assertTrue(alarmAt().toLocalDateTime() < day.atTime(16, 0))
+        }
+
+        update()
+        val first = alarmAt()
+        assertInAfternoon(thursday)
+        // The app starting again doesn't move it.
+        update()
+        assertEquals(first, alarmAt())
+
+        goOff()
+        assertEquals(1, shown().size)
+        assertEquals(thursday.atTime(20, 0).atZone(london), alarmAt())
+        goOff()
+        assertInAfternoon(thursday.plusWeeks(1))
+    }
+
+    @Test
+    fun aSlot_afterItCame_doesntComeAgainWhenSettingsAreSaved() {
+        chooseTimes(ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        update()
+        goOff()
+
+        runBlocking { repository.save(repository.settings.value.copy(timesAWeek = 4)) }
+        update()
+
+        assertEquals(thursday.plusWeeks(1), alarmAt().toLocalDate())
+    }
+
+    @Test
+    fun aSlotMissedWhileOff_showsWhenUnderTwoHoursAgo() {
+        chooseTimes(ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        update()
+
+        clock.now = alarmAt().plusMinutes(90)
+        update()
+
+        assertEquals(1, shown().size)
+    }
+
+    @Test
     fun surpriseMe_setUpOnThursday_remindsOnTheDaysLeft_thenPlansNextWeek() {
         repository.settings.value = ReminderSettings(timesAWeek = 7)
 
@@ -227,6 +272,21 @@ class ReminderSchedulerTest {
         assertEquals(nextMonday, repository.plan!!.week)
         assertEquals(7, repository.plan!!.times.size)
         assertEquals(nextMonday, alarmAt().toLocalDate())
+    }
+
+    @Test
+    fun surpriseMe_changedAfterTodaysReminderCame_leavesTodayOut() {
+        val mornings = ReminderSettings(timesAWeek = 7, timesOfDay = setOf(TimeOfDay.MORNINGS))
+        repository.settings.value = mornings
+        update()
+        goOff()
+        assertEquals(thursday, clock.now.toLocalDate())
+
+        // This evening still has time, but today's reminder has come.
+        runBlocking { repository.save(mornings.copy(timesOfDay = setOf(TimeOfDay.EVENINGS))) }
+        update()
+
+        assertEquals(thursday.plusDays(1), alarmAt().toLocalDate())
     }
 
     @Test

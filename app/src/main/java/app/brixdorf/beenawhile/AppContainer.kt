@@ -14,6 +14,7 @@ import app.brixdorf.beenawhile.data.DataStoreNoteRepository
 import app.brixdorf.beenawhile.data.DataStoreNotificationRepository
 import app.brixdorf.beenawhile.data.DataStoreReminderRepository
 import app.brixdorf.beenawhile.data.DataStoreSetupRepository
+import app.brixdorf.beenawhile.data.FeedbackSender
 import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.NotificationRepository
@@ -36,6 +37,8 @@ import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.reminders.ReminderReceiver
 import app.brixdorf.beenawhile.reminders.ReminderScheduler
 import app.brixdorf.beenawhile.reminders.ShareAsk
+import app.brixdorf.beenawhile.ui.FEEDBACK_URL
+import app.brixdorf.beenawhile.ui.appVersion
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -62,6 +65,8 @@ class AppContainer(context: Context) {
     // One store for every setting: two on the same file would clash.
     private val settings =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+
+    val feedback = FeedbackSender(FEEDBACK_URL, context.appVersion())
 
     val setupRepository: SetupRepository = DataStoreSetupRepository(settings)
 

@@ -108,15 +108,6 @@ class NudgeRulesTest {
     }
 
     @Test
-    fun milestones_are10_25_50_100_thenEvery50() {
-        val reached = (0..260).map(::nudgeMilestone).distinct()
-
-        assertEquals(listOf(0, 10, 25, 50, 100, 150, 200, 250), reached)
-        assertEquals(0, nudgeMilestone(9))
-        assertEquals(100, nudgeMilestone(149))
-    }
-
-    @Test
     fun milestone_comesFirst_once_andOnlyWhileNew() {
         // The tenth was 6 days ago.
         val ten = List(9) { 1L to 40L + it } + to(2, 6)

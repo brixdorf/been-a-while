@@ -211,7 +211,7 @@ class PeopleScreenTest {
         }
 
         text("Your circle is empty").assertIsDisplayed()
-        text("Add a few people and we'll pick one.").assertIsDisplayed()
+        text("Add a few people and the app will pick one.").assertIsDisplayed()
         text("Edit").assertDoesNotExist()
         text("Room for more").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Add people").assertDoesNotExist()

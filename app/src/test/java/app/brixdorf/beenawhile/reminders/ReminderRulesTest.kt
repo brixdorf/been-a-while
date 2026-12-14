@@ -3,6 +3,7 @@
 
 package app.brixdorf.beenawhile.reminders
 
+import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
@@ -231,6 +232,77 @@ class ReminderRulesTest {
             latestChosenTime(defaults, at(monday, 9))
         )
         assertNull(latestChosenTime(emptyList(), at(monday, 9)))
+    }
+
+    // I choose, time slots
+
+    private val thursdayEvenings = ChosenTime(THURSDAY, TimeOfDay.EVENINGS)
+
+    private fun slots(vararg times: ChosenTime, quiet: QuietHours = QuietHours()) =
+        ReminderSettings(ReminderStyle.CHOOSE, quietHours = quiet, chosenTimes = times.toList())
+
+    @Test
+    fun slots_comeOnTheirDay_insideTheSlot_outsideQuietHours() {
+        val settings = slots(
+            ChosenTime(MONDAY, TimeOfDay.MORNINGS),
+            thursdayEvening,
+            thursdayEvenings,
+            // The same slot again, with a note, is still one reminder.
+            thursdayEvenings.copy(note = "After dinner"),
+            ChosenTime(SUNDAY, TimeOfDay.AFTERNOON),
+            quiet = QuietHours(LocalTime.of(20, 0), LocalTime.of(10, 30))
+        )
+        val plans = List(300) { planSlots(monday.atStartOfDay(), settings, null, Random(it)) }
+
+        plans.forEach { plan ->
+            assertEquals(listOf(monday, thursday, sunday), plan.map { it.toLocalDate() })
+            val (morning, evening, afternoon) = plan.map { it.toLocalTime() }
+            assertTrue(morning >= LocalTime.of(10, 30) && morning < LocalTime.of(11, 0))
+            assertTrue(evening >= LocalTime.of(18, 0) && evening < LocalTime.of(20, 0))
+            assertTrue(afternoon >= LocalTime.of(12, 0) && afternoon < LocalTime.of(16, 0))
+        }
+        assertTrue(plans.map { it[1] }.distinct().size > 50)
+    }
+
+    @Test
+    fun aSlotAllInQuietHours_neverComes() {
+        val settings = slots(
+            thursdayEvenings,
+            quiet = QuietHours(LocalTime.of(18, 0), LocalTime.of(8, 0))
+        )
+
+        assertEquals(emptyList<LocalDateTime>(), plan(settings, monday.atStartOfDay()))
+        assertTrue(settings.isQuiet(thursdayEvenings))
+        assertFalse(slots().isQuiet(thursdayEvenings))
+    }
+
+    private fun plan(
+        settings: ReminderSettings,
+        from: LocalDateTime,
+        lastShown: LocalDateTime? = null
+    ) = planSlots(from, settings, lastShown, Random(1))
+
+    @Test
+    fun aSlotPlannedWhileItRuns_comesInWhatIsLeftOfIt_unlessItCameAlready() {
+        val settings = slots(thursdayEvenings)
+        val from = thursday.atTime(21, 28)
+
+        assertEquals(listOf(thursday.atTime(21, 29)), plan(settings, from))
+        assertEquals(
+            emptyList<LocalDateTime>(),
+            plan(settings, from, lastShown = thursday.atTime(18, 0))
+        )
+        // One in the morning was another reminder.
+        assertEquals(1, plan(settings, from, lastShown = thursday.atTime(9, 0)).size)
+        assertEquals(emptyList<LocalDateTime>(), plan(settings, thursday.atTime(21, 29)))
+    }
+
+    @Test
+    fun exactTimes_leaveSlotsOut() {
+        assertNull(nextChosenTime(listOf(thursdayEvenings), at(monday, 9)))
+        assertNull(latestChosenTime(listOf(thursdayEvenings), at(monday, 9)))
+        assertFalse(slots(thursdayEvenings).needExactAlarms)
+        assertTrue(slots(thursdayEvenings, sundayMorning).needExactAlarms)
     }
 
     // Missed while the phone was off

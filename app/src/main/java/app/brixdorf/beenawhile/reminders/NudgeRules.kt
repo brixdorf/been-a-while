@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.reminders
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.ui.stats.driftingDays
+import app.brixdorf.beenawhile.ui.stats.latestMilestone
 import app.brixdorf.beenawhile.ui.stats.monthCounts
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -47,10 +48,6 @@ private const val DAYS_BETWEEN_GAPS = 30L
 /** A milestone older than this isn't news. */
 private const val MILESTONE_DAYS = 7L
 
-/** 10, 25, 50, 100, then every 50: the highest that [count] has reached, 0 before any. */
-fun nudgeMilestone(count: Int): Int =
-    if (count >= 100) count - count % 50 else listOf(50, 25, 10).find { count >= it } ?: 0
-
 /**
  * The nudge to show [today], null with nothing to say or less than a week since the last one.
  * A milestone reached this week comes first, then the month, then whoever it has been the
@@ -66,7 +63,7 @@ fun nudgeFor(
 ): Nudge? {
     if (told.last != null && told.last.plusDays(DAYS_BETWEEN_NUDGES) > today) return null
 
-    val milestone = nudgeMilestone(reachOuts.size)
+    val milestone = latestMilestone(reachOuts.size)
     if (milestone > told.milestone) {
         val reached = reachOuts[milestone - 1].at.atZone(zone).toLocalDate()
         if (reached.plusDays(MILESTONE_DAYS) > today) return Nudge.Milestone(milestone)

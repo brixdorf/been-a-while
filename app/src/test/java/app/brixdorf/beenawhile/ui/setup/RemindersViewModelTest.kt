@@ -64,7 +64,10 @@ class RemindersViewModelTest {
     fun eachDayTicked_becomesItsOwnReminder_inWeekOrder() {
         val viewModel = viewModel()
 
-        viewModel.saveTimes(null, setOf(WEDNESDAY, MONDAY), sevenThirty, "  After dinner ")
+        viewModel.saveTimes(
+            null,
+            listOf(WEDNESDAY, MONDAY).map { ChosenTime(it, sevenThirty, "After dinner") }
+        )
 
         assertEquals(
             listOf(
@@ -83,7 +86,10 @@ class RemindersViewModelTest {
         val viewModel = viewModel()
         val thursday = ChosenTime(THURSDAY, LocalTime.of(20, 0))
 
-        viewModel.saveTimes(thursday, setOf(FRIDAY, THURSDAY), LocalTime.of(18, 0), "")
+        viewModel.saveTimes(
+            thursday,
+            listOf(FRIDAY, THURSDAY).map { ChosenTime(it, LocalTime.of(18, 0)) }
+        )
 
         assertEquals(
             listOf(

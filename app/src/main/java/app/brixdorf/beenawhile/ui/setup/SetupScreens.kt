@@ -20,13 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.ui.components.AppIcon
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.BadgeRing
@@ -138,7 +136,7 @@ fun WelcomeScreen(onNext: () -> Unit) {
             )
         }
     ) {
-        AppMark()
+        AppIcon(size = 30.dp, corner = 9.dp)
         Image(
             painterResource(R.drawable.illustration_welcome),
             contentDescription = null,
@@ -168,20 +166,6 @@ fun WelcomeScreen(onNext: () -> Unit) {
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-/** The app icon, small, in a rounded square (the spec's "mark"). */
-@Composable
-private fun AppMark() {
-    Box(
-        modifier = Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        // The icon's layers are 108 units with the visible part in the middle 72.
-        listOf(R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground).forEach {
-            Image(painterResource(it), contentDescription = null, Modifier.requiredSize(45.dp))
-        }
     }
 }
 

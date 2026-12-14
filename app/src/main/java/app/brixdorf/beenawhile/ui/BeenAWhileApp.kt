@@ -64,8 +64,12 @@ import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
+import app.brixdorf.beenawhile.ui.settings.AboutRoute
 import app.brixdorf.beenawhile.ui.settings.BackupRoute
 import app.brixdorf.beenawhile.ui.settings.BatteryHelpRoute
+import app.brixdorf.beenawhile.ui.settings.FeedbackRoute
+import app.brixdorf.beenawhile.ui.settings.LicenceRoute
+import app.brixdorf.beenawhile.ui.settings.PrivacyScreen
 import app.brixdorf.beenawhile.ui.settings.SettingsLinks
 import app.brixdorf.beenawhile.ui.settings.SettingsRoute
 import app.brixdorf.beenawhile.ui.settings.YourTimesRoute
@@ -142,6 +146,19 @@ data class YourTimesKey(val switching: Boolean) : NavKey
 
 @Serializable
 data object BackupKey : NavKey
+
+@Serializable
+data object FeedbackKey : NavKey
+
+@Serializable
+data object PrivacyKey : NavKey
+
+@Serializable
+data object AboutKey : NavKey
+
+/** The licence of what has this [name], or the app's own. */
+@Serializable
+data class LicenceKey(val name: String?) : NavKey
 
 /**
  * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
@@ -248,7 +265,10 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                         links = SettingsLinks(
                             yourTimes = { backStack.add(YourTimesKey(it)) },
                             batteryHelp = { backStack.add(BatteryHelpKey(inSetup = false)) },
-                            backup = { backStack.add(BackupKey) }
+                            backup = { backStack.add(BackupKey) },
+                            feedback = { backStack.add(FeedbackKey) },
+                            privacy = { backStack.add(PrivacyKey) },
+                            about = { backStack.add(AboutKey) }
                         )
                     )
                 }
@@ -256,6 +276,22 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                     YourTimesRoute(key.switching, onBack = { backStack.removeLastOrNull() })
                 }
                 entry<BackupKey> { BackupRoute(onBack = { backStack.removeLastOrNull() }) }
+                entry<FeedbackKey> { FeedbackRoute(onBack = { backStack.removeLastOrNull() }) }
+                entry<PrivacyKey> {
+                    PrivacyScreen(
+                        onBack = { backStack.removeLastOrNull() },
+                        onFullPolicy = { context.openPage(PRIVACY_POLICY_URL) }
+                    )
+                }
+                entry<AboutKey> {
+                    AboutRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        onLicence = { backStack.add(LicenceKey(it)) }
+                    )
+                }
+                entry<LicenceKey> { key ->
+                    LicenceRoute(key.name, onBack = { backStack.removeLastOrNull() })
+                }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(

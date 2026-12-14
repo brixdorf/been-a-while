@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.reminders
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters.nextOrSame
@@ -17,15 +18,21 @@ import kotlin.random.Random
  * days, at random minutes inside the chosen times of day and outside quiet hours, all after
  * [from]. From a Monday's start that is the whole week, with as many as asked. Later in the
  * week only the days with time still left count, and the number shrinks with them (rounded
- * down, but at least one).
+ * down, but at least one). The day a reminder last came, [lastShown], gets no second one.
  */
-fun planWeek(from: LocalDateTime, settings: ReminderSettings, random: Random): List<LocalDateTime> {
+fun planWeek(
+    from: LocalDateTime,
+    settings: ReminderSettings,
+    random: Random,
+    lastShown: LocalDate? = null
+): List<LocalDateTime> {
     val monday = from.toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
     val minutes = settings.timesOfDay
         .flatMap { it.minutes() }
         .filter { it !in settings.quietHours }
     val daysLeft = (0L..6L)
         .map { monday.plusDays(it) }
+        .filter { it != lastShown }
         .associateWith { day -> minutes.map { day.atTime(it) }.filter { it > from } }
         .filterValues { it.isNotEmpty() }
     if (daysLeft.isEmpty()) return emptyList()
@@ -35,17 +42,47 @@ fun planWeek(from: LocalDateTime, settings: ReminderSettings, random: Random): L
         .sorted()
 }
 
-/** I choose: the first reminder after [after], in its time zone; null with no times. */
+/**
+ * I choose: when this week's reminders in time slots come, for the week (Monday to Sunday) that
+ * [from] is in: one for each slot, at a random minute inside it, outside quiet hours and after
+ * [from]. None for a slot whose reminder may have come already: one showed inside it, at
+ * [lastShown].
+ */
+fun planSlots(
+    from: LocalDateTime,
+    settings: ReminderSettings,
+    lastShown: LocalDateTime?,
+    random: Random
+): List<LocalDateTime> {
+    val monday = from.toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
+    return settings.chosenTimes
+        .mapNotNull { chosen -> chosen.slot?.let { monday.with(nextOrSame(chosen.day)) to it } }
+        .distinct()
+        .filterNot { (day, slot) ->
+            lastShown != null && lastShown >= day.atTime(slot.start) &&
+                lastShown < day.atTime(slot.end)
+        }
+        .mapNotNull { (day, slot) ->
+            slot.minutes()
+                .filter { it !in settings.quietHours }
+                .map { day.atTime(it) }
+                .filter { it > from }
+                .randomOrNull(random)
+        }
+        .sorted()
+}
+
+/** I choose: the first exact time after [after], in its time zone; null with no such times. */
 fun nextChosenTime(times: List<ChosenTime>, after: ZonedDateTime): ZonedDateTime? =
-    times.minOfOrNull { chosen ->
+    times.filter { it.slot == null }.minOfOrNull { chosen ->
         val day = after.toLocalDate().with(nextOrSame(chosen.day))
         val at = day.atTime(chosen.time).atZone(after.zone)
         if (at.isAfter(after)) at else day.plusWeeks(1).atTime(chosen.time).atZone(after.zone)
     }
 
-/** I choose: the last reminder at or before [atOrBefore], in its time zone. */
+/** I choose: the last exact time at or before [atOrBefore], in its time zone. */
 fun latestChosenTime(times: List<ChosenTime>, atOrBefore: ZonedDateTime): ZonedDateTime? =
-    times.maxOfOrNull { chosen ->
+    times.filter { it.slot == null }.maxOfOrNull { chosen ->
         val day = atOrBefore.toLocalDate().with(previousOrSame(chosen.day))
         val at = day.atTime(chosen.time).atZone(atOrBefore.zone)
         if (at.isAfter(atOrBefore)) day.minusWeeks(1).atTime(chosen.time).atZone(at.zone) else at

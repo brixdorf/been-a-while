@@ -272,7 +272,9 @@ class TodayScreenTest {
         show(TodayState(emptyList(), picked = null, reveals = 0), onAdd = { added++ })
 
         composeTestRule.onNodeWithText("Your circle is empty").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Add a few people and we'll pick one.").assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "Add a few people and the app will pick one."
+        ).assertIsDisplayed()
         composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
         tap("Add people")
 

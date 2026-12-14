@@ -117,7 +117,7 @@ class AppSetupTest {
 
     /** Setup steps 2 and 3, with what they start with, and Not now. */
     private fun finishReminderSteps() {
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
         assertFalse(setupDone())
         tap("Continue")
         waitForStepThree()
@@ -301,7 +301,7 @@ class AppSetupTest {
         tap("Add people one by one")
         addYusufOneByOne()
         tap("Continue")
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
         tap("Continue")
         waitForStepThree()
 
@@ -338,16 +338,16 @@ class AppSetupTest {
         tap("Add people one by one")
         addYusufOneByOne()
         tap("Continue")
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
 
         androidx.test.espresso.Espresso.pressBack()
         waitFor("No worries if you don't want to share your contacts")
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("When should we nudge you?").assertDoesNotExist()
+        composeTestRule.onNodeWithText("When would you like a nudge?").assertDoesNotExist()
         composeTestRule.onNodeWithText("Yusuf Okafor").assertIsDisplayed()
 
         tap("Continue")
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
     }
 
     @Test
@@ -357,7 +357,7 @@ class AppSetupTest {
         tap("Add people one by one")
         addYusufOneByOne()
         tap("Continue")
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
 
         tap("I choose")
         tap("Continue")
@@ -377,7 +377,7 @@ class AppSetupTest {
         tap("Add people one by one")
         addYusufOneByOne()
         tap("Continue")
-        waitFor("When should we nudge you?")
+        waitFor("When would you like a nudge?")
 
         tap("Continue")
 

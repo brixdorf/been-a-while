@@ -58,6 +58,8 @@ class DataStoreReminderRepositoryTest {
             quietHours = QuietHours(LocalTime.of(21, 15), LocalTime.of(6, 45)),
             chosenTimes = listOf(
                 ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Before work | early"),
+                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(18, 0)),
+                ChosenTime(DayOfWeek.MONDAY, TimeOfDay.EVENINGS, "After dinner"),
                 ChosenTime(DayOfWeek.MONDAY, LocalTime.of(21, 0)),
                 ChosenTime(DayOfWeek.SATURDAY, LocalTime.of(10, 30), "Café ☕")
             )

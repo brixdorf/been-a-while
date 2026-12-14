@@ -36,7 +36,10 @@ class BackupFormatTest {
             timesAWeek = 5,
             timesOfDay = setOf(TimeOfDay.MORNINGS, TimeOfDay.EVENINGS),
             quietHours = QuietHours(LocalTime.of(21, 30), LocalTime.of(7, 0)),
-            chosenTimes = listOf(ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Café | early"))
+            chosenTimes = listOf(
+                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Café | early"),
+                ChosenTime(DayOfWeek.FRIDAY, TimeOfDay.AFTERNOON, "Tea")
+            )
         ),
         timesChosen = true
     )
@@ -88,6 +91,7 @@ class BackupFormatTest {
         assertNull(readBackup(changed("\"id\": 4", "\"id\": 1")))
         assertNull(readBackup(changed("\"WHATSAPP\"", "\"PIGEON\"")))
         assertNull(readBackup(changed("\"21:30\"", "\"25:30\"")))
+        assertNull(readBackup(changed("\"AFTERNOON\"", "\"TEATIME\"")))
         assertNull(readBackup(changed("\"timesAWeek\": 5", "\"timesAWeek\": 0")))
     }
 

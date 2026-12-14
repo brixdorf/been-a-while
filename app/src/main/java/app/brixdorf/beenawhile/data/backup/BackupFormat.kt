@@ -75,7 +75,13 @@ private data class FileReminders(
 )
 
 @Serializable
-private data class FileTime(val day: String, val time: String, val note: String)
+private data class FileTime(
+    val day: String,
+    /** A slot's start, for a time slot: an app from before those reads it as an exact time. */
+    val time: String,
+    val note: String,
+    val slot: String? = null
+)
 
 private val json = Json {
     prettyPrint = true
@@ -98,7 +104,7 @@ fun Backup.toText(): String = json.encodeToString(
             quietFrom = reminders.quietHours.start.toString(),
             quietTo = reminders.quietHours.end.toString(),
             chosenTimes = reminders.chosenTimes.map {
-                FileTime(it.day.name, it.time.toString(), it.note)
+                FileTime(it.day.name, it.time.toString(), it.note, it.slot?.name)
             },
             timesChosen = timesChosen
         )
@@ -143,7 +149,14 @@ private fun BackupFile.toBackup(): Backup {
                 LocalTime.parse(reminders.quietTo)
             ),
             chosenTimes = reminders.chosenTimes
-                .map { ChosenTime(DayOfWeek.valueOf(it.day), LocalTime.parse(it.time), it.note) }
+                .map {
+                    val day = DayOfWeek.valueOf(it.day)
+                    if (it.slot != null) {
+                        ChosenTime(day, TimeOfDay.valueOf(it.slot), it.note)
+                    } else {
+                        ChosenTime(day, LocalTime.parse(it.time), it.note)
+                    }
+                }
                 .sortedWith(chosenTimeOrder)
         ),
         timesChosen = reminders.timesChosen

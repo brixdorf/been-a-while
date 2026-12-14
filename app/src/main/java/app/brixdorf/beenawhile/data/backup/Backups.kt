@@ -16,9 +16,8 @@ import app.brixdorf.beenawhile.data.local.PersonDao
 import app.brixdorf.beenawhile.reminders.AppAlarm
 import app.brixdorf.beenawhile.reminders.NudgesTold
 import app.brixdorf.beenawhile.reminders.ReminderStyle
-import app.brixdorf.beenawhile.reminders.nudgeMilestone
 import app.brixdorf.beenawhile.ui.picker.matchPeople
-import app.brixdorf.beenawhile.ui.stats.milestoneAt
+import app.brixdorf.beenawhile.ui.stats.latestMilestone
 import java.io.IOException
 import java.time.Clock
 import java.time.LocalDate
@@ -179,12 +178,11 @@ class Backups(
         }
         reminderRepository.save(backup.reminders)
         // Reached before, so not news again.
-        val count = backup.reachOuts.size
-        val milestone = (count downTo 1).firstOrNull { milestoneAt(it) != null } ?: 0
+        val milestone = latestMilestone(backup.reachOuts.size)
         milestoneRepository.markShown(milestone, reachOutId = 0)
         val told = notificationRepository.nudgesTold()
         notificationRepository.saveNudgesTold(
-            NudgesTold(last = told.last, milestone = nudgeMilestone(count))
+            NudgesTold(last = told.last, milestone = milestone)
         )
     }
 

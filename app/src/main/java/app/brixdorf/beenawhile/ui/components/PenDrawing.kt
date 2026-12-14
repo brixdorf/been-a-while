@@ -64,9 +64,9 @@ val NameCircle = PenStroke(
     40f
 )
 
-/** The ring around a round badge (spec screen 3). */
+/** The ring around a round badge (spec screen 3): a true circle with a small gap at the top. */
 val BadgeRing = PenStroke(
-    "M41 3 C 64 2, 80 18, 79 41 C 78 64, 62 80, 40 79 C 18 78, 3 62, 4 40 C 5 22, 16 8, 33 4",
+    "M41 3 A 38 38 0 1 1 33.1 3.83",
     82f,
     82f
 )

@@ -5,8 +5,10 @@ package app.brixdorf.beenawhile
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Intent
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -30,6 +33,7 @@ import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,8 +65,17 @@ class SettingsTest {
 
     private fun saved() = runBlocking { container.reminderRepository.settings.first() }
 
-    private fun save(settings: ReminderSettings) =
-        runBlocking { container.reminderRepository.save(settings) }
+    // Keeps the main thread going while it waits: the app may be saving from there as it starts,
+    // and each save waits for the one before it.
+    private fun save(settings: ReminderSettings) {
+        val repository = container.reminderRepository
+        val saving = container.appScope.launch { repository.save(settings) }
+        composeTestRule.waitUntil(APP_START_MILLIS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            saving.isCompleted
+        }
+        assertEquals(settings, saved())
+    }
 
     private fun openSettings() {
         waitFor("Reveal")
@@ -77,7 +90,7 @@ class SettingsTest {
         tap("Style")
         tap("I choose")
         tap("Done")
-        waitFor("We started you with 3 times, like before. Change any of them.")
+        waitFor("You start with 3 times, like before. Change any of them.")
         // Nothing changes until Save.
         pressBack()
         waitFor("How often")
@@ -182,5 +195,31 @@ class SettingsTest {
         }
 
         waitFor("Your people")
+    }
+
+    @Test
+    fun feedbackThatCantBeSent_isKept() {
+        openSettings()
+        composeTestRule.onNodeWithText("Send feedback").performScrollTo().performClick()
+        waitFor("The app and Android version are sent with it.")
+        composeTestRule.onNodeWithText("Send").assertIsNotEnabled()
+        val message = composeTestRule.onNodeWithContentDescription("What's on your mind?")
+        message.performTextInput("a".repeat(2_001))
+        composeTestRule.onNodeWithText("2,000 of 2,000").assertExists()
+        composeTestRule.onNodeWithText("Send").performScrollTo().performClick()
+        // There is no address to send to yet.
+        waitFor("It couldn't be sent. Your text is still here, so you can try again later.")
+        message.assert(hasText("a".repeat(2_000)))
+    }
+
+    @Test
+    fun aboutOpensALicence() {
+        openSettings()
+        composeTestRule.onNodeWithText("About and licences").performScrollTo().performClick()
+        waitFor("Tabler Icons")
+        composeTestRule.onNodeWithText("Tabler Icons").performScrollTo().performClick()
+        waitFor("by Paweł Kuna")
+        pressBack()
+        waitFor("Source code")
     }
 }

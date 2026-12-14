@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PickedContact
-import app.brixdorf.beenawhile.reminders.ReminderStyle
+import app.brixdorf.beenawhile.reminders.ReminderSettings
 import kotlinx.coroutines.launch
 
 fun Context.mayReadContacts() =
@@ -148,7 +148,7 @@ fun RemindersRoute(
             onContinue = {
                 scope.launch {
                     viewModel.save().join()
-                    exactAsk.askOrGoOn(it.settings.style)
+                    exactAsk.askOrGoOn(it.settings)
                 }
             },
             onOpenExactSettings = exactAsk::openSettings,
@@ -167,9 +167,9 @@ internal class ExactAsk(
 ) {
     val shown: Boolean get() = showing.value
 
-    /** Asks if I choose needs exact alarms that are off, on Android 14 and newer. */
-    fun askOrGoOn(style: ReminderStyle) {
-        val ask = style == ReminderStyle.CHOOSE &&
+    /** Asks if [reminders] need exact alarms that are off, on Android 14 and newer. */
+    fun askOrGoOn(reminders: ReminderSettings) {
+        val ask = reminders.needExactAlarms &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
         if (ask) showing.value = true else onNext()

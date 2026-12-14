@@ -28,6 +28,7 @@ import app.brixdorf.beenawhile.data.backup.DailyBackup
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
+import app.brixdorf.beenawhile.reminders.TimeOfDay
 import app.brixdorf.beenawhile.ui.people.PeopleScreen
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
@@ -36,11 +37,17 @@ import app.brixdorf.beenawhile.ui.picker.PickerScreen
 import app.brixdorf.beenawhile.ui.picker.contact
 import app.brixdorf.beenawhile.ui.picker.pickerEntries
 import app.brixdorf.beenawhile.ui.picker.pickerItems
+import app.brixdorf.beenawhile.ui.settings.AboutScreen
 import app.brixdorf.beenawhile.ui.settings.BackupScreen
 import app.brixdorf.beenawhile.ui.settings.BadFileDialog
 import app.brixdorf.beenawhile.ui.settings.BatteryHelpScreen
 import app.brixdorf.beenawhile.ui.settings.ConfirmRestoreDialog
+import app.brixdorf.beenawhile.ui.settings.Credit
+import app.brixdorf.beenawhile.ui.settings.FeedbackScreen
+import app.brixdorf.beenawhile.ui.settings.FeedbackStatus
+import app.brixdorf.beenawhile.ui.settings.LicenceScreen
 import app.brixdorf.beenawhile.ui.settings.MissingPerson
+import app.brixdorf.beenawhile.ui.settings.PrivacyScreen
 import app.brixdorf.beenawhile.ui.settings.RestoreStep
 import app.brixdorf.beenawhile.ui.settings.RestoredDialog
 import app.brixdorf.beenawhile.ui.settings.SettingsLinks
@@ -76,6 +83,7 @@ import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.io.File
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -408,16 +416,66 @@ abstract class ScreenshotTest(private val mode: String) {
             RemindersState(
                 ReminderSettings(
                     chosenTimes = ReminderSettings.startingTimes(2) +
+                        ChosenTime(DayOfWeek.SATURDAY, TimeOfDay.EVENINGS, "After dinner") +
                         ChosenTime(DayOfWeek.SUNDAY, LocalTime.of(22, 30))
                 ),
                 startedWith = 3
             ),
             onBack = {},
-            onSaveTimes = { _, _, _, _ -> },
+            onSaveTimes = { _, _ -> },
             onDelete = {},
             onSave = {}
         )
     }
+
+    protected fun feedback(
+        name: String,
+        message: String = "",
+        status: FeedbackStatus = FeedbackStatus.WRITING
+    ) = capture(name) {
+        FeedbackScreen(message, "", status, {}, {}, {}, {})
+    }
+
+    @Test
+    fun feedback() = feedback("feedback")
+
+    @Test
+    fun feedbackNotSent() = feedback(
+        "feedback_not_sent",
+        "Could the ring show photos?",
+        FeedbackStatus.NOT_SENT
+    )
+
+    @Test
+    fun feedbackSent() = feedback("feedback_sent", status = FeedbackStatus.SENT)
+
+    @Test
+    fun privacy() = capture("privacy") { PrivacyScreen(onBack = {}, onFullPolicy = {}) }
+
+    private fun credit(name: String, licence: String) =
+        Credit(name, licence, "SIL Open Font License 1.1", "Erik Kennedy", licenceText)
+
+    private val licenceText = File("../licences/Figtree-OFL.txt").readText()
+
+    @Test
+    fun about() = capture("about") {
+        AboutScreen(
+            version = "1.0.0",
+            credits = listOf(
+                credit("Jetpack Compose", "Apache 2.0"),
+                credit("Room", "Apache 2.0"),
+                credit("Tabler Icons", "MIT"),
+                credit("Humaaans", "CC0"),
+                credit("Figtree", "OFL 1.1")
+            ),
+            onBack = {},
+            onSource = {},
+            onLicence = {}
+        )
+    }
+
+    @Test
+    fun licence() = capture("licence") { LicenceScreen(credit("Figtree", "OFL 1.1"), onBack = {}) }
 
     private fun backup(name: String, daily: DailyBackup) = capture(name) {
         BackupScreen(
@@ -497,7 +555,7 @@ abstract class ScreenshotTest(private val mode: String) {
         )
     }
 
-    private fun reminders(
+    protected fun reminders(
         name: String,
         style: ReminderStyle,
         exactAsk: Boolean = false,
@@ -510,7 +568,7 @@ abstract class ScreenshotTest(private val mode: String) {
             onStyle = {},
             onChangeTimesAWeek = {},
             onToggle = {},
-            onSaveTimes = { _, _, _, _ -> },
+            onSaveTimes = { _, _ -> },
             onDelete = {},
             onContinue = {},
             onOpenExactSettings = {},
@@ -528,6 +586,12 @@ abstract class ScreenshotTest(private val mode: String) {
     @Test
     fun remindersAddTime() =
         reminders("setup_reminders_add_time", ReminderStyle.CHOOSE) { tap("Add a time") }
+
+    @Test
+    fun remindersAddSlot() = reminders("setup_reminders_add_slot", ReminderStyle.CHOOSE) {
+        tap("Add a time")
+        tap("Evenings")
+    }
 
     @Test
     fun remindersEditTime() = reminders("setup_reminders_edit_time", ReminderStyle.CHOOSE) {
@@ -593,6 +657,13 @@ class LightScreenshotTest : ScreenshotTest("light") {
     @Config(fontScale = 2.0f)
     @Test
     fun settingsAtTheLargestFont() = settings("settings_largest_font")
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun remindersAddTimeAtTheLargestFont() =
+        reminders("setup_reminders_add_time_largest_font", ReminderStyle.CHOOSE) {
+            composeTestRule.onNodeWithText("Add a time").performScrollTo().performClick()
+        }
 
     @Config(fontScale = 2.0f)
     @Test

@@ -104,7 +104,7 @@ fun BackupRoute(
         if (uri != null && missing != null) viewModel.relink(missing, uri)
     }
 
-    val noApp = stringResource(R.string.backup_no_app)
+    val noApp = stringResource(R.string.no_app)
     fun <T> ActivityResultLauncher<T>.open(input: T) = try {
         launch(input)
     } catch (_: ActivityNotFoundException) {

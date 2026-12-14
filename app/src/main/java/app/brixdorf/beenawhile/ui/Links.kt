@@ -3,11 +3,14 @@
 
 package app.brixdorf.beenawhile.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import kotlinx.coroutines.launch
@@ -15,6 +18,24 @@ import kotlinx.coroutines.launch
 /** The app on Google Play. */
 const val PLAY_STORE_URL =
     "https://play.google.com/store/apps/details?id=app.brixdorf.beenawhile"
+
+/** The app's source code. */
+const val SOURCE_CODE_URL = "https://github.com/brixdorf/been-a-while"
+
+/** The full privacy policy: the source code's page until the website is ready. */
+const val PRIVACY_POLICY_URL = SOURCE_CODE_URL
+
+/** Where feedback is sent (HTTPS): empty until the server is ready, so nothing can be sent. */
+const val FEEDBACK_URL = ""
+
+/** Opens a web page in the browser. */
+fun Context.openPage(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show()
+    }
+}
 
 /** Opens the share sheet, from anywhere in the app; the next ask to share then waits. */
 @Composable

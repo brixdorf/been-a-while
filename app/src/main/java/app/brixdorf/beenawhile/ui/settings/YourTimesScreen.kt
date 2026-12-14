@@ -24,8 +24,6 @@ import app.brixdorf.beenawhile.ui.setup.ExactAskSheet
 import app.brixdorf.beenawhile.ui.setup.RemindersState
 import app.brixdorf.beenawhile.ui.setup.RemindersViewModel
 import app.brixdorf.beenawhile.ui.setup.rememberExactAsk
-import java.time.DayOfWeek
-import java.time.LocalTime
 import kotlinx.coroutines.launch
 
 /**
@@ -52,7 +50,7 @@ fun YourTimesRoute(
                 scope.launch {
                     viewModel.save().join()
                     container.appScope.launch { container.updateAlarms() }
-                    exactAsk.askOrGoOn(it.settings.style)
+                    exactAsk.askOrGoOn(it.settings)
                 }
             }
         )
@@ -66,7 +64,7 @@ fun YourTimesRoute(
 fun YourTimesScreen(
     state: RemindersState,
     onBack: () -> Unit,
-    onSaveTimes: (ChosenTime?, Set<DayOfWeek>, LocalTime, String) -> Unit,
+    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
     onDelete: (ChosenTime) -> Unit,
     onSave: () -> Unit
 ) {

@@ -15,8 +15,6 @@ import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
 import app.brixdorf.beenawhile.reminders.chosenTimeOrder
-import java.time.DayOfWeek
-import java.time.LocalTime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,13 +80,11 @@ class RemindersViewModel(
         it.copy(timesOfDay = timesOfDay)
     }
 
-    /** Adds a reminder at [time] on each of [days], in place of [replacing] when editing. */
-    fun saveTimes(replacing: ChosenTime?, days: Set<DayOfWeek>, time: LocalTime, note: String) =
-        change { settings ->
-            val added = days.map { ChosenTime(it, time, note.trim()) }
-            val times = (settings.chosenTimes - setOfNotNull(replacing) + added).distinct()
-            settings.copy(chosenTimes = times.sortedWith(chosenTimeOrder))
-        }
+    /** Adds the [added] reminders, in place of [replacing] when editing. */
+    fun saveTimes(replacing: ChosenTime?, added: List<ChosenTime>) = change { settings ->
+        val times = (settings.chosenTimes - setOfNotNull(replacing) + added).distinct()
+        settings.copy(chosenTimes = times.sortedWith(chosenTimeOrder))
+    }
 
     fun delete(time: ChosenTime) = change { it.copy(chosenTimes = it.chosenTimes - time) }
 

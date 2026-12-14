@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.aboutlibraries)
 }
 
 android {
@@ -43,6 +44,8 @@ android {
             matchingFallbacks += "release"
         }
     }
+    // The licences of what the app contains, for its About screen.
+    sourceSets.getByName("main").assets.directories += "$rootDir/licences"
     sourceSets.getByName("benchmark").kotlin.directories += "src/debug/java"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -59,6 +62,11 @@ android {
         // targetSdk stays at 36 on purpose: Google Play restricts READ_CONTACTS for apps targeting 37.
         disable += "OldTargetApi"
     }
+}
+
+aboutLibraries {
+    // Everything needed is on this computer, so builds never ask GitHub.
+    offlineMode = true
 }
 
 room3 {
