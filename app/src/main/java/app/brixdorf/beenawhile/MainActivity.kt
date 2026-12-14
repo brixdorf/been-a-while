@@ -20,7 +20,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Only a fresh start: after rotating, the tap was already handled.
-        if (savedInstanceState == null) readTap(intent)
+        if (savedInstanceState == null) {
+            readTap(intent)
+            // The app's own launch screen shows the same icon in the same place, so Android's
+            // goes at once, without its fade.
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         val container = (application as BeenAWhileApplication).container
         setContent {
             BeenAWhileTheme {

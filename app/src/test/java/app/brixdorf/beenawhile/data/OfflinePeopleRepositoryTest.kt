@@ -296,6 +296,40 @@ class OfflinePeopleRepositoryTest {
     }
 
     @Test
+    fun setNumbers_keepsAWhatsAppNumberApart_untilThereIsOneAgain() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        addPerson("Dad", "2026-11-29T09:00:00Z")
+        suspend fun numbers() = repository.observePeople().first()
+            .map { it.phoneNumber to it.whatsAppNumber }
+        val dad = "+44 7700 900001" to null
+
+        repository.setNumbers(mom, "+44 7700 900002", "+44 7700 900003")
+        assertEquals(listOf("+44 7700 900002" to "+44 7700 900003", dad), numbers())
+
+        repository.setNumbers(mom, "+44 7700 900002", null)
+        assertEquals(listOf("+44 7700 900002" to null, dad), numbers())
+    }
+
+    // The picker says the number chosen there is for calls and WhatsApp.
+    @Test
+    fun save_keepsTheWhatsAppNumber_unlessAnotherNumberIsChosen() = runTest {
+        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
+        repository.setNumbers(mom, "+44 7700 900001", "+44 7700 900003")
+        suspend fun whatsApp() = repository.observePeople().first().single().whatsAppNumber
+
+        repository.remove(mom)
+        repository.save(listOf(picked("Mom")))
+        assertEquals("+44 7700 900003", whatsApp())
+
+        // The same contact after a merge, its number written differently.
+        repository.save(listOf(picked("Mom", "07700 900001", "key-new", previousKey = "key-Mom")))
+        assertEquals("+44 7700 900003", whatsApp())
+
+        repository.save(listOf(picked("Mom", "+44 7700 900042", "key-new")))
+        assertEquals(null, whatsApp())
+    }
+
+    @Test
     fun knownPeople_isEveryoneEverAdded_onTheListFirst() = runTest {
         val old = addPerson("Old friend", "2026-11-27T09:00:00Z")
         repository.remove(old)

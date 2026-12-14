@@ -5,7 +5,10 @@ package app.brixdorf.beenawhile.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +38,21 @@ import app.brixdorf.beenawhile.R
 @Composable
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconSquareButton(R.drawable.ic_arrow_left, stringResource(R.string.back), onClick, modifier)
+}
+
+/** The top of a setup screen: back, and which [step] of setup it is; null outside setup. */
+@Composable
+fun SetupTop(step: Int?, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        BackButton(onClick = onBack)
+        if (step != null) {
+            Text(
+                stringResource(R.string.setup_step, step),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 /** A rounded square button with one icon, on paper with a hairline. */

@@ -211,18 +211,6 @@ class Backups(
         )
         return onList.filter { it.id !in found }
     }
-
-    /**
-     * Links [person] to [contact], with its name and number. False if someone else ever added
-     * has that contact: two people can't share one.
-     */
-    suspend fun relink(person: KnownPerson, contact: PickedContact): Boolean {
-        val taken = peopleRepository.knownPeople()
-            .any { it.id != person.id && it.lookupKey == contact.lookupKey }
-        if (taken) return false
-        peopleRepository.save(listOf(contact.copy(previousLookupKey = person.lookupKey)))
-        return true
-    }
 }
 
 /**

@@ -19,22 +19,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.settings.AppDialog
 
-/**
- * Whether Today can be interrupted to ask about sharing: only while it asks its question,
- * never over the reveal or who it picked.
- */
-fun TodayState.mayAskToShare(): Boolean =
-    people.isNotEmpty() && reachedOut == null && (picked == null || people.size == 1)
-
 /** Whether a call, on the phone or in an app, is going on or ringing. */
-internal fun Context.inCall(): Boolean =
+private fun Context.inCall(): Boolean =
     getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
+
+/** Whether it's time to ask about sharing, share reminders are on, and nobody is on a call. */
+internal suspend fun Context.shareAskDue(): Boolean =
+    (applicationContext as BeenAWhileApplication).container.shareAsk.due() &&
+        Notifications.channelOn(this, NotificationKind.SHARE) &&
+        !inCall()
 
 /** Spec screen 27. Closing it any way but [onNever] is "Remind me later". */
 @Composable

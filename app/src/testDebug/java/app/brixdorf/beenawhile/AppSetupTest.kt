@@ -118,9 +118,11 @@ class AppSetupTest {
     /** Setup steps 2 and 3, with what they start with, and Not now. */
     private fun finishReminderSteps() {
         waitFor("When would you like a nudge?")
+        composeTestRule.onNodeWithText("Step 2 of 3").assertExists()
         assertFalse(setupDone())
         tap("Continue")
         waitForStepThree()
+        composeTestRule.onNodeWithText("Step 3 of 3").assertExists()
         tap("Not now")
         leaveBatteryHelp()
     }
@@ -128,6 +130,8 @@ class AppSetupTest {
     /** Shown once setup is done, as the test phone isn't one of Google's. */
     private fun leaveBatteryHelp() {
         waitFor("Keep reminders working")
+        // An extra, not one of the steps.
+        composeTestRule.onNodeWithText("Step 3 of 3").assertDoesNotExist()
         assertTrue(setupDone())
         tap("Maybe later")
     }
@@ -158,6 +162,7 @@ class AppSetupTest {
 
         tap("Show my contacts")
         waitFor("Choose your people")
+        composeTestRule.onNodeWithText("Step 1 of 3").assertExists()
         waitFor("Zara Quinn")
         tap("Zara Quinn")
         tap("Continue")

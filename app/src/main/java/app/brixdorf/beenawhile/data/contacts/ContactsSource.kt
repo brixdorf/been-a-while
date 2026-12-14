@@ -25,6 +25,12 @@ interface ContactsSource {
     suspend fun loadContacts(): List<Contact>
 
     /**
+     * The contact with [lookupKey], also after it was renamed or merged into another, or null
+     * when it is gone. Needs the contacts permission.
+     */
+    suspend fun loadContact(lookupKey: String): Contact?
+
+    /**
      * The contact behind a number picked in Android's own chooser, which needs no permission,
      * or null when it can't be read.
      */

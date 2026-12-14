@@ -59,16 +59,33 @@ class PeopleScreenTest {
     )
 
     private val removed = mutableListOf<Long>()
+    private val opened = mutableListOf<Long>()
 
     private fun show(list: List<PersonRow>? = people) {
         composeTestRule.setContent {
             BeenAWhileTheme {
-                PeopleScreen(people = list, onRemove = { removed += it }, onAdd = {})
+                PeopleScreen(
+                    people = list,
+                    onRemove = { removed += it },
+                    onAdd = {},
+                    onOpen = { opened += it }
+                )
             }
         }
     }
 
     private fun text(value: String) = composeTestRule.onNodeWithText(value)
+
+    @Test
+    fun tappingSomeone_opensTheirPage_butNotInEditMode() {
+        show()
+        text("Arjun Kapoor").performClick()
+        assertEquals(listOf(3L), opened)
+
+        text("Edit").performClick()
+        text("Arjun Kapoor").performClick()
+        assertEquals(listOf(3L), opened)
+    }
 
     @Test
     fun edit_showsRemoveButtons_hidingTimesAndAdding_andDoneEndsIt() {
@@ -165,7 +182,8 @@ class PeopleScreenTest {
                 PeopleScreen(
                     people = list,
                     onRemove = { id -> list = list.filterNot { it.id == id } },
-                    onAdd = {}
+                    onAdd = {},
+                    onOpen = {}
                 )
             }
         }
@@ -188,7 +206,7 @@ class PeopleScreenTest {
         val restorationTester = StateRestorationTester(composeTestRule)
         restorationTester.setContent {
             BeenAWhileTheme {
-                PeopleScreen(people = people, onRemove = { removed += it }, onAdd = {})
+                PeopleScreen(people = people, onRemove = { removed += it }, onAdd = {}, onOpen = {})
             }
         }
         text("Edit").performClick()
@@ -206,7 +224,8 @@ class PeopleScreenTest {
         var addTaps = 0
         composeTestRule.setContent {
             BeenAWhileTheme {
-                PeopleScreen(people = emptyList(), onRemove = {}, onAdd = { addTaps++ })
+                PeopleScreen(people = emptyList(), onRemove = {
+                }, onAdd = { addTaps++ }, onOpen = {})
             }
         }
 
@@ -233,7 +252,9 @@ class PeopleScreenTest {
     fun roomForMoreCard_andThePlus_bothOpenThePicker() {
         var addTaps = 0
         composeTestRule.setContent {
-            BeenAWhileTheme { PeopleScreen(people = people, onRemove = {}, onAdd = { addTaps++ }) }
+            BeenAWhileTheme {
+                PeopleScreen(people = people, onRemove = {}, onAdd = { addTaps++ }, onOpen = {})
+            }
         }
 
         text("Add").performClick()

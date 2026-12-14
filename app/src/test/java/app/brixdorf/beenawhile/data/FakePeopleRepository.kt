@@ -54,6 +54,16 @@ class FakePeopleRepository(
         list.filterNot { it.id == id }
     }
 
+    override suspend fun setName(personId: Long, name: String?) =
+        change(personId) { it.copy(name = name) }
+
+    override suspend fun setNumbers(personId: Long, phoneNumber: String, whatsAppNumber: String?) =
+        change(personId) { it.copy(phoneNumber = phoneNumber, whatsAppNumber = whatsAppNumber) }
+
+    private fun change(personId: Long, change: (Person) -> Person) = people.update { list ->
+        list.map { if (it.id == personId) change(it) else it }
+    }
+
     override suspend fun remove(personId: Long) = people.update { list ->
         list.filterNot {
             it.id ==

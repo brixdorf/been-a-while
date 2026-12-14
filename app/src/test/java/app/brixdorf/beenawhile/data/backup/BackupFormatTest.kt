@@ -24,7 +24,14 @@ class BackupFormatTest {
     private val backup = Backup(
         startedAt = 1_700_000_000_000,
         people = listOf(
-            PersonEntity(1, "Mom \"Ma\" 💛", "+44 7700 900001", "key-1", 1_700_000_000_000),
+            PersonEntity(
+                1,
+                "Mom \"Ma\" 💛",
+                "+44 7700 900001",
+                "key-1",
+                1_700_000_000_000,
+                whatsAppNumber = "+44 7700 900009"
+            ),
             PersonEntity(4, null, "+44 7700 900002", "key-4", 1_700_000_000_001, removedAt = 5)
         ),
         reachOuts = listOf(

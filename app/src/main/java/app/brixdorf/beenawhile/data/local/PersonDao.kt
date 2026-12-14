@@ -16,6 +16,7 @@ data class PersonWithReachOuts(
     val id: Long,
     val name: String?,
     val phoneNumber: String,
+    val whatsAppNumber: String?,
     val lookupKey: String,
     val reachOutCount: Int,
     val lastReachOutAt: Long?,
@@ -26,7 +27,8 @@ data class PersonWithReachOuts(
 interface PersonDao {
     @Query(
         """
-        SELECT person.id, person.name, person.phoneNumber, person.lookupKey,
+        SELECT person.id, person.name, person.phoneNumber, person.whatsAppNumber,
+            person.lookupKey,
             COUNT(reach_out.id) AS reachOutCount, MAX(reach_out.at) AS lastReachOutAt,
             person.addedAt
         FROM person LEFT JOIN reach_out ON reach_out.personId = person.id
@@ -50,6 +52,14 @@ interface PersonDao {
     @Query("SELECT * FROM reach_out ORDER BY at, id")
     fun observeReachOuts(): Flow<List<ReachOutEntity>>
 
+    @Query("UPDATE person SET name = :name WHERE id = :id")
+    suspend fun setName(id: Long, name: String?)
+
+    @Query(
+        "UPDATE person SET phoneNumber = :phoneNumber, whatsAppNumber = :whatsAppNumber WHERE id = :id"
+    )
+    suspend fun setNumbers(id: Long, phoneNumber: String, whatsAppNumber: String?)
+
     @Query("UPDATE person SET removedAt = :removedAt WHERE id = :id")
     suspend fun markRemoved(id: Long, removedAt: Long)
 
@@ -71,7 +81,8 @@ interface PersonDao {
     /**
      * Adds [add] (bringing back anyone removed, with their reach-outs, and updating names,
      * numbers and lookup keys) and removes [remove] by lookup key, all at once. A contact with
-     * a previous lookup key takes over the person stored under it.
+     * a previous lookup key takes over the person stored under it. Another number chosen for the
+     * same contact is for WhatsApp too, as the picker says.
      */
     @Transaction
     suspend fun save(add: List<PickedContact>, remove: Set<String>, now: Long) {
@@ -89,12 +100,15 @@ interface PersonDao {
                     )
                 )
             } else {
+                val sameNumbers = contact.previousLookupKey != null ||
+                    contact.phoneNumber == existing.phoneNumber
                 updatePerson(
                     existing.copy(
                         name = contact.name,
                         lookupKey = contact.lookupKey,
                         phoneNumber = contact.phoneNumber,
-                        removedAt = null
+                        removedAt = null,
+                        whatsAppNumber = existing.whatsAppNumber.takeIf { sameNumbers }
                     )
                 )
             }

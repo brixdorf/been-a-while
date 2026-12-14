@@ -15,6 +15,7 @@ import app.brixdorf.beenawhile.data.backup.Backup
 import app.brixdorf.beenawhile.data.backup.Backups
 import app.brixdorf.beenawhile.data.backup.DailyBackup
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
+import app.brixdorf.beenawhile.data.contacts.Relink
 import app.brixdorf.beenawhile.ui.components.colorIndexOf
 import app.brixdorf.beenawhile.ui.components.initialOf
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
@@ -57,6 +58,7 @@ class BackupViewModel(
     private val backups: Backups,
     dailyBackup: Flow<DailyBackup>,
     private val contacts: ContactsSource,
+    private val relink: Relink,
     private val sameNumber: (String, String) -> Boolean,
     private val mayReadContacts: () -> Boolean,
     private val updateAlarms: suspend () -> Unit,
@@ -133,8 +135,7 @@ class BackupViewModel(
     /** [picked]: from Android's chooser, for [missing]. */
     fun relink(missing: KnownPerson, picked: Uri) {
         viewModelScope.launch {
-            val contact = contacts.readPicked(picked) ?: return@launch
-            val linked = backups.relink(missing, contact)
+            val linked = relink.link(missing.id, picked) ?: return@launch
             _step.update { step ->
                 if (step !is RestoreStep.Restored) return@update step
                 step.copy(
@@ -159,6 +160,7 @@ class BackupViewModel(
                     container.backups,
                     container.dailyBackup,
                     container.contactsSource,
+                    container.relink,
                     container.phoneNumbers::same,
                     mayReadContacts = { app.mayReadContacts() },
                     updateAlarms = container::updateAlarms,

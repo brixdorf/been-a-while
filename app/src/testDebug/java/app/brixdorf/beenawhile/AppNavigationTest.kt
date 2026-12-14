@@ -41,6 +41,20 @@ class AppNavigationTest {
     @get:Rule(order = 1)
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
+    @Test
+    fun launchScreen_showsTheName_thenTodayOpens_andItStaysAwayAfterRotating() {
+        // Today's top has the name too, but not the tabs.
+        composeTestRule.onNodeWithText("Been a While").assertExists()
+        composeTestRule.onNodeWithText("Reveal").assertDoesNotExist()
+
+        composeTestRule.waitUntilExactlyOneExists(hasText("Reveal"), APP_START_MILLIS)
+        composeTestRule.activityRule.scenario.recreate()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.mainClock.advanceTimeBy(100)
+
+        tab("Today").assertExists()
+    }
+
     private fun tab(label: String) = composeTestRule.onNode(hasText(label) and isSelectable())
 
     /** Waits for Today, then opens Your people with the sample people. */
@@ -120,6 +134,8 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithContentDescription("Add people").performClick()
         composeTestRule.waitUntilExactlyOneExists(hasText("Choose your people"))
+        // Only setup has steps.
+        composeTestRule.onNodeWithText("Step 1 of 3").assertDoesNotExist()
         Espresso.pressBack()
 
         composeTestRule.waitUntilExactlyOneExists(hasText("Mom"), APP_START_MILLIS)
@@ -135,6 +151,7 @@ class AppNavigationTest {
         composeTestRule.waitUntilExactlyOneExists(
             hasText("No worries if you don't want to share your contacts")
         )
+        composeTestRule.onNodeWithText("Step 1 of 3").assertDoesNotExist()
     }
 
     @Test

@@ -45,6 +45,7 @@ class PickerScreenTest {
             BeenAWhileTheme {
                 Surface {
                     PickerScreen(
+                        inSetup = true,
                         items = items,
                         query = query,
                         picked = picked,

@@ -72,6 +72,7 @@ internal class PickPhoneNumber : ActivityResultContract<Unit, Uri?>() {
  */
 @Composable
 fun OneByOneRoute(
+    inSetup: Boolean,
     onBack: () -> Unit,
     onDone: () -> Unit,
     onContactsAllowed: (added: List<PickedContact>) -> Unit,
@@ -98,6 +99,7 @@ fun OneByOneRoute(
     }
 
     OneByOneScreen(
+        inSetup = inSetup,
         added = added,
         chooserMissing = chooserMissing,
         onBack = onBack,

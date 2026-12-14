@@ -20,5 +20,7 @@ data class PersonEntity(
     val lookupKey: String,
     /** Milliseconds since 1970 (UTC), like every time in the database. */
     val addedAt: Long,
-    val removedAt: Long? = null
+    val removedAt: Long? = null,
+    /** The number for WhatsApp when it isn't [phoneNumber]; null uses [phoneNumber] for both. */
+    val whatsAppNumber: String? = null
 )

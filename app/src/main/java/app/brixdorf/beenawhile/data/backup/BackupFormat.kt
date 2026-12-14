@@ -57,7 +57,8 @@ private data class FilePerson(
     val phoneNumber: String,
     val lookupKey: String,
     val addedAt: Long,
-    val removedAt: Long? = null
+    val removedAt: Long? = null,
+    val whatsAppNumber: String? = null
 )
 
 @Serializable
@@ -94,7 +95,15 @@ fun Backup.toText(): String = json.encodeToString(
         version = VERSION,
         startedAt = startedAt,
         people = people.map {
-            FilePerson(it.id, it.name, it.phoneNumber, it.lookupKey, it.addedAt, it.removedAt)
+            FilePerson(
+                it.id,
+                it.name,
+                it.phoneNumber,
+                it.lookupKey,
+                it.addedAt,
+                it.removedAt,
+                it.whatsAppNumber
+            )
         },
         reachOuts = reachOuts.map { FileReachOut(it.id, it.personId, it.at, it.method.name) },
         reminders = FileReminders(
@@ -135,7 +144,15 @@ private fun BackupFile.toBackup(): Backup {
     return Backup(
         startedAt = startedAt,
         people = people.map {
-            PersonEntity(it.id, it.name, it.phoneNumber, it.lookupKey, it.addedAt, it.removedAt)
+            PersonEntity(
+                it.id,
+                it.name,
+                it.phoneNumber,
+                it.lookupKey,
+                it.addedAt,
+                it.removedAt,
+                it.whatsAppNumber
+            )
         },
         reachOuts = reachOuts.map {
             ReachOutEntity(it.id, it.personId, it.at, ReachOutMethod.valueOf(it.method))

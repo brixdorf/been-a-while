@@ -4,6 +4,9 @@
 package app.brixdorf.beenawhile.ui.stats
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +51,18 @@ import app.brixdorf.beenawhile.ui.components.drawGlow
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.rememberDrawIn
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+
+/** [MilestoneScreen] over what is behind it while [milestone] isn't null, fading in and out. */
+@Composable
+fun MilestoneOverlay(milestone: Int?, onKeepGoing: () -> Unit, onShare: () -> Unit) {
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    AnimatedVisibility(milestone != null, enter = fadeIn(effects), exit = fadeOut(effects)) {
+        // Keeps the number while it fades out.
+        var shown by remember { mutableIntStateOf(0) }
+        milestone?.let { shown = it }
+        MilestoneScreen(shown, onKeepGoing, onShare)
+    }
+}
 
 /**
  * Spec screen 41: [milestone] reach-outs, over the whole screen. Keep going and Back both

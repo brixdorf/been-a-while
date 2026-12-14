@@ -22,27 +22,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,19 +62,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
-import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.Avatar
-import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
+import app.brixdorf.beenawhile.ui.components.NumberSheet
 import app.brixdorf.beenawhile.ui.components.PenNoteText
+import app.brixdorf.beenawhile.ui.components.SetupTop
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
-import kotlinx.coroutines.launch
 
-/** Spec screens 7 and 8. [items] is null while contacts load. */
+/**
+ * Spec screens 7 and 8. [inSetup]: in first-time setup, rather than from Your people. [items] is
+ * null while contacts load.
+ */
 @Composable
 fun PickerScreen(
+    inSetup: Boolean,
     items: List<PickerItem>?,
     query: String,
     picked: Map<String, String>,
@@ -99,7 +96,7 @@ fun PickerScreen(
             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        BackButton(onClick = onBack)
+        SetupTop(step = if (inSetup) 1 else null, onBack)
         Text(stringResource(R.string.picker_title), style = MaterialTheme.typography.headlineSmall)
         PenNoteText(stringResource(R.string.picker_hint))
         SearchField(query, onQueryChange)
@@ -122,8 +119,15 @@ fun PickerScreen(
     // slides away.
     var closing by remember { mutableStateOf<NumberChoice?>(null) }
     (numberChoice ?: closing)?.let { choice ->
+        val contact = choice.contact
+        val shortName = contact.name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() }
+            ?: contact.numbers.first().number
         NumberSheet(
-            choice = choice,
+            title = stringResource(R.string.number_title, shortName),
+            numbers = contact.numbers,
+            preselected = choice.preselected,
+            note = stringResource(R.string.number_body),
+            use = stringResource(R.string.number_use),
             onUse = { number ->
                 closing = choice
                 onChooseNumber(number)
@@ -324,99 +328,6 @@ private fun Tick(checked: Boolean) {
     }
 }
 
-/** Spec screen 8: which of the contact's numbers to use. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NumberSheet(
-    choice: NumberChoice,
-    onUse: (String) -> Unit,
-    onHidden: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
-    var selected by remember(choice) { mutableStateOf(choice.preselected) }
-    val contact = choice.contact
-    val shortName = contact.name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() }
-        ?: contact.numbers.first().number
-
-    AppSheet(sheetState, onDismiss) {
-        Text(
-            stringResource(R.string.number_title, shortName),
-            style = MaterialTheme.typography.headlineSmall
-        )
-        ListCard {
-            Column(Modifier.selectableGroup()) {
-                contact.numbers.forEachIndexed { index, number ->
-                    if (index > 0) HorizontalDivider(color = colors.outlineVariant)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = number.number == selected,
-                                role = Role.RadioButton,
-                                onClick = { selected = number.number }
-                            )
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(number.number, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                number.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-                        Radio(number.number == selected)
-                    }
-                }
-            }
-        }
-        Text(
-            stringResource(R.string.number_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant
-        )
-        InkButton(
-            stringResource(R.string.number_use),
-            onClick = {
-                onUse(selected)
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onHidden() }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-/** The spec's round choice: an outline, or ink with a paper ring inside. */
-@Composable
-private fun Radio(selected: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val ring by animateColorAsState(
-        if (selected) colors.onSurface else colors.onSurfaceVariant,
-        MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "radio"
-    )
-    val dot by animateFloatAsState(
-        if (selected) 1f else 0f,
-        MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "radio dot"
-    )
-    Box(
-        modifier = Modifier.size(28.dp).border(2.5.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier
-                .size(14.dp)
-                .alpha(dot)
-                .background(colors.onSurface, CircleShape)
-        )
-    }
-}
-
 @Preview(name = "Light")
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -442,6 +353,7 @@ private fun PickerPreview() {
     BeenAWhileTheme {
         Surface {
             PickerScreen(
+                inSetup = true,
                 items = pickerItems(pickerEntries(contacts), ""),
                 query = "",
                 picked = mapOf("3" to "+44 7700 900001"),
@@ -459,6 +371,7 @@ private fun PickerPreview() {
 
 @Composable
 fun PickerRoute(
+    inSetup: Boolean,
     ticked: Map<String, String>,
     onBack: () -> Unit,
     onDone: () -> Unit,
@@ -478,6 +391,7 @@ fun PickerRoute(
     }
 
     PickerScreen(
+        inSetup = inSetup,
         items = items,
         query = query,
         picked = picked,

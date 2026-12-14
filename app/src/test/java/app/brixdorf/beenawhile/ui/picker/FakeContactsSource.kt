@@ -11,11 +11,14 @@ import app.brixdorf.beenawhile.data.contacts.ContactsSource
 
 /** Made-up contacts, for tests. */
 class FakeContactsSource(
-    private val contacts: List<Contact> = emptyList(),
+    var contacts: List<Contact> = emptyList(),
     /** What Android's chooser gives back. */
     var picked: PickedContact? = null
 ) : ContactsSource {
     override suspend fun loadContacts() = contacts
+
+    override suspend fun loadContact(lookupKey: String) =
+        contacts.find { it.lookupKey == lookupKey }
 
     override suspend fun readPicked(uri: Uri) = picked
 }

@@ -113,7 +113,6 @@ import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
 import app.brixdorf.beenawhile.reminders.chosenTimeOrder
 import app.brixdorf.beenawhile.ui.components.AppSheet
-import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.BadgeRing
 import app.brixdorf.beenawhile.ui.components.CircledHeading
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -121,6 +120,7 @@ import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.PenNoteText
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
+import app.brixdorf.beenawhile.ui.components.SetupTop
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
@@ -198,7 +198,7 @@ fun RemindersScreen(
             )
         }
     ) {
-        BackButton(onClick = onBack)
+        SetupTop(step = 2, onBack)
         Text(
             stringResource(R.string.reminders_title),
             style = MaterialTheme.typography.headlineSmall
@@ -1117,7 +1117,7 @@ fun NotificationsAskScreen(onBack: () -> Unit, onAllow: () -> Unit, onNotNow: ()
             PenLinkButton(stringResource(R.string.not_now), onClick = onNotNow)
         }
     ) {
-        BackButton(onClick = onBack)
+        SetupTop(step = 3, onBack)
         CircledHeading(
             start = stringResource(R.string.notifications_title_start),
             circled = stringResource(R.string.notifications_title_circled),

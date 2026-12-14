@@ -29,6 +29,7 @@ import app.brixdorf.beenawhile.data.backup.Backups
 import app.brixdorf.beenawhile.data.backup.DailyBackup
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
+import app.brixdorf.beenawhile.data.contacts.Relink
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import app.brixdorf.beenawhile.reminders.AppAlarm
 import app.brixdorf.beenawhile.reminders.DailyCheck
@@ -39,6 +40,7 @@ import app.brixdorf.beenawhile.reminders.ReminderScheduler
 import app.brixdorf.beenawhile.reminders.ShareAsk
 import app.brixdorf.beenawhile.ui.FEEDBACK_URL
 import app.brixdorf.beenawhile.ui.appVersion
+import app.brixdorf.beenawhile.ui.setup.mayReadContacts
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -131,6 +133,9 @@ class AppContainer(context: Context) {
 
     val contactsSource: ContactsSource =
         AndroidContactsSource(context.contentResolver, context.resources)
+
+    val relink =
+        Relink(peopleRepository, contactsSource, phoneNumbers::same) { context.mayReadContacts() }
 }
 
 /**

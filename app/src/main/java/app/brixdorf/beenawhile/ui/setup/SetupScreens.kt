@@ -62,7 +62,6 @@ import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.ui.components.AppIcon
 import app.brixdorf.beenawhile.ui.components.Avatar
-import app.brixdorf.beenawhile.ui.components.BackButton
 import app.brixdorf.beenawhile.ui.components.BadgeRing
 import app.brixdorf.beenawhile.ui.components.CircledHeading
 import app.brixdorf.beenawhile.ui.components.CountText
@@ -72,6 +71,7 @@ import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.PenNoteText
 import app.brixdorf.beenawhile.ui.components.PenWriting
 import app.brixdorf.beenawhile.ui.components.PeopleCircle
+import app.brixdorf.beenawhile.ui.components.SetupTop
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.components.colorIndexOf
 import app.brixdorf.beenawhile.ui.components.drawGlow
@@ -184,7 +184,7 @@ fun ContactsAskScreen(onBack: () -> Unit, onShowContacts: () -> Unit, onOneByOne
             PenLinkButton(stringResource(R.string.contacts_ask_one_by_one), onClick = onOneByOne)
         }
     ) {
-        BackButton(onClick = onBack)
+        SetupTop(step = 1, onBack)
         PeopleAroundABadge(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
         CircledHeading(
             start = stringResource(R.string.contacts_ask_title_start),
@@ -244,10 +244,11 @@ private fun PeopleAroundABadge(modifier: Modifier = Modifier) {
 
 /**
  * Spec screen 5: adding people one at a time with Android's own chooser, when the app may not
- * read contacts.
+ * read contacts. [inSetup]: in first-time setup, rather than from Your people.
  */
 @Composable
 fun OneByOneScreen(
+    inSetup: Boolean,
     added: List<PickedContact>,
     chooserMissing: Boolean,
     onBack: () -> Unit,
@@ -276,7 +277,7 @@ fun OneByOneScreen(
             }
         }
     ) {
-        BackButton(onClick = onBack)
+        SetupTop(step = if (inSetup) 1 else null, onBack)
         Text(
             stringResource(R.string.one_by_one_title),
             style = MaterialTheme.typography.headlineSmall
@@ -410,6 +411,7 @@ private fun OneByOnePreview() {
     BeenAWhileTheme {
         Surface {
             OneByOneScreen(
+                inSetup = true,
                 added = listOf(
                     PickedContact("1", "Mom", "+44 7700 900001", id = 1),
                     PickedContact("2", "Priya Sharma", "+44 7700 900002", id = 2)

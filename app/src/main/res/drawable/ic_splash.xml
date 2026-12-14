@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon on Android's launch screen (spec screen 1): a circle on every phone, rather than
+the phone's own icon shape, so LaunchScreen.kt can draw the same one in the same place. Android
+shows it 288dp wide, but draws it smaller and scales it up, so sizes are shares of that: the
+circle is 160dp, and the foreground's layer 1.5 times the visible part, as in the app icon. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <inset
+            android:drawable="@drawable/ic_splash_circle"
+            android:inset="22.2222%" />
+    </item>
+    <item>
+        <inset
+            android:drawable="@drawable/ic_launcher_foreground"
+            android:inset="8.3333%" />
+    </item>
+</layer-list>

@@ -50,8 +50,33 @@ class AndroidContactsSource(
         }.orEmpty()
     }
 
-    /** Each contact's numbers, the default first, each number once however it was written. */
-    private fun loadNumbers(): Map<Long, List<ContactNumber>> {
+    override suspend fun loadContact(lookupKey: String): Contact? = withContext(Dispatchers.IO) {
+        val uri = Uri.withAppendedPath(Contacts.CONTENT_LOOKUP_URI, lookupKey)
+        val projection = arrayOf(Contacts._ID, Contacts.LOOKUP_KEY, Contacts.DISPLAY_NAME_PRIMARY)
+        val cursor = try {
+            resolver.query(uri, projection, null, null, null)
+        } catch (_: IllegalArgumentException) {
+            // Not a key Android could have made, as in an edited backup.
+            null
+        }
+        cursor?.use {
+            if (!it.moveToFirst()) return@use null
+            val id = it.getLong(0)
+            val name = it.getString(2)?.takeIf { name -> name.isNotBlank() }
+            Contact(
+                lookupKey = it.getString(1) ?: lookupKey,
+                name = name,
+                section = firstLetter(name),
+                numbers = loadNumbers(contactId = id)[id].orEmpty()
+            )
+        }
+    }
+
+    /**
+     * Each contact's numbers, the default first, each number once however it was written. Only
+     * [contactId]'s, when given.
+     */
+    private fun loadNumbers(contactId: Long? = null): Map<Long, List<ContactNumber>> {
         val projection = arrayOf(
             Phone.CONTACT_ID,
             Phone.NUMBER,
@@ -61,7 +86,8 @@ class AndroidContactsSource(
             Phone.IS_SUPER_PRIMARY
         )
         val byContact = HashMap<Long, MutableList<Pair<String, ContactNumber>>>()
-        resolver.query(Phone.CONTENT_URI, projection, null, null, null)?.use { cursor ->
+        val selection = contactId?.let { "${Phone.CONTACT_ID} = $it" }
+        resolver.query(Phone.CONTENT_URI, projection, selection, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
                 val number = cursor.getString(1)?.takeIf { it.isNotBlank() } ?: continue
                 val same = cursor.getString(2) ?: PhoneNumberUtils.normalizeNumber(number)

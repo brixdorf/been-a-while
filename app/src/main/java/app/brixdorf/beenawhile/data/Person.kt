@@ -29,7 +29,8 @@ data class KnownPerson(
     val id: Long,
     val lookupKey: String,
     val phoneNumber: String,
-    val onList: Boolean
+    val onList: Boolean,
+    val whatsAppNumber: String? = null
 )
 
 data class Person(
@@ -40,5 +41,12 @@ data class Person(
     val lookupKey: String,
     val reachOutCount: Int,
     val lastReachOutAt: Instant?,
-    val addedAt: Instant
-)
+    val addedAt: Instant,
+    /** The number for WhatsApp when it isn't [phoneNumber]. */
+    val whatsAppNumber: String? = null
+) {
+    fun numberFor(method: ReachOutMethod): String = when (method) {
+        ReachOutMethod.CALL -> phoneNumber
+        ReachOutMethod.WHATSAPP -> whatsAppNumber ?: phoneNumber
+    }
+}

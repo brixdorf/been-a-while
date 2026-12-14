@@ -24,7 +24,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.Appearance
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.data.backup.DailyBackup
+import app.brixdorf.beenawhile.data.contacts.ContactNumber
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -32,6 +34,10 @@ import app.brixdorf.beenawhile.reminders.TimeOfDay
 import app.brixdorf.beenawhile.ui.people.PeopleScreen
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
+import app.brixdorf.beenawhile.ui.person.PersonScreen
+import app.brixdorf.beenawhile.ui.person.PersonSheet
+import app.brixdorf.beenawhile.ui.person.PersonSheets
+import app.brixdorf.beenawhile.ui.person.PersonState
 import app.brixdorf.beenawhile.ui.picker.NumberChoice
 import app.brixdorf.beenawhile.ui.picker.PickerScreen
 import app.brixdorf.beenawhile.ui.picker.contact
@@ -129,6 +135,7 @@ abstract class ScreenshotTest(private val mode: String) {
 
     private fun picker(name: String, numberChoice: NumberChoice?) = capture(name) {
         PickerScreen(
+            inSetup = true,
             items = pickerItems(pickerEntries(contacts), ""),
             query = "",
             picked = mapOf(
@@ -157,9 +164,109 @@ abstract class ScreenshotTest(private val mode: String) {
     )
 
     protected fun people(name: String, list: List<PersonRow>? = people, actions: () -> Unit = {}) =
-        capture(name, actions) { PeopleScreen(people = list, onRemove = {}, onAdd = {}) }
+        capture(name, actions) {
+            PeopleScreen(people = list, onRemove = {}, onAdd = {}, onOpen = {})
+        }
 
     private fun tap(text: String) = composeTestRule.onNodeWithText(text).performClick()
+
+    // Spec screens 32 to 36.
+    protected val arjunsPage = PersonState(
+        person = people[2],
+        addedOn = LocalDate.of(2026, 11, 29),
+        today = LocalDate.of(2026, 12, 14),
+        lastMethod = ReachOutMethod.CALL,
+        longestGap = 41,
+        phoneNumber = "+91 98765 43210",
+        phoneLabel = "Mobile",
+        whatsAppNumber = null,
+        numbers = listOf(
+            ContactNumber("+91 98765 43210", "Mobile"),
+            ContactNumber("+91 80 4123 9876", "Work"),
+            ContactNumber("+44 7700 900123", "UK")
+        ),
+        missing = false,
+        note = null
+    )
+    protected val rohansPage = arjunsPage.copy(
+        person = people[3],
+        addedOn = LocalDate.of(2025, 3, 14),
+        numbers = emptyList(),
+        phoneLabel = null,
+        missing = true
+    )
+
+    protected fun person(
+        name: String,
+        state: PersonState = arjunsPage,
+        sheet: PersonSheet? = null
+    ) = capture(name) {
+        PersonScreen(
+            state,
+            hasWhatsApp = true,
+            canCall = true,
+            onBack = {},
+            onEdit = {},
+            onCall = {},
+            onWhatsApp = {},
+            onRelink = {},
+            onRemove = {}
+        )
+        PersonSheets(
+            sheet,
+            state,
+            onChangeNumber = {},
+            onNumber = { _, _ -> },
+            onNumberSet = {},
+            onOneNumber = {},
+            onRelink = {},
+            onAskRemove = {},
+            onRemove = {},
+            onClose = {}
+        )
+    }
+
+    @Test
+    fun person() = person("person")
+
+    @Test
+    fun personBack() = person(
+        "person_note",
+        arjunsPage.copy(
+            person = people[2].copy(reachOutCount = 5, lastReachOut = TimeAgo.Today),
+            lastMethod = ReachOutMethod.WHATSAPP,
+            note = Note(NoteKind.PERSON_COUNT, 5)
+        )
+    )
+
+    @Test
+    fun personNeverReached() = person(
+        "person_no_reach_outs",
+        arjunsPage.copy(person = people[5], lastMethod = null, longestGap = null)
+    )
+
+    @Test
+    fun personEdit() = person("person_edit", sheet = PersonSheet.Edit)
+
+    @Test
+    fun personTwoNumbers() = person(
+        "person_edit_two_numbers",
+        arjunsPage.copy(whatsAppNumber = "+44 7700 900123"),
+        PersonSheet.Edit
+    )
+
+    @Test
+    fun personPickANumber() = person(
+        "person_number",
+        arjunsPage.copy(whatsAppNumber = "+44 7700 900123"),
+        PersonSheet.Number(ReachOutMethod.WHATSAPP, arjunsPage.numbers!!, "+44 7700 900123")
+    )
+
+    @Test
+    fun personMissing() = person("person_missing", rohansPage)
+
+    @Test
+    fun personMissingEdit() = person("person_missing_edit", rohansPage, PersonSheet.Edit)
 
     private val priya = PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Days(23))
 
@@ -545,6 +652,9 @@ abstract class ScreenshotTest(private val mode: String) {
     }
 
     @Test
+    fun launch() = capture("launch") { LaunchScreen(onDone = {}) }
+
+    @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
 
     // The spec's times on screen 11.
@@ -616,6 +726,7 @@ abstract class ScreenshotTest(private val mode: String) {
     @Test
     fun oneByOne() = capture("setup_one_by_one") {
         OneByOneScreen(
+            inSetup = true,
             added = listOf(
                 PickedContact("1", "Mom", "+44 7700 900001", id = 1),
                 PickedContact("2", "Priya Sharma", "+44 7700 900002", id = 2),
@@ -664,6 +775,18 @@ class LightScreenshotTest : ScreenshotTest("light") {
         reminders("setup_reminders_add_time_largest_font", ReminderStyle.CHOOSE) {
             composeTestRule.onNodeWithText("Add a time").performScrollTo().performClick()
         }
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun personMissingAtTheLargestFont() = person("person_missing_largest_font", rohansPage)
+
+    @Config(fontScale = 2.0f)
+    @Test
+    fun personEditAtTheLargestFont() = person(
+        "person_edit_largest_font",
+        arjunsPage.copy(whatsAppNumber = "+44 7700 900123"),
+        PersonSheet.Edit
+    )
 
     @Config(fontScale = 2.0f)
     @Test

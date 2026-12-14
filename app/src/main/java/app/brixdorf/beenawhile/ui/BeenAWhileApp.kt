@@ -5,7 +5,7 @@ package app.brixdorf.beenawhile.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -38,9 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,7 @@ import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
+import app.brixdorf.beenawhile.ui.person.PersonRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
 import app.brixdorf.beenawhile.ui.settings.AboutRoute
 import app.brixdorf.beenawhile.ui.settings.BackupRoute
@@ -80,7 +82,7 @@ import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
 import app.brixdorf.beenawhile.ui.setup.RemindersRoute
 import app.brixdorf.beenawhile.ui.setup.WelcomeScreen
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
-import app.brixdorf.beenawhile.ui.stats.MilestoneScreen
+import app.brixdorf.beenawhile.ui.stats.MilestoneOverlay
 import app.brixdorf.beenawhile.ui.stats.StatsRoute
 import app.brixdorf.beenawhile.ui.today.ReachOutUndo
 import app.brixdorf.beenawhile.ui.today.TodayRoute
@@ -133,6 +135,10 @@ data object NotificationsAskKey : NavKey
 @Serializable
 data class BatteryHelpKey(val inSetup: Boolean) : NavKey
 
+/** Someone's page, from Your people. */
+@Serializable
+data class PersonKey(val id: Long) : NavKey
+
 /** The tabs with the bottom bar. */
 @Serializable
 data object HomeKey : NavKey
@@ -161,13 +167,23 @@ data object AboutKey : NavKey
 data class LicenceKey(val name: String?) : NavKey
 
 /**
- * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
- * [tap] on a notification brings what it opens to the front.
+ * The launch screen, then first-time setup until it is done, then the tabs. Each new [tap] on a
+ * notification brings what it opens to the front.
  */
 @Composable
 fun BeenAWhileApp(setupRepository: SetupRepository, tap: NotificationTap? = null) {
     val setupDone by setupRepository.setupDone.collectAsStateWithLifecycle(initialValue = null)
-    setupDone?.let { done -> AppNavigation(startInSetup = !done, tap) }
+    // Once each time the app starts, not after rotating.
+    var launching by rememberSaveable { mutableStateOf(true) }
+    AnimatedContent(launching, transitionSpec = { fadeThrough() }, label = "launch") { showLaunch ->
+        if (showLaunch) {
+            LaunchScreen(onDone = { launching = false })
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                setupDone?.let { done -> AppNavigation(startInSetup = !done, tap) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -218,6 +234,7 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                 }
                 entry<PickerKey> { key ->
                     PickerRoute(
+                        inSetup = key.inSetup,
                         ticked = key.ticked,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) }
@@ -225,6 +242,7 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                 }
                 entry<OneByOneKey> { key ->
                     OneByOneRoute(
+                        inSetup = key.inSetup,
                         onBack = { backStack.removeLastOrNull() },
                         onDone = { done(key.inSetup) },
                         onContactsAllowed = { added ->
@@ -258,6 +276,10 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                             if (key.inSetup) startFrom(HomeKey) else backStack.removeLastOrNull()
                         }
                     )
+                }
+                entry<PersonKey> { key ->
+                    // Only itself: closed by Back and by Remove, which can come together.
+                    PersonRoute(key.id, onBack = { backStack.remove(key) })
                 }
                 entry<SettingsKey> {
                     SettingsRoute(
@@ -306,6 +328,10 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                                 }
                             )
                         },
+                        onPerson = {
+                            // Not twice for a double tap.
+                            if (backStack.last() == HomeKey) backStack.add(PersonKey(it))
+                        },
                         onSettings = { backStack.add(SettingsKey) }
                     )
                 }
@@ -343,6 +369,7 @@ private fun HomeScreen(
     tap: NotificationTap?,
     onTapHandled: () -> Unit,
     onAdd: () -> Unit,
+    onPerson: (id: Long) -> Unit,
     onSettings: () -> Unit
 ) {
     // Holds one tab's key; picking a tab swaps it.
@@ -368,7 +395,7 @@ private fun HomeScreen(
         onTapHandled()
     }
     val snackbars = remember { SnackbarHostState() }
-    ReachOutUndo(todayViewModel, snackbars)
+    ReachOutUndo(todayViewModel, snackbars, mayInterrupt = { backStack.last() == TodayKey })
     val milestone by todayViewModel.milestone.collectAsStateWithLifecycle()
 
     Box {
@@ -391,7 +418,7 @@ private fun HomeScreen(
                 transitionSpec = { fadeThrough() },
                 entryProvider = entryProvider {
                     entry<TodayKey> { TodayRoute(todayViewModel, onAdd, onSettings) }
-                    entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
+                    entry<PeopleKey> { PeopleRoute(onAdd = onAdd, onOpen = onPerson) }
                     entry<StatsKey> {
                         StatsRoute(
                             // Debug app only.
@@ -401,17 +428,7 @@ private fun HomeScreen(
                 }
             )
         }
-        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        AnimatedVisibility(milestone != null, enter = fadeIn(effects), exit = fadeOut(effects)) {
-            // Keeps the number while it fades out.
-            var shown by remember { mutableIntStateOf(0) }
-            milestone?.let { shown = it }
-            MilestoneScreen(
-                shown,
-                onKeepGoing = todayViewModel::closeMilestone,
-                onShare = share
-            )
-        }
+        MilestoneOverlay(milestone, todayViewModel::closeMilestone, share)
     }
 }
 

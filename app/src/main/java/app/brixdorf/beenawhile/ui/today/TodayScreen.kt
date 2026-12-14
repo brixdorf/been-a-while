@@ -55,7 +55,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -92,11 +91,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.ReachOutMethod
@@ -118,8 +114,7 @@ import app.brixdorf.beenawhile.ui.isDebuggable
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.people.keepHyphensTogether
-import app.brixdorf.beenawhile.ui.people.timeAgoText
-import app.brixdorf.beenawhile.ui.rememberShareApp
+import app.brixdorf.beenawhile.ui.people.timeSinceText
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import java.util.Locale
 import kotlin.math.cos
@@ -145,36 +140,6 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit, onSettings: () -> U
     LifecycleResumeEffect(Unit) {
         Notifications.clear(context, NotificationKind.REACH_OUT)
         onPauseOrDispose {}
-    }
-    var askToShare by rememberSaveable { mutableStateOf(false) }
-    val share = rememberShareApp()
-    // Each time Today is back on screen, once its state has loaded.
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val loaded = state != null
-    LaunchedEffect(loaded) {
-        if (!loaded) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val due = container.shareAsk.due() &&
-                Notifications.channelOn(context, NotificationKind.SHARE)
-            // Looked at last: a reveal may have started meanwhile.
-            if (due && !context.inCall() && viewModel.mayAskToShare()) {
-                askToShare = true
-                container.shareAsk.asked()
-            }
-        }
-    }
-    if (askToShare) {
-        SharePopUp(
-            onShare = {
-                askToShare = false
-                share()
-            },
-            onLater = { askToShare = false },
-            onNever = {
-                askToShare = false
-                container.appScope.launch { container.neverAskToShare(context) }
-            }
-        )
     }
     val haptics = LocalHapticFeedback.current
     val debuggable = remember(context) { context.isDebuggable() }
@@ -459,7 +424,7 @@ private fun ReachedOutCard(reachedOut: ReachedOut) {
 
 /** Spec screen 26: a note on a pastel tile, its number big; the thanks note on paper. */
 @Composable
-private fun NoteTile(note: Note, person: PersonRow) {
+internal fun NoteTile(note: Note, person: PersonRow) {
     val extra = BeenAWhileTheme.extraColors
     val name = person.shortName
     val (unit, caption) = when (note.kind) {
@@ -789,11 +754,17 @@ private fun Actions(
 }
 
 @Composable
-private fun WhatsAppButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun WhatsAppButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
     val colors = MaterialTheme.colorScheme
+    val green = BeenAWhileTheme.extraColors.whatsApp
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surfaceContainerHigh),
         border = BorderStroke(1.5.dp, colors.outlineVariant),
         contentPadding = PaddingValues(horizontal = 19.dp, vertical = 12.dp)
@@ -801,7 +772,8 @@ private fun WhatsAppButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             painterResource(R.drawable.ic_brand_whatsapp),
             contentDescription = stringResource(R.string.today_whatsapp),
-            tint = BeenAWhileTheme.extraColors.whatsApp,
+            // Faded as much as Material's own disabled buttons.
+            tint = if (enabled) green else green.copy(alpha = 0.38f),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -1082,13 +1054,7 @@ private fun GraphicsLayerScope.rise(time: Float, startMillis: Float, distance: F
 @Composable
 private fun lastTimeText(timeAgo: TimeAgo?): String {
     if (timeAgo == null) return stringResource(R.string.people_no_reach_outs)
-    val time = timeAgoText(timeAgo)
-    val ago = if (timeAgo == TimeAgo.Today || timeAgo == TimeAgo.Yesterday) {
-        time
-    } else {
-        "$time ${stringResource(R.string.time_ago)}"
-    }
-    return stringResource(R.string.today_last_time, ago)
+    return stringResource(R.string.today_last_time, timeSinceText(timeAgo))
 }
 
 /**

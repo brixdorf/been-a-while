@@ -45,6 +45,8 @@
     <!-- Shared -->
     <string name="back">Back</string>
     <string name="continue_button">Continue</string>
+    <!-- At the top of setup's screens. -->
+    <string name="setup_step">Step %1$d of 3</string>
 
     <!-- Spec screen 2 -->
     <!-- Written in by a pen. -->
@@ -101,6 +103,41 @@
     <string name="people_room_add">Add</string>
     <!-- Read out by screen readers for the + button. -->
     <string name="people_add">Add people</string>
+
+    <!-- Spec screens 32 to 36: one person. %1$s in a name: the person\'s first name, or their
+    number when the contact has no name. -->
+    <!-- %1$s: a day, such as "29 Nov", with the year when it isn\'t this year. -->
+    <string name="person_added">Added %1$s</string>
+    <string name="person_reached_out">Reached out</string>
+    <plurals name="person_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
+    <string name="person_last_time">Last time</string>
+    <!-- %1$s: how long ago, such as "9 days ago" or "Today". -->
+    <string name="person_by_call">%1$s, by call</string>
+    <string name="person_on_whatsapp">%1$s, on WhatsApp</string>
+    <string name="person_longest_gap">Longest gap</string>
+    <string name="person_call">Call %1$s</string>
+    <string name="person_missing_title">Can\'t find this contact</string>
+    <string name="person_missing_body">Deleted, or the number changed.</string>
+    <string name="person_edit_title">Edit %1$s</string>
+    <!-- The one number for both, or with another one for WhatsApp, the one for calls. -->
+    <string name="person_number">Number</string>
+    <string name="person_calls">Calls</string>
+    <string name="person_contact">Contact</string>
+    <!-- A number and its type in the contact, such as "+91 98765 43210, Mobile". -->
+    <string name="person_number_and_type">%1$s, %2$s</string>
+    <string name="person_two_numbers">Use a different number for WhatsApp</string>
+    <string name="person_one_number">Use one number for both</string>
+    <string name="person_remove">Remove from your people</string>
+    <string name="person_calls_title">%1$s\'s number for calls</string>
+    <string name="person_whatsapp_title">%1$s\'s WhatsApp number</string>
+    <string name="person_numbers_note">Numbers saved in %1$s\'s contact.</string>
+    <string name="person_use_for_calls">Use for calls</string>
+    <string name="person_use_for_whatsapp">Use for WhatsApp</string>
+    <!-- After picking someone else\'s number in Android\'s chooser. -->
+    <string name="person_other_contact">That number is in another contact</string>
 
     <string name="today_question">Who are you gonna call today?</string>
     <!-- From 5 PM. -->

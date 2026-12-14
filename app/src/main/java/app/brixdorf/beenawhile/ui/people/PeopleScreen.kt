@@ -13,6 +13,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,10 +82,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun PeopleRoute(
     onAdd: () -> Unit,
+    onOpen: (personId: Long) -> Unit,
     viewModel: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory)
 ) {
     val people by viewModel.people.collectAsStateWithLifecycle()
-    PeopleScreen(people = people, onRemove = viewModel::remove, onAdd = onAdd)
+    PeopleScreen(people = people, onRemove = viewModel::remove, onAdd = onAdd, onOpen = onOpen)
 }
 
 /** [people] is null while the list loads. */
@@ -93,6 +95,7 @@ fun PeopleScreen(
     people: List<PersonRow>?,
     onRemove: (Long) -> Unit,
     onAdd: () -> Unit,
+    onOpen: (personId: Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -150,6 +153,7 @@ fun PeopleScreen(
             else -> PeopleList(
                 people = people,
                 inEditMode = inEditMode,
+                onOpen = onOpen,
                 onRemoveClick = { pendingRemovalId = it },
                 modifier = Modifier.weight(1f, fill = false)
             )
@@ -237,6 +241,7 @@ private fun EmptyCircle(onAdd: () -> Unit, modifier: Modifier = Modifier) {
 private fun PeopleList(
     people: List<PersonRow>,
     inEditMode: Boolean,
+    onOpen: (Long) -> Unit,
     onRemoveClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -257,9 +262,12 @@ private fun PeopleList(
                     if (index > 0) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    PersonListRow(person, editTransition, onRemoveClick = {
-                        onRemoveClick(person.id)
-                    })
+                    PersonListRow(
+                        person,
+                        editTransition,
+                        onOpen = { onOpen(person.id) },
+                        onRemoveClick = { onRemoveClick(person.id) }
+                    )
                 }
             }
         }
@@ -281,6 +289,7 @@ private val EditStart = 8.dp + 48.dp + 6.dp
 private fun PersonListRow(
     person: PersonRow,
     editTransition: Transition<Boolean>,
+    onOpen: () -> Unit,
     onRemoveClick: () -> Unit
 ) {
     val motion = MaterialTheme.motionScheme
@@ -293,6 +302,15 @@ private fun PersonListRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (editTransition.targetState) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(
+                            onClick = onOpen
+                        )
+                    }
+                )
                 .padding(start = laidOutStart, end = 18.dp)
                 .padding(vertical = 12.dp)
                 .graphicsLayer { translationX = (start - laidOutStart).toPx() },
@@ -406,6 +424,13 @@ private fun PersonText(
     }
 }
 
+/** [timeAgo] with "ago" where it needs it: "Today", "9 days ago". */
+@Composable
+fun timeSinceText(timeAgo: TimeAgo): String = when (timeAgo) {
+    TimeAgo.Today, TimeAgo.Yesterday -> timeAgoText(timeAgo)
+    else -> "${timeAgoText(timeAgo)} ${stringResource(R.string.time_ago)}"
+}
+
 @Composable
 fun timeAgoText(timeAgo: TimeAgo): String = when (timeAgo) {
     TimeAgo.Today -> stringResource(R.string.time_today)
@@ -417,7 +442,7 @@ fun timeAgoText(timeAgo: TimeAgo): String = when (timeAgo) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> Unit) {
+internal fun RemoveSheet(person: PersonRow, onClose: () -> Unit, onRemove: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
@@ -482,7 +507,8 @@ private fun PeopleScreenPreview() {
                     PersonRow(3, "+44 7700 900003", "+44 7700 900003", null, 3, 0, null)
                 ),
                 onRemove = {},
-                onAdd = {}
+                onAdd = {},
+                onOpen = {}
             )
         }
     }

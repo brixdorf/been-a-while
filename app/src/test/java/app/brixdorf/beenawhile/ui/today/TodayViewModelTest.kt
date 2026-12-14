@@ -224,6 +224,21 @@ class TodayViewModelTest {
         }
 
     @Test
+    fun whatsApp_usesItsOwnNumber_andCallTheOther() {
+        val twoNumbers = priya.copy(whatsAppNumber = "+44 7700 900123")
+        runWithViewModel(twoNumbers) { viewModel, _ ->
+            val opened = mutableListOf<String>()
+
+            ReachOutMethod.entries.forEach { method ->
+                viewModel.reachOut(method) { opened.add(it) }
+                viewModel.onResume()
+            }
+
+            assertEquals(listOf("+44 7700 900002", "+44 7700 900123"), opened)
+        }
+    }
+
+    @Test
     fun reachOut_whenTheOtherAppCantOpen_isNotKept() =
         runWithViewModel(mom, priya) { viewModel, repository ->
             viewModel.reveal()
@@ -470,6 +485,7 @@ class TodayViewModelTest {
             assertNull(viewModel.milestone.value)
             assertEquals(50L, viewModel.undo.value)
             assertFalse(viewModel.state.value!!.reachedOut!!.noteShown)
+            assertFalse(viewModel.mayAskToShare())
         }
     }
 
@@ -482,6 +498,7 @@ class TodayViewModelTest {
 
             assertNull(viewModel.milestone.value)
             assertEquals(51L, viewModel.undo.value)
+            assertTrue(viewModel.mayAskToShare())
         }
 
     @Test

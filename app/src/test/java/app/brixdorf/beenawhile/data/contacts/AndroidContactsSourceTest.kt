@@ -47,12 +47,17 @@ class AndroidContactsSourceTest {
             sortOrder: String?
         ): Cursor {
             val cursor = MatrixCursor(projection)
+            val lookupKey = uri.path!!.substringAfter("/contacts/lookup/", "")
+            // As Android's does for a key it couldn't have made.
+            require(lookupKey != "nonsense")
             when {
                 uri == picked -> cursor.addRow(
                     projection!!.map { pickedRow.getValue(it) }.toTypedArray()
                 )
 
-                uri.path!!.startsWith("/data/phones") -> numbers.forEach { n ->
+                uri.path!!.startsWith("/data/phones") -> numbers.filter {
+                    selection == null || selection == "contact_id = ${it.contactId}"
+                }.forEach { n ->
                     cursor.addRow(
                         projection!!.map<String, Any?> {
                             when (it) {
@@ -70,7 +75,9 @@ class AndroidContactsSourceTest {
 
                 uri.path!!.startsWith("/contacts") -> {
                     lastSortOrder = sortOrder
-                    contacts.forEach { c ->
+                    contacts.filter {
+                        lookupKey.isEmpty() || it.lookupKey == lookupKey
+                    }.forEach { c ->
                         cursor.addRow(
                             projection!!.map<String, Any?> {
                                 when (it) {
@@ -174,6 +181,22 @@ class AndroidContactsSourceTest {
             ),
             numbers
         )
+    }
+
+    @Test
+    fun loadContact_givesThatContactWithItsNumbers_orNullWhenItIsGone() = runTest {
+        FakeContactsProvider.contacts = listOf(Row(1, "k-mom", "Mom"), Row(2, "k-arjun", "Arjun"))
+        FakeContactsProvider.numbers = listOf(
+            Number(1, "+44 7700 900001", "+447700900001", Phone.TYPE_HOME),
+            Number(2, "+91 98765 43210", "+919876543210", Phone.TYPE_MOBILE)
+        )
+
+        assertEquals(
+            Contact("k-arjun", "Arjun", "A", listOf(ContactNumber("+91 98765 43210", "Mobile"))),
+            source().loadContact("k-arjun")
+        )
+        assertEquals(null, source().loadContact("k-deleted"))
+        assertEquals(null, source().loadContact("nonsense"))
     }
 
     @Test

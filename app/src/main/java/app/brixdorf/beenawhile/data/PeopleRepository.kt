@@ -24,6 +24,11 @@ interface PeopleRepository {
      */
     suspend fun save(add: List<PickedContact>, remove: Set<String> = emptySet())
 
+    suspend fun setName(personId: Long, name: String?)
+
+    /** [whatsAppNumber]: null uses [phoneNumber] for both. */
+    suspend fun setNumbers(personId: Long, phoneNumber: String, whatsAppNumber: String?)
+
     /** Everyone ever added, people on the list first, then by when they were added. */
     suspend fun knownPeople(): List<KnownPerson>
 
@@ -50,7 +55,8 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
                 lookupKey = it.lookupKey,
                 reachOutCount = it.reachOutCount,
                 lastReachOutAt = it.lastReachOutAt?.let(Instant::ofEpochMilli),
-                addedAt = Instant.ofEpochMilli(it.addedAt)
+                addedAt = Instant.ofEpochMilli(it.addedAt),
+                whatsAppNumber = it.whatsAppNumber
             )
         }
     }
@@ -61,8 +67,19 @@ class OfflinePeopleRepository(private val dao: PersonDao, private val clock: Clo
         dao.save(add, remove, clock.millis())
 
     override suspend fun knownPeople(): List<KnownPerson> = dao.everyone().map {
-        KnownPerson(it.id, it.lookupKey, it.phoneNumber, onList = it.removedAt == null)
+        KnownPerson(
+            it.id,
+            it.lookupKey,
+            it.phoneNumber,
+            onList = it.removedAt == null,
+            whatsAppNumber = it.whatsAppNumber
+        )
     }
+
+    override suspend fun setName(personId: Long, name: String?) = dao.setName(personId, name)
+
+    override suspend fun setNumbers(personId: Long, phoneNumber: String, whatsAppNumber: String?) =
+        dao.setNumbers(personId, phoneNumber, whatsAppNumber)
 
     override suspend fun firstAddedAt(): Instant? = dao.firstAddedAt()?.let(Instant::ofEpochMilli)
 

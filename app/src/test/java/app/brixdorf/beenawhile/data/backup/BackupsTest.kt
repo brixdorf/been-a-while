@@ -146,6 +146,8 @@ class BackupsTest {
     private class Contacts(private vararg val contacts: Contact) : ContactsSource {
         override suspend fun loadContacts() = contacts.toList()
 
+        override suspend fun loadContact(lookupKey: String) = null
+
         override suspend fun readPicked(uri: Uri): PickedContact? = null
     }
 
@@ -204,16 +206,6 @@ class BackupsTest {
         // Linked, under the name they had; nobody removed came back.
         assertEquals("new-mom" to "Mom", mom.lookupKey to mom.name)
         assertEquals(listOf(1L, 2L), people.observePeople().first().map { it.id })
-
-        assertFalse(backups.relink(missing[0], PickedContact("new-mom", "Mum", "111 1111")))
-        assertTrue(backups.relink(missing[0], PickedContact("new-ro", "Rohan N", "444 4444")))
-        val rohan = people.observePeople().first()[1]
-        assertEquals(
-            listOf("2", "new-ro", "Rohan N", "444 4444"),
-            rohan.run {
-                listOf("$id", lookupKey, name, phoneNumber)
-            }
-        )
     }
 
     @Test
