@@ -5,7 +5,8 @@ package app.brixdorf.beenawhile
 
 import android.app.Application
 import android.app.UiModeManager
-import app.brixdorf.beenawhile.reminders.ReminderNotifications
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -22,13 +23,17 @@ class BeenAWhileApplication : Application() {
                 container.setupRepository.markStarted(it)
             }
         }
-        ReminderNotifications.createChannel(this)
         container.appScope.launch {
             // Android remembers it on this phone; this covers settings restored on a new one.
             container.appearanceRepository.appearance.first()
                 .apply(getSystemService(UiModeManager::class.java))
         }
         // Covers starts after the app was stopped, which cancels its alarm.
-        container.appScope.launch { container.reminders.update() }
+        container.appScope.launch {
+            val kinds = NotificationKind.entries.toMutableList()
+            if (container.notificationRepository.shareNever()) kinds -= NotificationKind.SHARE
+            Notifications.createChannels(this@BeenAWhileApplication, kinds)
+            container.updateAlarms()
+        }
     }
 }

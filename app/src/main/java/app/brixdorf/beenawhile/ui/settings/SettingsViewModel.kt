@@ -55,7 +55,7 @@ class SettingsViewModel(
                     container.reminderRepository,
                     container.appearanceRepository,
                     updateReminders = {
-                        container.appScope.launch { container.reminders.update() }
+                        container.appScope.launch { container.updateAlarms() }
                     }
                 )
             }

@@ -209,6 +209,40 @@
     <string name="reminder_channel_name">Reach-out reminders</string>
     <string name="reminder_channel_description">The reminders you set, to reach out to someone.</string>
 
+    <!-- Spec screens 61 to 63: the other kinds. Their names are in Settings and in Android's. -->
+    <string name="weekly_channel_name">Weekly check-in</string>
+    <string name="weekly_channel_description">Sundays at 10 AM: a look at who is on your list.</string>
+    <string name="weekly_text">Sunday check-in: anyone to add to your people, or let go of?</string>
+    <string name="share_channel_name">Share reminders</string>
+    <string name="share_channel_description">Now and then, to share the app with a friend.</string>
+    <string name="share_text">Know someone who\'d like Been a While? Share it in a tap.</string>
+    <string name="nudges_channel_name">Nudges and stats</string>
+    <string name="nudges_channel_description">Someone you haven\'t talked to in a while, and your milestones. At most one a week.</string>
+    <!-- %2$s: a first name. -->
+    <plurals name="nudge_gap_weeks">
+        <item quantity="one">It\'s been %1$d week since you talked to %2$s.</item>
+        <item quantity="other">It\'s been %1$d weeks since you talked to %2$s.</item>
+    </plurals>
+    <plurals name="nudge_gap_months">
+        <item quantity="one">It\'s been %1$d month since you talked to %2$s.</item>
+        <item quantity="other">It\'s been %1$d months since you talked to %2$s.</item>
+    </plurals>
+    <plurals name="nudge_month">
+        <item quantity="one">%1$d reach-out this month. That\'s more than all of last month.</item>
+        <item quantity="other">%1$d reach-outs this month. That\'s more than all of last month.</item>
+    </plurals>
+    <plurals name="nudge_milestone">
+        <item quantity="one">%1$d reach-out since you started. %1$d time someone heard from you.</item>
+        <item quantity="other">%1$d reach-outs since you started. %1$d times someone heard from you.</item>
+    </plurals>
+
+    <!-- Spec screen 27 -->
+    <string name="share_title">Know someone who\'d like this?</string>
+    <string name="share_body">Share Been a While with a friend, so they can stay close to their people too.</string>
+    <string name="share_now">Share now</string>
+    <string name="share_later">Remind me later</string>
+    <string name="share_never">Never ask again</string>
+
     <!-- Spec screen 23 -->
     <string name="reminders_off_title">Reminders are off</string>
     <string name="reminders_off_turn_on">Turn them on</string>
@@ -334,6 +368,7 @@
         <item quantity="other">%1$d reach-outs, that probably made someone\'s day.</item>
     </plurals>
     <string name="milestone_keep_going">Keep going</string>
+    <string name="milestone_share">Share</string>
 
     <!-- Spec screens 42 to 53: Settings -->
     <string name="settings_title">Settings</string>
@@ -364,6 +399,7 @@
     <string name="settings_quiet_to">To</string>
     <!-- Under quiet hours or times of day that leave Surprise me no minute to pick. -->
     <string name="settings_no_room">That leaves no time for reminders.</string>
+    <string name="settings_notifications">Notifications</string>
     <string name="settings_look">Look</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_system">System</string>

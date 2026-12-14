@@ -37,7 +37,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge, settings, calendar-repeat, battery-2, sun-moon, chevron-right), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge, settings, calendar-repeat, battery-2, sun-moon, chevron-right, alarm, arrows-shuffle, bell-off, bell-ringing, calendar-event, clock, coffee, minus, moon-stars, pencil, share, sunset-2, trending-up), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
 
 ## Pictures inside the app
 
@@ -46,6 +46,7 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Welcome picture (`app/src/main/res/drawable/illustration_welcome.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow, the pale leaves are green and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 | Empty circle picture (`app/src/main/res/drawable/illustration_empty_circle.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and the pale leaves are green), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 | Empty stats picture (`app/src/main/res/drawable/illustration_empty_stats.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow and hair is dark brown), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
+| Share picture (`app/src/main/res/drawable/illustration_share.xml`, with a dark mode copy in `drawable-night/` where the pale ground is a soft shadow, the pale leaves are green, hair and shoes are dark brown and the pen blue marks are lighter), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 | Milestone picture (`app/src/main/res/drawable/illustration_milestone.xml`, with a dark mode copy in `drawable-night/` where the pen blue marks are lighter), from Humaaans, turned into an Android vector drawable | Pablo Stanley | CC0 (no credit needed) | https://www.humaaans.com |
 
 ## Build and test tools only (not inside the app)

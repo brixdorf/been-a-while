@@ -3,9 +3,14 @@
 
 package app.brixdorf.beenawhile
 
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -15,7 +20,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.brixdorf.beenawhile.data.Appearance
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
+import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -23,9 +32,11 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
 
@@ -131,5 +142,45 @@ class SettingsTest {
         composeTestRule.activityRule.scenario.recreate()
 
         waitFor("Dark")
+    }
+
+    @Test
+    fun aNotificationSwitch_followsAndroidsChannel_bothWays() {
+        shadowOf(composeTestRule.activity.application).grantPermissions(POST_NOTIFICATIONS)
+        openSettings()
+        val activity = composeTestRule.activity
+        val row = composeTestRule.onNodeWithText("Weekly check-in").performScrollTo()
+        row.assertIsOn()
+
+        row.performClick()
+        composeTestRule.waitForIdle()
+        row.assertIsOff()
+        assertFalse(Notifications.channelOn(activity, NotificationKind.WEEKLY))
+
+        // Only the user can turn a channel on again, on Android's page for it.
+        row.performClick()
+        composeTestRule.waitUntil(APP_START_MILLIS) {
+            shadowOf(activity).peekNextStartedActivity() != null
+        }
+        val page = shadowOf(activity).nextStartedActivity
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, page.action)
+        assertEquals("weekly_check_in", page.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+        row.assertIsOff()
+    }
+
+    @Test
+    fun tappingTheWeeklyCheckIn_opensPeople_overSettings() {
+        openSettings()
+
+        composeTestRule.runOnUiThread {
+            val activity = composeTestRule.activity
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
+                activity,
+                Intent(activity, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPENS, Opens.PEOPLE.name)
+            )
+        }
+
+        waitFor("Your people")
     }
 }

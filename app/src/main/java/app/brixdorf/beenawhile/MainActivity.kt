@@ -8,38 +8,42 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.ui.BeenAWhileApp
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
 class MainActivity : ComponentActivity() {
-    /** Counts taps on a reminder, so each one opens Today. */
-    private val reminderTaps = mutableIntStateOf(0)
+    private val tap = mutableStateOf<NotificationTap?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Only a fresh start: after rotating, the tap was already handled.
-        if (savedInstanceState == null) countReminderTap(intent)
+        if (savedInstanceState == null) readTap(intent)
         val container = (application as BeenAWhileApplication).container
         setContent {
             BeenAWhileTheme {
-                BeenAWhileApp(container.setupRepository, reminderTaps = reminderTaps.intValue)
+                BeenAWhileApp(container.setupRepository, tap.value)
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        countReminderTap(intent)
+        readTap(intent)
     }
 
-    private fun countReminderTap(intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_OPEN_TODAY, false)) reminderTaps.intValue++
+    private fun readTap(intent: Intent) {
+        val opens = intent.getStringExtra(EXTRA_OPENS) ?: return
+        tap.value = NotificationTap(Opens.valueOf(opens))
     }
 
     companion object {
-        /** Set by the reminder: open Today, ready to reveal. */
-        const val EXTRA_OPEN_TODAY = "open_today"
+        /** Set by a notification: the name of what it [Opens]. */
+        const val EXTRA_OPENS = "opens"
     }
 }
+
+/** A tap on a notification. Not a data class: two in a row on the same kind both count. */
+class NotificationTap(val opens: Opens)

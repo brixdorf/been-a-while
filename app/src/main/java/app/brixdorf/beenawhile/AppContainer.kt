@@ -11,10 +11,12 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.brixdorf.beenawhile.data.AppearanceRepository
 import app.brixdorf.beenawhile.data.DataStoreMilestoneRepository
 import app.brixdorf.beenawhile.data.DataStoreNoteRepository
+import app.brixdorf.beenawhile.data.DataStoreNotificationRepository
 import app.brixdorf.beenawhile.data.DataStoreReminderRepository
 import app.brixdorf.beenawhile.data.DataStoreSetupRepository
 import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
+import app.brixdorf.beenawhile.data.NotificationRepository
 import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PhoneNumbers
@@ -23,7 +25,11 @@ import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
+import app.brixdorf.beenawhile.reminders.DailyCheck
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.reminders.ReminderScheduler
+import app.brixdorf.beenawhile.reminders.ShareAsk
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -60,7 +66,36 @@ class AppContainer(context: Context) {
 
     val appearanceRepository = AppearanceRepository(settings)
 
+    val notificationRepository: NotificationRepository =
+        DataStoreNotificationRepository(settings)
+
     val reminders = ReminderScheduler(context, reminderRepository, setupRepository, clock)
+
+    val shareAsk = ShareAsk(notificationRepository, setupRepository, peopleRepository, clock)
+
+    private val dailyCheck = DailyCheck(
+        context,
+        notificationRepository,
+        reminderRepository,
+        peopleRepository,
+        setupRepository,
+        shareAsk,
+        clock
+    )
+
+    /** Shows what is due and sets every alarm again. Reminders first: see [DailyCheck]. */
+    suspend fun updateAlarms() {
+        reminders.update()
+        dailyCheck.update()
+    }
+
+    /** "Never ask again": no more asking to share, in the app or as a notification. */
+    suspend fun neverAskToShare(context: Context) {
+        notificationRepository.saveShareNever(true)
+        if (!Notifications.turnOff(context, NotificationKind.SHARE)) {
+            Notifications.delete(context, NotificationKind.SHARE)
+        }
+    }
 
     val phoneNumbers = PhoneNumbers(PhoneNumbers.countryOf(context))
 

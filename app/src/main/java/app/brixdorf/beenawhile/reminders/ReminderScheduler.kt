@@ -3,10 +3,7 @@
 
 package app.brixdorf.beenawhile.reminders
 
-import android.app.AlarmManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import app.brixdorf.beenawhile.data.ReminderRepository
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.SurprisePlan
@@ -34,7 +31,7 @@ class ReminderScheduler(
     // The alarm going off and the app starting can run at once; one at a time keeps a reminder
     // from showing twice.
     private val mutex = Mutex()
-    private val alarmManager = context.getSystemService(AlarmManager::class.java)
+    private val alarm = AppAlarm(context, ReminderReceiver.ACTION_REMIND)
 
     /**
      * Brings reminders up to date. If the alarm set earlier is due or past (it went off, or the
@@ -53,7 +50,8 @@ class ReminderScheduler(
         if (pending != null && !pending.isAfter(now.toInstant())) {
             val latest = latestReminder(settings, now)?.takeIf { it.isAfter(pending) } ?: pending
             if (showMissedReminder(latest, now, settings.quietHours)) {
-                ReminderNotifications.show(context)
+                Notifications.showReminder(context)
+                repository.saveLastShown(now.toInstant())
             }
         }
         val next = when (settings.style) {
@@ -98,30 +96,13 @@ class ReminderScheduler(
         return plan.next()
     }
 
-    /** Exactly on time when Android allows it, otherwise within 10 minutes. */
     private suspend fun setAlarm(at: Instant) {
-        val millis = at.toEpochMilli()
-        if (alarmManager.canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, alarmIntent())
-        } else {
-            alarmManager.setWindow(AlarmManager.RTC_WAKEUP, millis, WINDOW_MILLIS, alarmIntent())
-        }
+        alarm.set(at)
         repository.savePending(at)
     }
 
     private suspend fun cancelAlarm() {
-        alarmManager.cancel(alarmIntent())
+        alarm.cancel()
         repository.savePending(null)
-    }
-
-    private fun alarmIntent() = PendingIntent.getBroadcast(
-        context,
-        0,
-        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_REMIND),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-    )
-
-    private companion object {
-        const val WINDOW_MILLIS = 10 * 60 * 1000L
     }
 }

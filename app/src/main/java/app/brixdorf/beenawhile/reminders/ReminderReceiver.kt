@@ -11,9 +11,9 @@ import app.brixdorf.beenawhile.BeenAWhileApplication
 import kotlinx.coroutines.launch
 
 /**
- * The reminder alarm going off, and the moments the alarm must be set again (listed in the
+ * The app's alarms going off, and the moments they must be set again (listed in the
  * manifest): after a restart, an app update, a clock or time zone change, and when exact
- * alarms get allowed. Each brings reminders up to date.
+ * alarms get allowed. Each brings all of them up to date.
  */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -22,7 +22,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val container = (context.applicationContext as BeenAWhileApplication).container
         container.appScope.launch {
             try {
-                container.reminders.update()
+                container.updateAlarms()
             } finally {
                 result.finish()
             }
@@ -30,11 +30,13 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        /** The reminder alarm's own action. */
+        /** The reminder alarm's own action, then the daily check's. */
         const val ACTION_REMIND = "app.brixdorf.beenawhile.action.REMIND"
+        const val ACTION_DAILY_CHECK = "app.brixdorf.beenawhile.action.DAILY_CHECK"
 
         private val actions = setOf(
             ACTION_REMIND,
+            ACTION_DAILY_CHECK,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,

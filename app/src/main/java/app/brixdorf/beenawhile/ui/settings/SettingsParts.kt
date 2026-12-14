@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -221,6 +224,28 @@ fun Chevron() {
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(20.dp)
     )
+}
+
+/** A row that is a switch. [onLongClick]: for testing, on the debug app. */
+@Composable
+fun SwitchRow(
+    @DrawableRes icon: Int,
+    color: Color,
+    name: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
+) {
+    SettingsRow(
+        icon,
+        color,
+        name,
+        Modifier
+            .combinedClickable(role = Role.Switch, onLongClick = onLongClick, onClick = onClick)
+            .semantics { toggleableState = ToggleableState(on) }
+    ) {
+        RowSwitch(on)
+    }
 }
 
 /** The spec's switch, drawn by Material's. The row around it takes the taps. */

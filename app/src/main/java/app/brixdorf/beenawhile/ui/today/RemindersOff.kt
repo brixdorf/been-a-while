@@ -3,13 +3,7 @@
 
 package app.brixdorf.beenawhile.ui.today
 
-import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,30 +36,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
-import app.brixdorf.beenawhile.reminders.ReminderNotifications
-import app.brixdorf.beenawhile.reminders.TurnOn
-import app.brixdorf.beenawhile.reminders.popUpCanShow
-import app.brixdorf.beenawhile.reminders.remindersOff
-import app.brixdorf.beenawhile.reminders.turnOn
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
+import app.brixdorf.beenawhile.ui.rememberTurnOnNotifications
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.theme.Paper
 import app.brixdorf.beenawhile.ui.theme.Pen
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Whether the reminders-off banner shows, and what its two buttons do. */
 class RemindersOffBanner(val shown: Boolean, val turnOn: () -> Unit, val hide: () -> Unit)
 
-private fun Context.remindersAreOff() = remindersOff(
-    permission = ReminderNotifications.permissionGranted(this),
-    appNotifications = NotificationManagerCompat.from(this).areNotificationsEnabled(),
-    channel = ReminderNotifications.channelOn(this)
-)
+private fun Context.remindersAreOff() = !Notifications.on(this, NotificationKind.REACH_OUT)
 
 /**
  * Spec screen 23's rule: the banner shows while reminders can't, checked each time the app
@@ -74,7 +60,6 @@ private fun Context.remindersAreOff() = remindersOff(
 @Composable
 fun rememberRemindersOffBanner(): RemindersOffBanner {
     val context = LocalContext.current
-    val activity = LocalActivity.current
     val repository =
         (context.applicationContext as BeenAWhileApplication).container.reminderRepository
     // Hidden until known, so it doesn't flash in.
@@ -84,41 +69,11 @@ fun rememberRemindersOffBanner(): RemindersOffBanner {
         off = context.remindersAreOff()
         onPauseOrDispose {}
     }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        off = context.remindersAreOff()
-    }
+    val turnOn = rememberTurnOnNotifications(onAnswer = { off = context.remindersAreOff() })
     val scope = rememberCoroutineScope()
-    val notificationManager = remember(context) { NotificationManagerCompat.from(context) }
     return RemindersOffBanner(
         shown = off && !hidden,
-        turnOn = {
-            scope.launch {
-                val rationale =
-                    activity?.shouldShowRequestPermissionRationale(POST_NOTIFICATIONS) == true
-                val action = turnOn(
-                    permission = ReminderNotifications.permissionGranted(context),
-                    popUpCanShow = popUpCanShow(repository.notificationsAsked.first(), rationale),
-                    appNotifications = notificationManager.areNotificationsEnabled()
-                )
-                when (action) {
-                    TurnOn.ASK -> {
-                        repository.markNotificationsAsked()
-                        ask.launch(POST_NOTIFICATIONS)
-                    }
-
-                    TurnOn.APP_SETTINGS -> context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    )
-
-                    TurnOn.CHANNEL_SETTINGS -> context.startActivity(
-                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            .putExtra(Settings.EXTRA_CHANNEL_ID, ReminderNotifications.CHANNEL_ID)
-                    )
-                }
-            }
-        },
+        turnOn = { turnOn(NotificationKind.REACH_OUT) },
         hide = { scope.launch { repository.hideBanner() } }
     )
 }

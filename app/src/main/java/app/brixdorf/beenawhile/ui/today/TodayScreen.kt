@@ -5,7 +5,6 @@ package app.brixdorf.beenawhile.ui.today
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.icu.text.MessageFormat
 import androidx.compose.animation.AnimatedContent
@@ -58,6 +57,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -94,12 +94,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.ReachOutMethod
-import app.brixdorf.beenawhile.reminders.ReminderNotifications
+import app.brixdorf.beenawhile.reminders.NotificationKind
+import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.IconSquareButton
@@ -111,10 +115,12 @@ import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.foldIn
 import app.brixdorf.beenawhile.ui.components.foldOut
 import app.brixdorf.beenawhile.ui.components.wideEnoughForACircle
+import app.brixdorf.beenawhile.ui.isDebuggable
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.people.keepHyphensTogether
 import app.brixdorf.beenawhile.ui.people.timeAgoText
+import app.brixdorf.beenawhile.ui.rememberShareApp
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import java.util.Locale
 import kotlin.math.cos
@@ -138,13 +144,41 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit, onSettings: () -> U
     val remindersOff = rememberRemindersOffBanner()
     // Today is what a reminder leads to, so the reminder has done its job.
     LifecycleResumeEffect(Unit) {
-        ReminderNotifications.clear(context)
+        Notifications.clear(context, NotificationKind.REACH_OUT)
         onPauseOrDispose {}
     }
-    val haptics = LocalHapticFeedback.current
-    val debuggable = remember(context) {
-        context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    var askToShare by rememberSaveable { mutableStateOf(false) }
+    val share = rememberShareApp()
+    // Each time Today is back on screen, once its state has loaded.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val loaded = state != null
+    LaunchedEffect(loaded) {
+        if (!loaded) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val due = container.shareAsk.due() &&
+                Notifications.channelOn(context, NotificationKind.SHARE)
+            // Looked at last: a reveal may have started meanwhile.
+            if (due && !context.inCall() && viewModel.mayAskToShare()) {
+                askToShare = true
+                container.shareAsk.asked()
+            }
+        }
     }
+    if (askToShare) {
+        SharePopUp(
+            onShare = {
+                askToShare = false
+                share()
+            },
+            onLater = { askToShare = false },
+            onNever = {
+                askToShare = false
+                container.appScope.launch { container.neverAskToShare(context) }
+            }
+        )
+    }
+    val haptics = LocalHapticFeedback.current
+    val debuggable = remember(context) { context.isDebuggable() }
     state?.let {
         TodayScreen(
             state = it,

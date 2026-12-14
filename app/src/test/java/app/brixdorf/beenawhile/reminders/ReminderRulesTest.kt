@@ -262,14 +262,6 @@ class ReminderRulesTest {
     // Reminders-off banner
 
     @Test
-    fun remindersAreOff_whenAnyOfTheThreeIsOff() {
-        assertFalse(remindersOff(permission = true, appNotifications = true, channel = true))
-        assertTrue(remindersOff(permission = false, appNotifications = true, channel = true))
-        assertTrue(remindersOff(permission = true, appNotifications = false, channel = true))
-        assertTrue(remindersOff(permission = true, appNotifications = true, channel = false))
-    }
-
-    @Test
     fun turnThemOn_asksAndroid_whileItsPopUpCanStillShow() {
         assertEquals(
             TurnOn.ASK,

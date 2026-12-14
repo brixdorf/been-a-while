@@ -42,4 +42,12 @@ class FakeReminderRepository(settings: ReminderSettings = ReminderSettings()) : 
     override suspend fun savePending(at: Instant?) {
         pending = at
     }
+
+    var lastShown: Instant? = null
+
+    override suspend fun lastShown() = lastShown
+
+    override suspend fun saveLastShown(at: Instant) {
+        lastShown = at
+    }
 }

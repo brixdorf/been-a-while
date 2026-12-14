@@ -60,6 +60,11 @@ interface ReminderRepository {
     suspend fun pending(): Instant?
 
     suspend fun savePending(at: Instant?)
+
+    /** When a reminder last showed, or null before any. */
+    suspend fun lastShown(): Instant?
+
+    suspend fun saveLastShown(at: Instant)
 }
 
 class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>) :
@@ -76,6 +81,7 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
     private val planWeekKey = stringPreferencesKey("surprise_plan_week")
     private val planTimesKey = stringSetPreferencesKey("surprise_plan_times")
     private val pendingKey = longPreferencesKey("reminder_pending")
+    private val lastShownKey = longPreferencesKey("reminder_last_shown")
     private val bannerHiddenKey = booleanPreferencesKey("reminders_banner_hidden")
     private val askedKey = booleanPreferencesKey("notifications_asked")
 
@@ -156,5 +162,12 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
         dataStore.edit { saved ->
             if (at == null) saved.remove(pendingKey) else saved[pendingKey] = at.toEpochMilli()
         }
+    }
+
+    override suspend fun lastShown(): Instant? =
+        dataStore.data.first()[lastShownKey]?.let(Instant::ofEpochMilli)
+
+    override suspend fun saveLastShown(at: Instant) {
+        dataStore.edit { it[lastShownKey] = at.toEpochMilli() }
     }
 }

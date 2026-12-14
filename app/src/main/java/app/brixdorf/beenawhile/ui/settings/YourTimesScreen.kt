@@ -51,7 +51,7 @@ fun YourTimesRoute(
             onSave = {
                 scope.launch {
                     viewModel.save().join()
-                    container.appScope.launch { container.reminders.update() }
+                    container.appScope.launch { container.updateAlarms() }
                     exactAsk.askOrGoOn(it.settings.style)
                 }
             }

@@ -63,6 +63,7 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.today.Note
 import app.brixdorf.beenawhile.ui.today.NoteKind
 import app.brixdorf.beenawhile.ui.today.ReachedOut
+import app.brixdorf.beenawhile.ui.today.SharePopUp
 import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
@@ -346,7 +347,7 @@ abstract class ScreenshotTest(private val mode: String) {
     fun statsDayOne() = stats("stats_day_one", 0, StatsState.DayOne)
 
     @Test
-    fun milestone() = capture("milestone") { MilestoneScreen(50, onKeepGoing = {}) }
+    fun milestone() = capture("milestone") { MilestoneScreen(50, onKeepGoing = {}, onShare = {}) }
 
     protected fun settings(
         name: String,
@@ -406,6 +407,11 @@ abstract class ScreenshotTest(private val mode: String) {
             onDelete = {},
             onSave = {}
         )
+    }
+
+    @Test
+    fun sharePopUp() = capture("share_pop_up") {
+        SharePopUp(onShare = {}, onLater = {}, onNever = {})
     }
 
     @Test

@@ -61,13 +61,6 @@ fun showMissedReminder(latestMissed: Instant, now: ZonedDateTime, quiet: QuietHo
     Duration.between(latestMissed, now.toInstant()) < MISSED_LIMIT &&
         now.toLocalTime() !in quiet
 
-/**
- * Reminders can't show if the notification permission isn't granted, the app's notifications
- * are blocked, or the reminders' channel is off.
- */
-fun remindersOff(permission: Boolean, appNotifications: Boolean, channel: Boolean): Boolean =
-    !(permission && appNotifications && channel)
-
 /** What "Turn them on" does. */
 enum class TurnOn { ASK, APP_SETTINGS, CHANNEL_SETTINGS }
 

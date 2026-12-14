@@ -220,7 +220,7 @@ fun NotificationsAskRoute(onBack: () -> Unit, onDone: () -> Unit) {
     fun finish() {
         scope.launch {
             container.setupRepository.markSetupDone(container.clock.instant())
-            container.appScope.launch { container.reminders.update() }
+            container.appScope.launch { container.updateAlarms() }
             onDone()
         }
     }

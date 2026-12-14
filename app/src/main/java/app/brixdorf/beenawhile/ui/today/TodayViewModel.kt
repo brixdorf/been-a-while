@@ -257,6 +257,10 @@ class TodayViewModel(
         _milestone.value = milestone
     }
 
+    /** Whether the share pop-up can show now; never with a milestone on its way or on screen. */
+    fun mayAskToShare(): Boolean =
+        away.value == null && milestone.value == null && state.value?.mayAskToShare() == true
+
     fun isEvening(): Boolean = isEvening(LocalTime.now(clock))
 
     companion object {

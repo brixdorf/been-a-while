@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.PenStroke
+import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.components.drawGlow
 import app.brixdorf.beenawhile.ui.components.drawPenStroke
 import app.brixdorf.beenawhile.ui.components.rememberDrawIn
@@ -49,10 +50,15 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
 /**
  * Spec screen 41: [milestone] reach-outs, over the whole screen. Keep going and Back both
- * close it.
+ * close it; Share leaves it open.
  */
 @Composable
-fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier = Modifier) {
+fun MilestoneScreen(
+    milestone: Int,
+    onKeepGoing: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     BackHandler(onBack = onKeepGoing)
     val extra = BeenAWhileTheme.extraColors
     Column(
@@ -111,6 +117,12 @@ fun MilestoneScreen(milestone: Int, onKeepGoing: () -> Unit, modifier: Modifier 
             stringResource(R.string.milestone_keep_going),
             onClick = onKeepGoing,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        )
+        SoftButton(
+            stringResource(R.string.milestone_share),
+            onClick = onShare,
+            icon = R.drawable.ic_share,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
         )
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -57,8 +58,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.brixdorf.beenawhile.NotificationTap
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
 import app.brixdorf.beenawhile.ui.settings.BatteryHelpRoute
@@ -138,16 +141,16 @@ data class YourTimesKey(val switching: Boolean) : NavKey
 
 /**
  * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
- * [reminderTaps] (a tap on a reminder) brings Today to the front.
+ * [tap] on a notification brings what it opens to the front.
  */
 @Composable
-fun BeenAWhileApp(setupRepository: SetupRepository, reminderTaps: Int = 0) {
+fun BeenAWhileApp(setupRepository: SetupRepository, tap: NotificationTap? = null) {
     val setupDone by setupRepository.setupDone.collectAsStateWithLifecycle(initialValue = null)
-    setupDone?.let { done -> AppNavigation(startInSetup = !done, reminderTaps) }
+    setupDone?.let { done -> AppNavigation(startInSetup = !done, tap) }
 }
 
 @Composable
-private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
+private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
     val backStack = rememberNavBackStack(if (startInSetup) WelcomeKey else HomeKey)
     val context = LocalContext.current
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
@@ -163,10 +166,12 @@ private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
         backStack.subList(0, backStack.lastIndex).clear()
     }
 
-    LaunchedEffect(reminderTaps) {
+    // Coming back to the tabs must not repeat a tap.
+    var handled by remember { mutableStateOf<NotificationTap?>(null) }
+    LaunchedEffect(tap) {
         // Screens opened over the tabs (the picker, say) close.
         val home = backStack.indexOf(HomeKey)
-        if (reminderTaps > 0 && home >= 0) backStack.subList(home + 1, backStack.size).clear()
+        if (tap != null && home >= 0) backStack.subList(home + 1, backStack.size).clear()
     }
 
     // The screen's background, and the theme's text colour for every screen on it.
@@ -248,7 +253,8 @@ private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(
-                        reminderTaps = reminderTaps,
+                        tap = tap.takeIf { it != handled },
+                        onTapHandled = { handled = tap },
                         onAdd = {
                             backStack.add(
                                 if (context.mayReadContacts()) {
@@ -288,19 +294,36 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
 
 /**
  * The bottom bar and the screen above it, and a milestone over both when one is reached. A new
- * [reminderTaps] shows Today, ready to reveal.
+ * [tap] shows what it opens, with Today ready to reveal.
  */
 @Composable
-private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit, onSettings: () -> Unit) {
+private fun HomeScreen(
+    tap: NotificationTap?,
+    onTapHandled: () -> Unit,
+    onAdd: () -> Unit,
+    onSettings: () -> Unit
+) {
     // Holds one tab's key; picking a tab swaps it.
     val backStack = rememberNavBackStack(TodayKey)
     // Kept here rather than by the Today tab, so who was picked stays through tab switches.
     val todayViewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory)
-    LaunchedEffect(reminderTaps) {
-        if (reminderTaps > 0) {
-            backStack[backStack.lastIndex] = TodayKey
-            todayViewModel.readyToReveal()
+    val share = rememberShareApp()
+    LaunchedEffect(tap) {
+        when (tap?.opens) {
+            Opens.TODAY -> {
+                backStack[backStack.lastIndex] = TodayKey
+                todayViewModel.readyToReveal()
+            }
+
+            Opens.PEOPLE -> backStack[backStack.lastIndex] = PeopleKey
+
+            Opens.STATS -> backStack[backStack.lastIndex] = StatsKey
+
+            Opens.SHARE -> share()
+
+            null -> return@LaunchedEffect
         }
+        onTapHandled()
     }
     val snackbars = remember { SnackbarHostState() }
     ReachOutUndo(todayViewModel, snackbars)
@@ -341,7 +364,11 @@ private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit, onSettings: () -> U
             // Keeps the number while it fades out.
             var shown by remember { mutableIntStateOf(0) }
             milestone?.let { shown = it }
-            MilestoneScreen(shown, onKeepGoing = todayViewModel::closeMilestone)
+            MilestoneScreen(
+                shown,
+                onKeepGoing = todayViewModel::closeMilestone,
+                onShare = share
+            )
         }
     }
 }

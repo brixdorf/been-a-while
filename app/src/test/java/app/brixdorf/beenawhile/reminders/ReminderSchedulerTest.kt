@@ -59,7 +59,7 @@ class ReminderSchedulerTest {
     @Before
     fun allowNotifications() {
         shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
-        ReminderNotifications.createChannel(context)
+        Notifications.createChannels(context, NotificationKind.entries)
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
 
@@ -121,6 +121,7 @@ class ReminderSchedulerTest {
 
         goOff()
 
+        assertEquals(clock.instant(), repository.lastShown)
         val reminder = shown().single()
         // Android shows the app's name already, so the reminder has no title of its own.
         assertNull(reminder.extras.getCharSequence(NotificationCompat.EXTRA_TITLE))

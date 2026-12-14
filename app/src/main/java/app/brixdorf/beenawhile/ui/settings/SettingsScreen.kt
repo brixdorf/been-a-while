@@ -38,7 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,8 +49,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.Appearance
+import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -57,6 +61,8 @@ import app.brixdorf.beenawhile.ui.appVersion
 import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
+import app.brixdorf.beenawhile.ui.isDebuggable
+import app.brixdorf.beenawhile.ui.rememberShareApp
 import app.brixdorf.beenawhile.ui.setup.ClockDialog
 import app.brixdorf.beenawhile.ui.setup.TimesAWeek
 import app.brixdorf.beenawhile.ui.setup.TimesOfDay
@@ -64,10 +70,11 @@ import app.brixdorf.beenawhile.ui.setup.field
 import app.brixdorf.beenawhile.ui.setup.label
 import app.brixdorf.beenawhile.ui.setup.rememberClockTime
 import app.brixdorf.beenawhile.ui.setup.rememberTimeFormat
-import app.brixdorf.beenawhile.ui.shareApp
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import java.time.LocalTime
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What Settings' rows open on screens of their own. */
@@ -100,6 +107,12 @@ fun SettingsRoute(
         }
     }
 
+    val container = (context.applicationContext as BeenAWhileApplication).container
+    val notifications = rememberNotificationSwitches()
+    val share = rememberShareApp()
+    val haptics = LocalHapticFeedback.current
+    val debuggable = remember(context) { context.isDebuggable() }
+
     Box {
         state?.let { current ->
             SettingsScreen(
@@ -126,7 +139,21 @@ fun SettingsRoute(
                     viewModel.save(it)
                     it.apply(context.getSystemService(UiModeManager::class.java))
                 },
-                onShare = { context.shareApp() },
+                onShare = share,
+                notifications = notifications.on,
+                onNotification = notifications.set,
+                // Debug app only: the real notification in 10 seconds, to test on the phone.
+                onNotificationLongPress = if (debuggable) {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        container.appScope.launch {
+                            delay(10.seconds)
+                            context.showSample(it)
+                        }
+                    }
+                } else {
+                    null
+                },
                 links = links
             )
         }
@@ -148,7 +175,11 @@ fun SettingsScreen(
     onStyle: (ReminderStyle) -> Unit,
     onAppearance: (Appearance) -> Unit,
     onShare: () -> Unit,
-    links: SettingsLinks
+    links: SettingsLinks,
+    /** The kinds that are on, and turning one on or off. */
+    notifications: Set<NotificationKind> = NotificationKind.entries.toSet(),
+    onNotification: (NotificationKind, on: Boolean) -> Unit = { _, _ -> },
+    onNotificationLongPress: ((NotificationKind) -> Unit)? = null
 ) {
     val reminders = state.reminders
     val surprise = reminders.style == ReminderStyle.SURPRISE
@@ -210,6 +241,26 @@ fun SettingsScreen(
                 stringResource(R.string.settings_battery),
                 onClick = links.batteryHelp
             )
+        }
+        SettingsGroup(stringResource(R.string.settings_notifications)) {
+            NotificationKind.entries.forEach { kind ->
+                if (kind.ordinal > 0) RowDivider()
+                val on = kind in notifications
+                val (icon, color) = when (kind) {
+                    NotificationKind.REACH_OUT -> R.drawable.ic_bell_ringing to extra.sky
+                    NotificationKind.WEEKLY -> R.drawable.ic_users to extra.mint
+                    NotificationKind.SHARE -> R.drawable.ic_share to extra.peach
+                    NotificationKind.NUDGES -> R.drawable.ic_trending_up to extra.butter
+                }
+                SwitchRow(
+                    icon,
+                    color,
+                    stringResource(kind.channelName),
+                    on,
+                    onClick = { onNotification(kind, !on) },
+                    onLongClick = onNotificationLongPress?.let { { it(kind) } }
+                )
+            }
         }
         SettingsGroup(stringResource(R.string.settings_look)) {
             LinkRow(
