@@ -89,6 +89,7 @@ dependencies {
     implementation(libs.androidx.room3.runtime)
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit)
     testImplementation(platform(libs.androidx.compose.bom))

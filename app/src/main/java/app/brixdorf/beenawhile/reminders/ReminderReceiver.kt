@@ -30,13 +30,15 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        /** The reminder alarm's own action, then the daily check's. */
+        /** The alarms' own actions: the reminder, the daily check and the daily backup. */
         const val ACTION_REMIND = "app.brixdorf.beenawhile.action.REMIND"
         const val ACTION_DAILY_CHECK = "app.brixdorf.beenawhile.action.DAILY_CHECK"
+        const val ACTION_BACKUP = "app.brixdorf.beenawhile.action.BACKUP"
 
         private val actions = setOf(
             ACTION_REMIND,
             ACTION_DAILY_CHECK,
+            ACTION_BACKUP,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,

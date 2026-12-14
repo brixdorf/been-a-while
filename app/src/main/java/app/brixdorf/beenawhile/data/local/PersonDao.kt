@@ -101,6 +101,27 @@ interface PersonDao {
         }
     }
 
+    @Query("DELETE FROM reach_out")
+    suspend fun deleteReachOuts()
+
+    @Query("DELETE FROM person")
+    suspend fun deletePeople()
+
+    @Insert
+    suspend fun insertPeople(people: List<PersonEntity>)
+
+    @Insert
+    suspend fun insertReachOuts(reachOuts: List<ReachOutEntity>)
+
+    /** Restoring a backup: all of it, or on any failure none. */
+    @Transaction
+    suspend fun replaceAll(people: List<PersonEntity>, reachOuts: List<ReachOutEntity>) {
+        deleteReachOuts()
+        deletePeople()
+        insertPeople(people)
+        insertReachOuts(reachOuts)
+    }
+
     /** When the first person was ever added, removed people included; null before anyone. */
     @Query("SELECT MIN(addedAt) FROM person")
     suspend fun firstAddedAt(): Long?

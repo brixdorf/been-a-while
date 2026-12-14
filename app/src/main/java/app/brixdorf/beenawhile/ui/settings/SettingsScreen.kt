@@ -81,7 +81,8 @@ import kotlinx.coroutines.launch
 class SettingsLinks(
     /** Your times; true when switching to I choose, false to change them. */
     val yourTimes: (switching: Boolean) -> Unit = {},
-    val batteryHelp: () -> Unit = {}
+    val batteryHelp: () -> Unit = {},
+    val backup: () -> Unit = {}
 )
 
 /** Spec screens 42 to 53. */
@@ -283,6 +284,14 @@ fun SettingsScreen(
                 extra.peach,
                 stringResource(R.string.settings_share),
                 onClick = onShare
+            )
+        }
+        SettingsGroup(stringResource(R.string.settings_data)) {
+            LinkRow(
+                R.drawable.ic_cloud_upload,
+                extra.mint,
+                stringResource(R.string.backup_title),
+                onClick = links.backup
             )
         }
         Text(

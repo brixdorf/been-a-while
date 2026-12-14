@@ -64,6 +64,7 @@ import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.reminders.Opens
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
+import app.brixdorf.beenawhile.ui.settings.BackupRoute
 import app.brixdorf.beenawhile.ui.settings.BatteryHelpRoute
 import app.brixdorf.beenawhile.ui.settings.SettingsLinks
 import app.brixdorf.beenawhile.ui.settings.SettingsRoute
@@ -138,6 +139,9 @@ data object SettingsKey : NavKey
 /** [switching]: opened by picking I choose, which Save then turns on. */
 @Serializable
 data class YourTimesKey(val switching: Boolean) : NavKey
+
+@Serializable
+data object BackupKey : NavKey
 
 /**
  * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
@@ -243,13 +247,15 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                         onBack = { backStack.removeLastOrNull() },
                         links = SettingsLinks(
                             yourTimes = { backStack.add(YourTimesKey(it)) },
-                            batteryHelp = { backStack.add(BatteryHelpKey(inSetup = false)) }
+                            batteryHelp = { backStack.add(BatteryHelpKey(inSetup = false)) },
+                            backup = { backStack.add(BackupKey) }
                         )
                     )
                 }
                 entry<YourTimesKey> { key ->
                     YourTimesRoute(key.switching, onBack = { backStack.removeLastOrNull() })
                 }
+                entry<BackupKey> { BackupRoute(onBack = { backStack.removeLastOrNull() }) }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
                     HomeScreen(

@@ -20,4 +20,8 @@ class FakeSetupRepository(done: Boolean = false, startedAt: Instant? = null) : S
     override suspend fun markStarted(at: Instant) {
         if (startedAt.value == null) startedAt.value = at
     }
+
+    override suspend fun replaceStarted(at: Long?) {
+        startedAt.value = at?.let(Instant::ofEpochMilli)
+    }
 }

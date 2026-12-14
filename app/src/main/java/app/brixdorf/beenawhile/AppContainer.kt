@@ -22,12 +22,18 @@ import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PhoneNumbers
 import app.brixdorf.beenawhile.data.ReminderRepository
 import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.backup.AndroidBackupFiles
+import app.brixdorf.beenawhile.data.backup.BackupRepository
+import app.brixdorf.beenawhile.data.backup.Backups
+import app.brixdorf.beenawhile.data.backup.DailyBackup
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSource
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
+import app.brixdorf.beenawhile.reminders.AppAlarm
 import app.brixdorf.beenawhile.reminders.DailyCheck
 import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
+import app.brixdorf.beenawhile.reminders.ReminderReceiver
 import app.brixdorf.beenawhile.reminders.ReminderScheduler
 import app.brixdorf.beenawhile.reminders.ShareAsk
 import java.time.Clock
@@ -36,6 +42,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
 class AppContainer(context: Context) {
@@ -83,10 +90,28 @@ class AppContainer(context: Context) {
         clock
     )
 
+    private val backupRepository = BackupRepository(settings)
+
+    val dailyBackup: Flow<DailyBackup> = backupRepository.daily
+
+    val backups = Backups(
+        AndroidBackupFiles(context.contentResolver),
+        backupRepository,
+        database.personDao(),
+        peopleRepository,
+        setupRepository,
+        reminderRepository,
+        milestoneRepository,
+        notificationRepository,
+        clock,
+        AppAlarm(context, ReminderReceiver.ACTION_BACKUP)
+    )
+
     /** Shows what is due and sets every alarm again. Reminders first: see [DailyCheck]. */
     suspend fun updateAlarms() {
         reminders.update()
         dailyCheck.update()
+        backups.update()
     }
 
     /** "Never ask again": no more asking to share, in the app or as a notification. */

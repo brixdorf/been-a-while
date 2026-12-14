@@ -58,7 +58,7 @@ fun ContactsAskRoute(
 }
 
 /** Android's own chooser for one phone number. It needs no permission. */
-private class PickPhoneNumber : ActivityResultContract<Unit, Uri?>() {
+internal class PickPhoneNumber : ActivityResultContract<Unit, Uri?>() {
     override fun createIntent(context: Context, input: Unit) =
         Intent(Intent.ACTION_PICK, Phone.CONTENT_URI)
 

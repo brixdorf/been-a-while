@@ -22,7 +22,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.Appearance
+import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.data.backup.DailyBackup
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -34,7 +36,13 @@ import app.brixdorf.beenawhile.ui.picker.PickerScreen
 import app.brixdorf.beenawhile.ui.picker.contact
 import app.brixdorf.beenawhile.ui.picker.pickerEntries
 import app.brixdorf.beenawhile.ui.picker.pickerItems
+import app.brixdorf.beenawhile.ui.settings.BackupScreen
+import app.brixdorf.beenawhile.ui.settings.BadFileDialog
 import app.brixdorf.beenawhile.ui.settings.BatteryHelpScreen
+import app.brixdorf.beenawhile.ui.settings.ConfirmRestoreDialog
+import app.brixdorf.beenawhile.ui.settings.MissingPerson
+import app.brixdorf.beenawhile.ui.settings.RestoreStep
+import app.brixdorf.beenawhile.ui.settings.RestoredDialog
 import app.brixdorf.beenawhile.ui.settings.SettingsLinks
 import app.brixdorf.beenawhile.ui.settings.SettingsScreen
 import app.brixdorf.beenawhile.ui.settings.SettingsState
@@ -69,9 +77,11 @@ import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
@@ -406,6 +416,63 @@ abstract class ScreenshotTest(private val mode: String) {
             onSaveTimes = { _, _, _, _ -> },
             onDelete = {},
             onSave = {}
+        )
+    }
+
+    private fun backup(name: String, daily: DailyBackup) = capture(name) {
+        BackupScreen(
+            daily,
+            today = LocalDate.of(2026, 12, 14),
+            zone = ZoneOffset.UTC,
+            onBack = {},
+            onDaily = {},
+            onChangeFolder = {},
+            onSave = {},
+            onRestore = {}
+        )
+    }
+
+    private val dailyOn = DailyBackup(
+        on = true,
+        folderName = "Documents/Been a While",
+        lastSaved = Instant.parse("2026-12-14T02:04:00Z")
+    )
+
+    @Test
+    fun backupOff() = backup("backup_off", DailyBackup())
+
+    @Test
+    fun backupOn() = backup("backup_on", dailyOn)
+
+    @Test
+    fun backupFailed() = backup("backup_failed", dailyOn.copy(failed = true))
+
+    @Test
+    fun restoreConfirm() = capture("restore_confirm") {
+        ConfirmRestoreDialog("been-a-while-2026-12-02.json", onRestore = {}, onCancel = {})
+    }
+
+    @Test
+    fun restoreBadFile() = capture("restore_bad_file") {
+        BadFileDialog("been-a-while-backup (1).json", onChooseAnother = {}, onCancel = {})
+    }
+
+    @Test
+    fun restored() = capture("restored") {
+        fun missing(id: Long, name: String, taken: Boolean) = MissingPerson(
+            KnownPerson(id, "key-$id", "+44 7700 90000$id", onList = true),
+            name,
+            name.take(1),
+            taken
+        )
+        RestoredDialog(
+            RestoreStep.Restored(
+                people = 7,
+                reachOuts = 142,
+                missing = listOf(missing(4, "Rohan Nair", false), missing(5, "Sara", true))
+            ),
+            onRelink = {},
+            onDone = {}
         )
     }
 

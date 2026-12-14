@@ -27,6 +27,9 @@ interface SetupRepository {
 
     /** Saves [at] as the start, unless one is saved already. */
     suspend fun markStarted(at: Instant)
+
+    /** A restored backup's start, milliseconds since 1970, in place of this phone's. */
+    suspend fun replaceStarted(at: Long?)
 }
 
 class DataStoreSetupRepository(private val dataStore: DataStore<Preferences>) : SetupRepository {
@@ -47,5 +50,9 @@ class DataStoreSetupRepository(private val dataStore: DataStore<Preferences>) : 
 
     override suspend fun markStarted(at: Instant) {
         dataStore.edit { if (it[startedKey] == null) it[startedKey] = at.toEpochMilli() }
+    }
+
+    override suspend fun replaceStarted(at: Long?) {
+        dataStore.edit { if (at == null) it.remove(startedKey) else it[startedKey] = at }
     }
 }
