@@ -49,7 +49,7 @@
     <!-- Spec screen 2 -->
     <!-- Written in by a pen. -->
     <string name="welcome_title">Been a while?</string>
-    <string name="welcome_body">There are people in our lives that we want to keep in touch with, but the fast pace of the current world makes us forget that. This app reminds you to connect with the ones that you care about.</string>
+    <string name="welcome_body">There are people in our lives that we want to keep in touch with, but the fast pace of the current world makes us forget that.\n\nThis app reminds you to connect with the ones that you care about.</string>
     <string name="welcome_next">Next</string>
 
     <!-- Spec screen 3 -->
@@ -168,7 +168,8 @@
     <string name="reminders_afternoon">Afternoon</string>
     <string name="reminders_evenings">Evenings</string>
     <string name="reminders_quiet">Never between 10 PM and 8 AM</string>
-    <!-- Under a time without a note. -->
+    <!-- Under a time that quiet hours cover. -->
+    <string name="reminders_in_quiet_hours">In quiet hours, so it won\'t show</string>
     <string name="reminders_add_time">Add a time</string>
     <!-- Handwritten. -->
     <string name="reminders_choose_note">pick times you\'re usually free</string>
@@ -333,4 +334,71 @@
         <item quantity="other">%1$d reach-outs, that probably made someone\'s day.</item>
     </plurals>
     <string name="milestone_keep_going">Keep going</string>
+
+    <!-- Spec screens 42 to 53: Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_how_often">How often</string>
+    <plurals name="settings_a_week">
+        <item quantity="one">%d a week</item>
+        <item quantity="other">%d a week</item>
+    </plurals>
+    <string name="settings_times_of_day">Times of day</string>
+    <!-- With I choose, in place of How often. -->
+    <string name="settings_times">Times</string>
+    <string name="settings_quiet_hours">Quiet hours</string>
+    <!-- Two times, such as "10 PM-8 AM". -->
+    <string name="settings_quiet_hours_value">%1$s-%2$s</string>
+    <string name="settings_battery">Keep them working</string>
+    <string name="settings_done">Done</string>
+    <string name="settings_style_title">Reminder style</string>
+    <string name="settings_surprise_body">We pick the time for you.</string>
+    <string name="settings_choose_body">You set the days and times.</string>
+    <string name="settings_now_choose">Reminders now come at your times</string>
+    <string name="settings_now_surprise">Reminders will be a surprise again</string>
+    <string name="settings_how_often_body">Spread across the week, never two on the same day.</string>
+    <string name="settings_times_of_day_body">Surprise reminders land inside these.</string>
+    <string name="settings_quiet_body">No reminders between these times.</string>
+    <string name="settings_quiet_from">From</string>
+    <string name="settings_quiet_to">To</string>
+    <!-- Under quiet hours or times of day that leave Surprise me no minute to pick. -->
+    <string name="settings_no_room">That leaves no time for reminders.</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_system_default">System default</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_spread">Spread the word</string>
+    <string name="settings_share">Share Been a While</string>
+    <!-- %1$s: the app\'s version, such as "1.0.0". -->
+    <string name="settings_version">Been a While %1$s</string>
+    <!-- What friends receive. %1$s: the app\'s Google Play link. -->
+    <string name="share_message">An app that reminds you to call the people you care about. %1$s</string>
+
+    <!-- Spec screen 44 -->
+    <string name="your_times_title">Your times</string>
+    <plurals name="your_times_started">
+        <item quantity="one">We started you with %d time, like before. Change it if you like.</item>
+        <item quantity="other">We started you with %d times, like before. Change any of them.</item>
+    </plurals>
+    <string name="your_times_save">Save</string>
+
+    <!-- Spec screen 19 -->
+    <string name="battery_title">Keep reminders working</string>
+    <string name="battery_body">Your phone may stop apps in the background to save battery. One setting fixes it.</string>
+    <string name="battery_mock_label">In your phone\'s settings</string>
+    <string name="battery_unrestricted">Unrestricted</string>
+    <!-- Handwritten, beside Unrestricted. -->
+    <string name="battery_this_one">this one</string>
+    <string name="battery_optimized">Optimized</string>
+    <!-- The steps. Shown as HTML, for the bold part. -->
+    <string name="battery_step_open">Tap &lt;b&gt;Open battery settings&lt;/b&gt;</string>
+    <!-- Only on phones whose battery page the app can\'t open directly. -->
+    <string name="battery_step_battery">Tap &lt;b&gt;Battery&lt;/b&gt;</string>
+    <string name="battery_step_choose">Choose &lt;b&gt;Unrestricted&lt;/b&gt;</string>
+    <string name="battery_step_back">Come back here</string>
+    <string name="battery_open">Open battery settings</string>
+    <string name="battery_later">Maybe later</string>
 </resources>

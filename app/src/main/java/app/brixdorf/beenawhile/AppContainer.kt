@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.brixdorf.beenawhile.data.AppearanceRepository
 import app.brixdorf.beenawhile.data.DataStoreMilestoneRepository
 import app.brixdorf.beenawhile.data.DataStoreNoteRepository
 import app.brixdorf.beenawhile.data.DataStoreReminderRepository
@@ -56,6 +57,8 @@ class AppContainer(context: Context) {
     val milestoneRepository: MilestoneRepository = DataStoreMilestoneRepository(settings)
 
     val reminderRepository: ReminderRepository = DataStoreReminderRepository(settings)
+
+    val appearanceRepository = AppearanceRepository(settings)
 
     val reminders = ReminderScheduler(context, reminderRepository, setupRepository, clock)
 

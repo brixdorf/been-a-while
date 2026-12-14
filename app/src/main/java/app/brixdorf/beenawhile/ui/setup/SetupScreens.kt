@@ -163,8 +163,9 @@ fun WelcomeScreen(onNext: () -> Unit) {
         )
         Text(
             stringResource(R.string.welcome_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.secondary,
+            // Bigger than the type scale on purpose, for this screen only.
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
     }

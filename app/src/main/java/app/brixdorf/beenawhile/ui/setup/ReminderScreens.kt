@@ -141,7 +141,7 @@ private val week = DayOfWeek.entries
 
 /** A clock time in the phone's style, from a skeleton for 12 hours and one for 24. */
 @Composable
-private fun rememberTimeFormat(twelve: String, twentyFour: String): DateTimeFormatter {
+internal fun rememberTimeFormat(twelve: String, twentyFour: String): DateTimeFormatter {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val skeleton = if (DateFormat.is24HourFormat(context)) twentyFour else twelve
@@ -152,7 +152,7 @@ private fun rememberTimeFormat(twelve: String, twentyFour: String): DateTimeForm
 
 /** "7:30 PM", or "19:30" on phones set to 24 hours. */
 @Composable
-private fun rememberClockTime() = rememberTimeFormat("hm", "Hm")
+internal fun rememberClockTime() = rememberTimeFormat("hm", "Hm")
 
 @Composable
 private fun locale(): Locale = LocalConfiguration.current.locales[0]
@@ -175,8 +175,6 @@ fun RemindersScreen(
 ) {
     val settings = state.settings
     val choose = settings.style == ReminderStyle.CHOOSE
-    // Null: no sheet. A sheet with no time in it adds one.
-    var editing by remember { mutableStateOf<TimeSheet?>(null) }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
     SetupFrame(
@@ -219,24 +217,20 @@ fun RemindersScreen(
                         onToggle
                     )
 
-                    ReminderStyle.CHOOSE -> IChoose(
-                        settings.chosenTimes,
-                        onAdd = { editing = TimeSheet(null) },
-                        onEdit = { editing = TimeSheet(it) }
-                    )
+                    ReminderStyle.CHOOSE -> {
+                        ChosenTimes(settings, onSaveTimes, onDelete)
+                        Box(
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PenNoteText(stringResource(R.string.reminders_choose_note))
+                        }
+                    }
                 }
             }
         }
     }
 
-    editing?.let { sheet ->
-        TimeSheet(
-            original = sheet.original,
-            onClose = { editing = null },
-            onSave = { days, time, note -> onSaveTimes(sheet.original, days, time, note) },
-            onDelete = { sheet.original?.let(onDelete) }
-        )
-    }
     if (exactAsk) ExactAskSheet(onOpenExactSettings, onSkipExact, onCloseExact)
 }
 
@@ -308,32 +302,7 @@ private fun SurpriseMe(
 ) {
     val settings = state.settings
     TimesAWeek(settings.timesAWeek, onChangeTimesAWeek)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        TimeOfDayChip(
-            TimeOfDay.MORNINGS,
-            R.string.reminders_mornings,
-            R.drawable.ic_sun,
-            settings,
-            onToggle
-        )
-        TimeOfDayChip(
-            TimeOfDay.AFTERNOON,
-            R.string.reminders_afternoon,
-            R.drawable.ic_coffee,
-            settings,
-            onToggle
-        )
-        TimeOfDayChip(
-            TimeOfDay.EVENINGS,
-            R.string.reminders_evenings,
-            R.drawable.ic_sunset_2,
-            settings,
-            onToggle
-        )
-    }
+    TimesOfDay(settings.timesOfDay, onToggle)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -353,6 +322,33 @@ private fun SurpriseMe(
     }
 }
 
+/** The times of day Surprise me picks from, as chips. */
+@Composable
+internal fun TimesOfDay(chosen: Set<TimeOfDay>, onToggle: (TimeOfDay) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        TimeOfDay.entries.forEach { TimeOfDayChip(it, it in chosen, onToggle) }
+    }
+}
+
+@get:StringRes
+internal val TimeOfDay.label: Int
+    get() = when (this) {
+        TimeOfDay.MORNINGS -> R.string.reminders_mornings
+        TimeOfDay.AFTERNOON -> R.string.reminders_afternoon
+        TimeOfDay.EVENINGS -> R.string.reminders_evenings
+    }
+
+@get:DrawableRes
+internal val TimeOfDay.icon: Int
+    get() = when (this) {
+        TimeOfDay.MORNINGS -> R.drawable.ic_sun
+        TimeOfDay.AFTERNOON -> R.drawable.ic_coffee
+        TimeOfDay.EVENINGS -> R.drawable.ic_sunset_2
+    }
+
 /** A paper card with a hairline (the spec's freq, week and slots). */
 @Composable
 private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -366,7 +362,7 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 }
 
 @Composable
-private fun TimesAWeek(times: Int, onChange: (Int) -> Unit) {
+internal fun TimesAWeek(times: Int, onChange: (Int) -> Unit) {
     Card {
         Row(
             modifier = Modifier.padding(start = 20.dp, end = 13.dp, top = 13.dp, bottom = 13.dp),
@@ -421,28 +417,25 @@ private fun RoundButton(
 }
 
 @Composable
-private fun TimeOfDayChip(
-    timeOfDay: TimeOfDay,
-    @StringRes label: Int,
-    @DrawableRes icon: Int,
-    settings: ReminderSettings,
-    onToggle: (TimeOfDay) -> Unit
-) {
+private fun TimeOfDayChip(timeOfDay: TimeOfDay, selected: Boolean, onToggle: (TimeOfDay) -> Unit) {
     val extra = BeenAWhileTheme.extraColors
     val colors = MaterialTheme.colorScheme
-    val selected = timeOfDay in settings.timesOfDay
     FilterChip(
         selected = selected,
         onClick = { onToggle(timeOfDay) },
         label = {
             Text(
-                stringResource(label),
+                stringResource(timeOfDay.label),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold
             )
         },
         leadingIcon = {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(
+                painterResource(timeOfDay.icon),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
         },
         shape = CircleShape,
         colors = FilterChipDefaults.filterChipColors(
@@ -464,17 +457,35 @@ private fun TimeOfDayChip(
     )
 }
 
-/** Spec screen 11. */
+/** Spec screens 11 and 44: the user's own times, with the sheet that adds or changes one. */
 @Composable
-private fun IChoose(times: List<ChosenTime>, onAdd: () -> Unit, onEdit: (ChosenTime) -> Unit) {
+internal fun ChosenTimes(
+    settings: ReminderSettings,
+    onSaveTimes: (ChosenTime?, Set<DayOfWeek>, LocalTime, String) -> Unit,
+    onDelete: (ChosenTime) -> Unit
+) {
+    // Null: no sheet. A sheet with no time in it adds one.
+    var editing by remember { mutableStateOf<TimeSheet?>(null) }
     ListCard {
         Column {
-            Slots(times, onEdit)
-            AddTimeRow(onAdd, divider = times.isNotEmpty())
+            Slots(
+                settings.chosenTimes,
+                settings.quietHours,
+                onEdit = { editing = TimeSheet(it) }
+            )
+            AddTimeRow(
+                onAdd = { editing = TimeSheet(null) },
+                divider = settings.chosenTimes.isNotEmpty()
+            )
         }
     }
-    Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
-        PenNoteText(stringResource(R.string.reminders_choose_note))
+    editing?.let { sheet ->
+        TimeSheet(
+            original = sheet.original,
+            onClose = { editing = null },
+            onSave = { days, time, note -> onSaveTimes(sheet.original, days, time, note) },
+            onDelete = { sheet.original?.let(onDelete) }
+        )
     }
 }
 
@@ -483,7 +494,7 @@ private fun IChoose(times: List<ChosenTime>, onAdd: () -> Unit, onEdit: (ChosenT
  * in at its place.
  */
 @Composable
-private fun Slots(times: List<ChosenTime>, onEdit: (ChosenTime) -> Unit) {
+private fun Slots(times: List<ChosenTime>, quietHours: QuietHours, onEdit: (ChosenTime) -> Unit) {
     val rows = remember { mutableStateListOf(*times.toTypedArray()) }
     val current by rememberUpdatedState(times)
     LaunchedEffect(times) {
@@ -512,7 +523,12 @@ private fun Slots(times: List<ChosenTime>, onEdit: (ChosenTime) -> Unit) {
                         }
                     }
                 ) {
-                    SlotRow(time, colorIndex = times.indexOf(time).coerceAtLeast(0), onEdit)
+                    SlotRow(
+                        time,
+                        colorIndex = times.indexOf(time).coerceAtLeast(0),
+                        quiet = time.time in quietHours,
+                        onEdit
+                    )
                 }
             }
         }
@@ -520,7 +536,12 @@ private fun Slots(times: List<ChosenTime>, onEdit: (ChosenTime) -> Unit) {
 }
 
 @Composable
-private fun SlotRow(time: ChosenTime, colorIndex: Int, onEdit: (ChosenTime) -> Unit) {
+private fun SlotRow(
+    time: ChosenTime,
+    colorIndex: Int,
+    quiet: Boolean,
+    onEdit: (ChosenTime) -> Unit
+) {
     val extra = BeenAWhileTheme.extraColors
     val clock = rememberClockTime()
     val locale = locale()
@@ -560,6 +581,13 @@ private fun SlotRow(time: ChosenTime, colorIndex: Int, onEdit: (ChosenTime) -> U
             if (time.note.isNotBlank()) {
                 Text(
                     time.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (quiet) {
+                Text(
+                    stringResource(R.string.reminders_in_quiet_hours),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -636,7 +664,7 @@ private fun AddTimeRow(onAdd: () -> Unit, divider: Boolean) {
 
 /** An uppercase label above a field (the spec's "lab"). */
 @Composable
-private fun FieldLabel(@StringRes text: Int) {
+internal fun FieldLabel(@StringRes text: Int) {
     Text(
         stringResource(text).uppercase(locale()),
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em),
@@ -645,7 +673,7 @@ private fun FieldLabel(@StringRes text: Int) {
 }
 
 /** A field on chalk with a hairline (the spec's "field"). */
-private fun Modifier.field(color: Color, hair: Color) = this
+internal fun Modifier.field(color: Color, hair: Color) = this
     .fillMaxWidth()
     .heightIn(min = 48.dp)
     .clip(RoundedCornerShape(18.dp))
@@ -821,7 +849,7 @@ private fun DayToggle(day: DayOfWeek, on: Boolean, onChange: (Boolean) -> Unit) 
 /** Spec screen 13: Material's own time picker, in the app's colours. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ClockDialog(time: LocalTime, onPicked: (LocalTime) -> Unit, onClose: () -> Unit) {
+internal fun ClockDialog(time: LocalTime, onPicked: (LocalTime) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val extra = BeenAWhileTheme.extraColors
     val colors = MaterialTheme.colorScheme
@@ -897,7 +925,7 @@ private fun ClockDialog(time: LocalTime, onPicked: (LocalTime) -> Unit, onClose:
 /** Spec screen 15: asks for exact alarms, on Android 14 and newer when they're off. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExactAskSheet(onOpenSettings: () -> Unit, onSkip: () -> Unit, onClose: () -> Unit) {
+internal fun ExactAskSheet(onOpenSettings: () -> Unit, onSkip: () -> Unit, onClose: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -935,7 +963,7 @@ private fun ExactAskSheet(onOpenSettings: () -> Unit, onSkip: () -> Unit, onClos
 
 /** A butter circle with [icon], and a pen ring drawn around it (the spec's "badge2"). */
 @Composable
-private fun RingedBadge(@DrawableRes icon: Int) {
+internal fun RingedBadge(@DrawableRes icon: Int) {
     val extra = BeenAWhileTheme.extraColors
     val pen = MaterialTheme.colorScheme.tertiary
     val ringDrawn = rememberDrawIn()

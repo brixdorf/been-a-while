@@ -304,4 +304,21 @@ class ReminderRulesTest {
         // Asked, and no reason to explain: Android won't show it again.
         assertFalse(popUpCanShow(asked = true, rationale = false))
     }
+
+    @Test
+    fun backToSurpriseMe_movesToTimesOfDayWithRoomOutsideQuietHours() {
+        val settings = ReminderSettings(
+            style = ReminderStyle.CHOOSE,
+            quietHours = QuietHours(LocalTime.of(17, 0), LocalTime.of(10, 0))
+        )
+
+        val surprise = settings.asSurprise()
+
+        assertEquals(setOf(TimeOfDay.MORNINGS, TimeOfDay.AFTERNOON), surprise.timesOfDay)
+        assertTrue(
+            planWeek(LocalDate.of(2026, 12, 7).atStartOfDay(), surprise, Random(1)).size == 3
+        )
+        // With room already, the times of day stay.
+        assertEquals(ReminderSettings(), ReminderSettings().asSurprise())
+    }
 }

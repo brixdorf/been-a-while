@@ -118,4 +118,22 @@ class RemindersViewModelTest {
             repository.settings.value
         )
     }
+
+    // Spec screen 44: nothing is empty, and 47: times set before come back.
+    @Test
+    fun switchingToIChoose_startsWithAsManyTimesAsSurpriseMeHad_onlyTheFirstTime() {
+        repository.settings.value = ReminderSettings(timesAWeek = 5)
+        val first = RemindersViewModel(repository, switching = true)
+        assertEquals(5, first.state.value!!.startedWith)
+        assertEquals(5, first.settings.chosenTimes.map { it.day }.distinct().size)
+        assertEquals(ReminderStyle.SURPRISE, repository.settings.value.style)
+
+        first.delete(first.settings.chosenTimes.first())
+        first.save()
+        repository.settings.value = repository.settings.value.asSurprise()
+        val again = RemindersViewModel(repository, switching = true)
+
+        assertEquals(null, again.state.value!!.startedWith)
+        assertEquals(first.settings, again.settings)
+    }
 }

@@ -22,9 +22,7 @@ import kotlin.random.Random
 fun planWeek(from: LocalDateTime, settings: ReminderSettings, random: Random): List<LocalDateTime> {
     val monday = from.toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
     val minutes = settings.timesOfDay
-        .flatMap { band ->
-            generateSequence(band.start) { it.plusMinutes(1) }.takeWhile { it < band.end }.toList()
-        }
+        .flatMap { it.minutes() }
         .filter { it !in settings.quietHours }
     val daysLeft = (0L..6L)
         .map { monday.plusDays(it) }

@@ -61,6 +61,11 @@ import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.ui.people.PeopleRoute
 import app.brixdorf.beenawhile.ui.picker.PickerRoute
+import app.brixdorf.beenawhile.ui.settings.BatteryHelpRoute
+import app.brixdorf.beenawhile.ui.settings.SettingsLinks
+import app.brixdorf.beenawhile.ui.settings.SettingsRoute
+import app.brixdorf.beenawhile.ui.settings.YourTimesRoute
+import app.brixdorf.beenawhile.ui.settings.needsBatteryHelp
 import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
 import app.brixdorf.beenawhile.ui.setup.NotificationsAskRoute
 import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
@@ -116,9 +121,20 @@ data object RemindersKey : NavKey
 @Serializable
 data object NotificationsAskKey : NavKey
 
+/** The battery help, at the end of setup or from Settings. */
+@Serializable
+data class BatteryHelpKey(val inSetup: Boolean) : NavKey
+
 /** The tabs with the bottom bar. */
 @Serializable
 data object HomeKey : NavKey
+
+@Serializable
+data object SettingsKey : NavKey
+
+/** [switching]: opened by picking I choose, which Save then turns on. */
+@Serializable
+data class YourTimesKey(val switching: Boolean) : NavKey
 
 /**
  * First-time setup until it is done, then the tabs. Nothing shows while that is read. Each new
@@ -139,6 +155,12 @@ private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
     /** After people are picked: in setup, on to step 2; otherwise back to Your people. */
     fun done(inSetup: Boolean) {
         if (inSetup) backStack.add(RemindersKey) else backStack.removeLastOrNull()
+    }
+
+    /** Setup is over: [key] replaces every setup screen, so Back leaves the app. */
+    fun startFrom(key: NavKey) {
+        backStack.add(key)
+        backStack.subList(0, backStack.lastIndex).clear()
     }
 
     LaunchedEffect(reminderTaps) {
@@ -197,12 +219,31 @@ private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
                     NotificationsAskRoute(
                         onBack = { backStack.removeLastOrNull() },
                         onDone = {
-                            // Setup is over: the tabs replace every setup screen, so Back
-                            // leaves the app.
-                            backStack.add(HomeKey)
-                            backStack.subList(0, backStack.lastIndex).clear()
+                            startFrom(
+                                if (needsBatteryHelp()) BatteryHelpKey(inSetup = true) else HomeKey
+                            )
                         }
                     )
+                }
+                entry<BatteryHelpKey> { key ->
+                    BatteryHelpRoute(
+                        inSetup = key.inSetup,
+                        onDone = {
+                            if (key.inSetup) startFrom(HomeKey) else backStack.removeLastOrNull()
+                        }
+                    )
+                }
+                entry<SettingsKey> {
+                    SettingsRoute(
+                        onBack = { backStack.removeLastOrNull() },
+                        links = SettingsLinks(
+                            yourTimes = { backStack.add(YourTimesKey(it)) },
+                            batteryHelp = { backStack.add(BatteryHelpKey(inSetup = false)) }
+                        )
+                    )
+                }
+                entry<YourTimesKey> { key ->
+                    YourTimesRoute(key.switching, onBack = { backStack.removeLastOrNull() })
                 }
                 // Setup ending and the tabs are unrelated screens, so they fade through.
                 entry<HomeKey>(metadata = NavDisplay.transitionSpec { fadeThrough() }) {
@@ -216,7 +257,8 @@ private fun AppNavigation(startInSetup: Boolean, reminderTaps: Int) {
                                     OneByOneKey(inSetup = false)
                                 }
                             )
-                        }
+                        },
+                        onSettings = { backStack.add(SettingsKey) }
                     )
                 }
             }
@@ -249,7 +291,7 @@ private fun sharedAxisX(slide: Int, forward: Boolean): ContentTransform {
  * [reminderTaps] shows Today, ready to reveal.
  */
 @Composable
-private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit) {
+private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit, onSettings: () -> Unit) {
     // Holds one tab's key; picking a tab swaps it.
     val backStack = rememberNavBackStack(TodayKey)
     // Kept here rather than by the Today tab, so who was picked stays through tab switches.
@@ -283,7 +325,7 @@ private fun HomeScreen(reminderTaps: Int, onAdd: () -> Unit) {
                 ),
                 transitionSpec = { fadeThrough() },
                 entryProvider = entryProvider {
-                    entry<TodayKey> { TodayRoute(todayViewModel, onAdd = onAdd) }
+                    entry<TodayKey> { TodayRoute(todayViewModel, onAdd, onSettings) }
                     entry<PeopleKey> { PeopleRoute(onAdd = onAdd) }
                     entry<StatsKey> {
                         StatsRoute(

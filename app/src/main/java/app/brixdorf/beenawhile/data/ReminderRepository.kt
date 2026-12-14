@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.brixdorf.beenawhile.reminders.ChosenTime
+import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
@@ -37,6 +38,9 @@ interface ReminderRepository {
 
     /** Saves [settings]; a Surprise me plan made with the old ones is dropped. */
     suspend fun save(settings: ReminderSettings)
+
+    /** True once reminders came at the user's own times, which are kept from then on. */
+    val timesChosen: Flow<Boolean>
 
     /** True once the reminders-off banner's X was tapped. */
     val bannerHidden: Flow<Boolean>
@@ -66,6 +70,9 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
 
     // Each "MONDAY|19:30|note"; the note may hold anything, so it comes last.
     private val chosenTimesKey = stringSetPreferencesKey("reminder_chosen_times")
+    private val timesChosenKey = booleanPreferencesKey("reminder_times_chosen")
+    private val quietStartKey = stringPreferencesKey("quiet_start")
+    private val quietEndKey = stringPreferencesKey("quiet_end")
     private val planWeekKey = stringPreferencesKey("surprise_plan_week")
     private val planTimesKey = stringSetPreferencesKey("surprise_plan_times")
     private val pendingKey = longPreferencesKey("reminder_pending")
@@ -79,6 +86,10 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             timesAWeek = saved[timesAWeekKey] ?: defaults.timesAWeek,
             timesOfDay = saved[timesOfDayKey]?.mapTo(HashSet(), TimeOfDay::valueOf)
                 ?: defaults.timesOfDay,
+            quietHours = QuietHours(
+                saved[quietStartKey]?.let(LocalTime::parse) ?: defaults.quietHours.start,
+                saved[quietEndKey]?.let(LocalTime::parse) ?: defaults.quietHours.end
+            ),
             chosenTimes = saved[chosenTimesKey]
                 ?.map { line ->
                     val (day, time, note) = line.split('|', limit = 3)
@@ -91,7 +102,14 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
 
     override suspend fun save(settings: ReminderSettings) {
         dataStore.edit { saved ->
+            val choose = ReminderStyle.CHOOSE
+            // Also when leaving I choose, for installs from before this was saved.
+            if (settings.style == choose || saved[styleKey] == choose.name) {
+                saved[timesChosenKey] = true
+            }
             saved[styleKey] = settings.style.name
+            saved[quietStartKey] = settings.quietHours.start.toString()
+            saved[quietEndKey] = settings.quietHours.end.toString()
             saved[timesAWeekKey] = settings.timesAWeek
             saved[timesOfDayKey] = settings.timesOfDay.mapTo(HashSet()) { it.name }
             saved[chosenTimesKey] =
@@ -100,6 +118,8 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             saved.remove(planTimesKey)
         }
     }
+
+    override val timesChosen: Flow<Boolean> = dataStore.data.map { it[timesChosenKey] == true }
 
     override val bannerHidden: Flow<Boolean> = dataStore.data.map { it[bannerHiddenKey] == true }
 

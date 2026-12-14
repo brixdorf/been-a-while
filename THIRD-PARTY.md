@@ -24,20 +24,20 @@ lists every library inside the app, including the ones these pull in.
 
 ## Fonts inside the app
 
-Unchanged variable fonts from https://github.com/google/fonts, downloaded 3 Dec 2026.
+Unchanged variable fonts from https://github.com/google/fonts, downloaded 3 Dec 2026 (Figtree 14 Dec 2026).
 The fonts stay under their own licence, not the app's. Full texts are in `licences/`.
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
 | Quicksand (`app/src/main/res/font/quicksand.ttf`), by Andrew Paglinawan | 3.006 | SIL Open Font License 1.1, Reserved Font Name "Quicksand" (`licences/Quicksand-OFL.txt`) | https://fonts.google.com/specimen/Quicksand |
-| Nunito Sans (`app/src/main/res/font/nunito_sans.ttf`), by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan, Alexei Vanyashin | 3.101 | SIL Open Font License 1.1 (`licences/NunitoSans-OFL.txt`) | https://fonts.google.com/specimen/Nunito+Sans |
+| Figtree (`app/src/main/res/font/figtree.ttf`), by Erik Kennedy | 2.002 | SIL Open Font License 1.1 (`licences/Figtree-OFL.txt`) | https://fonts.google.com/specimen/Figtree |
 | Caveat (`app/src/main/res/font/caveat.ttf`), by Impallari Type | 2.000 | SIL Open Font License 1.1 (`licences/Caveat-OFL.txt`) | https://fonts.google.com/specimen/Caveat |
 
 ## Icons inside the app
 
 | Name | Version | Licence | Link |
 |---|---|---|---|
-| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
+| Tabler Icons, by Paweł Kuna (sun, heart, chart-pie, each also filled; circle-minus, trash, user, address-book, arrow-left, check, plus, search, sparkles, user-plus, users, x, phone, brand-whatsapp, arrow-back-up, heart-handshake, seedling, heart-plus, star, calendar-heart, confetti, phone-outgoing, building-bridge, settings, calendar-repeat, battery-2, sun-moon, chevron-right), turned into Android vector drawables in `app/src/main/res/drawable/ic_*.xml`, outline stroke width changed from 2 to 1.9 as in the design spec | 3.55.0 | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
 
 ## Pictures inside the app
 

@@ -16,15 +16,16 @@ import android.os.Build
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -121,8 +122,8 @@ fun OneByOneRoute(
 }
 
 /**
- * Spec screens 10 to 15. After Continue, with I choose on Android 14 and newer, asks for exact
- * alarms if they're off; coming back from Android's page goes on to [onNext] either way.
+ * Spec screens 10 to 15. After Continue, asks for exact alarms if they're needed and off, then
+ * goes on to [onNext].
  */
 @Composable
 fun RemindersRoute(
@@ -130,18 +131,14 @@ fun RemindersRoute(
     onNext: () -> Unit,
     viewModel: RemindersViewModel = viewModel(factory = RemindersViewModel.Factory)
 ) {
-    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var exactAsk by rememberSaveable { mutableStateOf(false) }
-    val exactSettings = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { onNext() }
+    val exactAsk = rememberExactAsk(onNext)
 
     state?.let {
         RemindersScreen(
             state = it,
-            exactAsk = exactAsk,
+            exactAsk = exactAsk.shown,
             onBack = onBack,
             onStyle = viewModel::setStyle,
             onChangeTimesAWeek = viewModel::changeTimesAWeek,
@@ -151,28 +148,65 @@ fun RemindersRoute(
             onContinue = {
                 scope.launch {
                     viewModel.save().join()
-                    val askExact = it.settings.style == ReminderStyle.CHOOSE &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                        !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-                    if (askExact) exactAsk = true else onNext()
+                    exactAsk.askOrGoOn(it.settings.style)
                 }
             },
-            onOpenExactSettings = {
-                exactAsk = false
-                exactSettings.launch(
-                    Intent(
-                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                        Uri.fromParts("package", context.packageName, null)
-                    )
-                )
-            },
-            onSkipExact = {
-                exactAsk = false
-                onNext()
-            },
-            onCloseExact = { exactAsk = false }
+            onOpenExactSettings = exactAsk::openSettings,
+            onSkipExact = exactAsk::skip,
+            onCloseExact = exactAsk::close
         )
     }
+}
+
+/** Spec screen 15's question, and what comes after it: [onNext]. */
+internal class ExactAsk(
+    private val context: Context,
+    private val showing: MutableState<Boolean>,
+    private val settings: ActivityResultLauncher<Intent>,
+    private val onNext: () -> Unit
+) {
+    val shown: Boolean get() = showing.value
+
+    /** Asks if I choose needs exact alarms that are off, on Android 14 and newer. */
+    fun askOrGoOn(style: ReminderStyle) {
+        val ask = style == ReminderStyle.CHOOSE &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        if (ask) showing.value = true else onNext()
+    }
+
+    fun openSettings() {
+        close()
+        settings.launch(
+            Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.fromParts("package", context.packageName, null)
+            )
+        )
+    }
+
+    fun skip() {
+        close()
+        onNext()
+    }
+
+    fun close() {
+        showing.value = false
+    }
+}
+
+/** Coming back from Android's page goes on to [onNext] either way. */
+@Composable
+internal fun rememberExactAsk(onNext: () -> Unit): ExactAsk {
+    val settings = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { onNext() }
+    return ExactAsk(
+        LocalContext.current,
+        rememberSaveable { mutableStateOf(false) },
+        settings,
+        onNext
+    )
 }
 
 /**

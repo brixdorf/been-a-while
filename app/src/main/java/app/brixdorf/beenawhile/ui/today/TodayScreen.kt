@@ -102,6 +102,7 @@ import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.reminders.ReminderNotifications
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.Avatar
+import app.brixdorf.beenawhile.ui.components.IconSquareButton
 import app.brixdorf.beenawhile.ui.components.InkButton
 import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.components.NameCircle
@@ -127,7 +128,7 @@ import kotlinx.coroutines.withContext
 
 /** Spec screens 22 (Today), 24 (the reveal) and 28 (nobody left). */
 @Composable
-fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit) {
+fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit, onSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hasWhatsApp = remember(context) { context.hasWhatsApp() }
@@ -173,7 +174,8 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit) {
                     context.tryToOpen(whatsAppIntent(phoneNumbers.international(number)))
                 }
             },
-            onAdd = onAdd
+            onAdd = onAdd,
+            onSettings = onSettings
         )
     }
 }
@@ -198,6 +200,7 @@ fun TodayScreen(
     onCall: () -> Unit,
     onWhatsApp: () -> Unit,
     onAdd: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     remindersOff: Boolean = false,
     onTurnOnReminders: () -> Unit = {},
@@ -213,7 +216,14 @@ fun TodayScreen(
             .fillMaxSize()
             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp)
     ) {
-        AppMark(Modifier.padding(bottom = 18.dp))
+        Row(Modifier.padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppMark(Modifier.weight(1f))
+            IconSquareButton(
+                R.drawable.ic_settings,
+                stringResource(R.string.settings_title),
+                onSettings
+            )
+        }
         // Spec screen 23.
         AnimatedVisibility(visible = remindersOff, enter = foldIn(), exit = foldOut()) {
             RemindersOffCard(

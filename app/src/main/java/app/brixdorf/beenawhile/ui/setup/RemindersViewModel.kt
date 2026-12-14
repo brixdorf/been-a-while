@@ -25,11 +25,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The reminder settings being set. */
-data class RemindersState(val settings: ReminderSettings)
+/**
+ * The reminder settings being set. [startedWith]: how many times the app filled in, when
+ * Settings switches to I choose for the first time.
+ */
+data class RemindersState(val settings: ReminderSettings, val startedWith: Int? = null)
 
-/** Spec screens 10 to 14: how reminders are timed. Saved only on Continue. */
-class RemindersViewModel(private val repository: ReminderRepository) : ViewModel() {
+/**
+ * Spec screens 10 to 14, and 44 from Settings: how reminders are timed. Saved only on Continue
+ * or Save. [switching]: Settings is switching to I choose, with the times from last time, or
+ * as many as Surprise me had.
+ */
+class RemindersViewModel(
+    private val repository: ReminderRepository,
+    private val switching: Boolean = false
+) : ViewModel() {
     private val _state = MutableStateFlow<RemindersState?>(null)
 
     /** Null until the saved settings have loaded. */
@@ -37,12 +47,26 @@ class RemindersViewModel(private val repository: ReminderRepository) : ViewModel
 
     init {
         viewModelScope.launch {
-            _state.value = RemindersState(repository.settings.first())
+            val saved = repository.settings.first()
+            _state.value = when {
+                !switching -> RemindersState(saved)
+
+                repository.timesChosen.first() ->
+                    RemindersState(saved.copy(style = ReminderStyle.CHOOSE))
+
+                else -> RemindersState(
+                    saved.copy(
+                        style = ReminderStyle.CHOOSE,
+                        chosenTimes = ReminderSettings.startingTimes(saved.timesAWeek)
+                    ),
+                    startedWith = saved.timesAWeek
+                )
+            }
         }
     }
 
     private fun change(change: (ReminderSettings) -> ReminderSettings) {
-        _state.update { state -> state?.let { RemindersState(change(it.settings)) } }
+        _state.update { state -> state?.copy(settings = change(state.settings)) }
     }
 
     fun setStyle(style: ReminderStyle) = change { it.copy(style = style) }
@@ -73,10 +97,12 @@ class RemindersViewModel(private val repository: ReminderRepository) : ViewModel
     }
 
     companion object {
-        val Factory = viewModelFactory {
+        val Factory = factory(switching = false)
+
+        fun factory(switching: Boolean) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
-                RemindersViewModel(container.reminderRepository)
+                RemindersViewModel(container.reminderRepository, switching)
             }
         }
     }

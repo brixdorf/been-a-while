@@ -58,7 +58,8 @@ class RevealTimingTest {
                     },
                     onCall = {},
                     onWhatsApp = {},
-                    onAdd = {}
+                    onAdd = {},
+                    onSettings = {}
                 )
             }
         }

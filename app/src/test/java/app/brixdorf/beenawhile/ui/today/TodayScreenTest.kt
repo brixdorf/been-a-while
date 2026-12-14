@@ -91,7 +91,8 @@ class TodayScreenTest {
                     },
                     onCall = onCall,
                     onWhatsApp = onWhatsApp,
-                    onAdd = onAdd
+                    onAdd = onAdd,
+                    onSettings = {}
                 )
             }
         }
@@ -283,7 +284,8 @@ class TodayScreenTest {
         var state by mutableStateOf(TodayState(people, picked = priya, reveals = 1))
         composeTestRule.setContent {
             BeenAWhileTheme {
-                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+                TodayScreen(state, false, true, true, {
+                }, onCall = {}, onWhatsApp = {}, onAdd = {}, onSettings = {})
             }
         }
 
@@ -354,7 +356,8 @@ class TodayScreenTest {
         )
         composeTestRule.setContent {
             BeenAWhileTheme {
-                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+                TodayScreen(state, false, true, true, {
+                }, onCall = {}, onWhatsApp = {}, onAdd = {}, onSettings = {})
             }
         }
 
@@ -380,7 +383,8 @@ class TodayScreenTest {
         var state by mutableStateOf(reachedOut(Note(NoteKind.WEEK, 3), noteShown = false))
         composeTestRule.setContent {
             BeenAWhileTheme {
-                TodayScreen(state, false, true, true, {}, onCall = {}, onWhatsApp = {}, onAdd = {})
+                TodayScreen(state, false, true, true, {
+                }, onCall = {}, onWhatsApp = {}, onAdd = {}, onSettings = {})
             }
         }
         composeTestRule.onNodeWithText("Different people you've reached this week.")

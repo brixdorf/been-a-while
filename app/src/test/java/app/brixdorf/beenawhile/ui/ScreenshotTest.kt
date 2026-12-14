@@ -19,8 +19,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.data.Appearance
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.ui.people.PeopleScreen
@@ -31,6 +34,11 @@ import app.brixdorf.beenawhile.ui.picker.PickerScreen
 import app.brixdorf.beenawhile.ui.picker.contact
 import app.brixdorf.beenawhile.ui.picker.pickerEntries
 import app.brixdorf.beenawhile.ui.picker.pickerItems
+import app.brixdorf.beenawhile.ui.settings.BatteryHelpScreen
+import app.brixdorf.beenawhile.ui.settings.SettingsLinks
+import app.brixdorf.beenawhile.ui.settings.SettingsScreen
+import app.brixdorf.beenawhile.ui.settings.SettingsState
+import app.brixdorf.beenawhile.ui.settings.YourTimesScreen
 import app.brixdorf.beenawhile.ui.setup.ContactsAskScreen
 import app.brixdorf.beenawhile.ui.setup.NotificationsAskScreen
 import app.brixdorf.beenawhile.ui.setup.OneByOneScreen
@@ -59,7 +67,9 @@ import app.brixdorf.beenawhile.ui.today.TodayScreen
 import app.brixdorf.beenawhile.ui.today.TodayState
 import app.brixdorf.beenawhile.ui.today.UndoSnackbar
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import kotlin.random.Random
 import org.junit.Rule
@@ -146,6 +156,7 @@ abstract class ScreenshotTest(private val mode: String) {
                 onCall = {},
                 onWhatsApp = {},
                 onAdd = {},
+                onSettings = {},
                 remindersOff = remindersOff,
                 random = Random(7)
             )
@@ -187,7 +198,8 @@ abstract class ScreenshotTest(private val mode: String) {
                     onReveal = {},
                     onCall = {},
                     onWhatsApp = {},
-                    onAdd = {}
+                    onAdd = {},
+                    onSettings = {}
                 )
                 SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) { UndoSnackbar(it) }
             }
@@ -336,6 +348,71 @@ abstract class ScreenshotTest(private val mode: String) {
     @Test
     fun milestone() = capture("milestone") { MilestoneScreen(50, onKeepGoing = {}) }
 
+    protected fun settings(
+        name: String,
+        style: ReminderStyle = ReminderStyle.SURPRISE,
+        actions: () -> Unit = {}
+    ) = capture(name, actions) {
+        SettingsScreen(
+            state = SettingsState(ReminderSettings(style = style), Appearance.SYSTEM),
+            version = "1.0.0",
+            onBack = {},
+            onReminders = {},
+            onStyle = {},
+            onAppearance = {},
+            onShare = {},
+            links = SettingsLinks()
+        )
+    }
+
+    @Test
+    fun settings() = settings("settings")
+
+    @Test
+    fun settingsFurtherDown() = settings("settings_further_down", ReminderStyle.CHOOSE) {
+        composeTestRule.onNodeWithText("Been a While 1.0.0").performScrollTo()
+    }
+
+    @Test
+    fun settingsStyle() = settings("settings_style") { tap("Style") }
+
+    @Test
+    fun settingsHowOften() = settings("settings_how_often") { tap("How often") }
+
+    @Test
+    fun settingsTimesOfDay() = settings("settings_times_of_day") { tap("Times of day") }
+
+    @Test
+    fun settingsQuietHours() = settings("settings_quiet_hours") { tap("Quiet hours") }
+
+    @Test
+    fun settingsAppearance() = settings("settings_appearance") {
+        composeTestRule.onNodeWithText("Appearance").performScrollTo().performClick()
+    }
+
+    @Test
+    fun yourTimes() = capture("settings_your_times") {
+        YourTimesScreen(
+            // One of them in the default quiet hours.
+            RemindersState(
+                ReminderSettings(
+                    chosenTimes = ReminderSettings.startingTimes(2) +
+                        ChosenTime(DayOfWeek.SUNDAY, LocalTime.of(22, 30))
+                ),
+                startedWith = 3
+            ),
+            onBack = {},
+            onSaveTimes = { _, _, _, _ -> },
+            onDelete = {},
+            onSave = {}
+        )
+    }
+
+    @Test
+    fun batteryHelp() = capture("settings_battery_help") {
+        BatteryHelpScreen(direct = true, inSetup = true, onBack = {}, onOpen = {})
+    }
+
     @Test
     fun welcome() = capture("setup_welcome") { WelcomeScreen(onNext = {}) }
 
@@ -440,6 +517,10 @@ abstract class ScreenshotTest(private val mode: String) {
 }
 
 class LightScreenshotTest : ScreenshotTest("light") {
+    @Config(fontScale = 2.0f)
+    @Test
+    fun settingsAtTheLargestFont() = settings("settings_largest_font")
+
     @Config(fontScale = 2.0f)
     @Test
     fun todayIdleAtTheLargestFont() = todayIdle("today_idle_largest_font")

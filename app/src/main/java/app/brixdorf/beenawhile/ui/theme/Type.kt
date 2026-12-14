@@ -21,10 +21,10 @@ private fun variableFont(resId: Int, weight: FontWeight) = Font(
 
 val Quicksand = FontFamily(variableFont(R.font.quicksand, FontWeight.SemiBold))
 
-val NunitoSans = FontFamily(
-    variableFont(R.font.nunito_sans, FontWeight.Normal),
-    variableFont(R.font.nunito_sans, FontWeight.SemiBold),
-    variableFont(R.font.nunito_sans, FontWeight.Bold)
+val Figtree = FontFamily(
+    variableFont(R.font.figtree, FontWeight.Normal),
+    variableFont(R.font.figtree, FontWeight.SemiBold),
+    variableFont(R.font.figtree, FontWeight.Bold)
 )
 
 val Caveat = FontFamily(variableFont(R.font.caveat, FontWeight.Bold))
@@ -43,7 +43,7 @@ private val base = Typography()
 
 private fun TextStyle.heading() = copy(fontFamily = Quicksand, fontWeight = FontWeight.SemiBold)
 
-private fun TextStyle.text(weight: FontWeight) = copy(fontFamily = NunitoSans, fontWeight = weight)
+private fun TextStyle.text(weight: FontWeight) = copy(fontFamily = Figtree, fontWeight = weight)
 
 val Typography = Typography(
     displayLarge = base.displayLarge.heading(),

@@ -5,6 +5,7 @@ package app.brixdorf.beenawhile.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.brixdorf.beenawhile.reminders.ChosenTime
+import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
@@ -54,6 +55,7 @@ class DataStoreReminderRepositoryTest {
             style = ReminderStyle.CHOOSE,
             timesAWeek = 5,
             timesOfDay = setOf(TimeOfDay.MORNINGS, TimeOfDay.AFTERNOON),
+            quietHours = QuietHours(LocalTime.of(21, 15), LocalTime.of(6, 45)),
             chosenTimes = listOf(
                 ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Before work | early"),
                 ChosenTime(DayOfWeek.MONDAY, LocalTime.of(21, 0)),
@@ -64,6 +66,17 @@ class DataStoreReminderRepositoryTest {
         withRepository { it.save(settings) }
 
         assertEquals(settings, withRepository { it.settings.first() })
+    }
+
+    @Test
+    fun timesChosen_staysTrueOnceIChooseWasUsed() {
+        withRepository { it.save(ReminderSettings()) }
+        assertEquals(false, withRepository { it.timesChosen.first() })
+
+        withRepository { it.save(ReminderSettings(style = ReminderStyle.CHOOSE)) }
+        withRepository { it.save(ReminderSettings()) }
+
+        assertEquals(true, withRepository { it.timesChosen.first() })
     }
 
     @Test
