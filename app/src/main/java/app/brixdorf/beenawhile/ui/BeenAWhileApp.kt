@@ -59,6 +59,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.brixdorf.beenawhile.AnalyticsEvent
+import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.NotificationTap
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.SetupRepository
@@ -189,6 +191,7 @@ fun BeenAWhileApp(setupRepository: SetupRepository, tap: NotificationTap? = null
 private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
     val backStack = rememberNavBackStack(if (startInSetup) WelcomeKey else HomeKey)
     val context = LocalContext.current
+    val container = (context.applicationContext as BeenAWhileApplication).container
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
 
     /** After people are picked: in setup, on to step 2; otherwise back to Your people. */
@@ -222,7 +225,14 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
             popTransitionSpec = { sharedAxisX(slide, forward = false) },
             predictivePopTransitionSpec = { sharedAxisX(slide, forward = false) },
             entryProvider = entryProvider {
-                entry<WelcomeKey> { WelcomeScreen(onNext = { backStack.add(ContactsAskKey) }) }
+                entry<WelcomeKey> {
+                    WelcomeScreen(
+                        onNext = {
+                            container.analytics.track(AnalyticsEvent.SetupStarted)
+                            backStack.add(ContactsAskKey)
+                        }
+                    )
+                }
                 entry<ContactsAskKey> {
                     ContactsAskRoute(
                         onBack = { backStack.removeLastOrNull() },

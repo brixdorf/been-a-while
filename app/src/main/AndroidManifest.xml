@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- To send feedback, and nothing else. -->
+    <!-- To send feedback and anonymous usage counts (Analytics.kt), and nothing else. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- To show the WhatsApp button only when WhatsApp (or WhatsApp Business) is installed. -->

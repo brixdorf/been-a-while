@@ -3,6 +3,8 @@
 
 package app.brixdorf.beenawhile.ui.today
 
+import app.brixdorf.beenawhile.AnalyticsEvent
+import app.brixdorf.beenawhile.FakeAnalytics
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.FakeMilestoneRepository
 import app.brixdorf.beenawhile.data.FakeNoteRepository
@@ -77,9 +79,10 @@ class TodayViewModelTest {
         repository: FakePeopleRepository = FakePeopleRepository(people.toList()),
         notes: FakeNoteRepository = FakeNoteRepository(),
         milestones: FakeMilestoneRepository = FakeMilestoneRepository(),
+        analytics: FakeAnalytics = FakeAnalytics(),
         block: suspend (TodayViewModel, FakePeopleRepository) -> Unit
     ) = runTest {
-        val viewModel = TodayViewModel(repository, notes, milestones, clock, random)
+        val viewModel = TodayViewModel(repository, notes, milestones, clock, random, analytics)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect {}
         }
@@ -535,5 +538,31 @@ class TodayViewModelTest {
 
             assertEquals(25, viewModel.milestone.value)
         }
+    }
+
+    @Test
+    fun analytics_countsRevealsReachOutsMilestonesAndUndo() {
+        val analytics = FakeAnalytics()
+        runWithViewModel(repository = reachedBefore(9), analytics = analytics) { viewModel, _ ->
+            viewModel.reveal()
+            viewModel.reveal()
+            // WhatsApp couldn't open: nothing to count.
+            viewModel.reachOut(ReachOutMethod.WHATSAPP) { false }
+            viewModel.reachOut(ReachOutMethod.CALL) { true }
+            viewModel.onResume()
+            viewModel.closeMilestone()
+            viewModel.closeUndo(undo = true)
+        }
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.Revealed,
+                AnalyticsEvent.PickedSomeoneElse,
+                AnalyticsEvent.reachedOut(ReachOutMethod.CALL),
+                AnalyticsEvent.milestoneReached(10),
+                AnalyticsEvent.ReachOutUndone
+            ),
+            analytics.events
+        )
     }
 }

@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.FakeContactsProvider
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.Number
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.Row
+import app.brixdorf.beenawhile.reminders.ReminderStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -163,6 +164,14 @@ class AppSetupTest {
         openPeopleTab()
         waitFor("Zara Quinn")
         assertTrue(setupDone())
+        assertEquals(
+            listOf(
+                AnalyticsEvent.AppStarted,
+                AnalyticsEvent.SetupStarted,
+                AnalyticsEvent.setupFinished(ReminderStyle.SURPRISE, notifications = false)
+            ),
+            (activity.application as TestApplication).analytics.events
+        )
     }
 
     @Test

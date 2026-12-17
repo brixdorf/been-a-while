@@ -46,6 +46,9 @@ fun readLibraries(context: Context): Libraries = json.decodeFromString(
 // Copied into the library by DataStore, so its own text is used (see ownCredits).
 private const val PROTOBUF = "androidx.datastore:datastore-preferences-external-protobuf"
 
+// The MIT licence names who holds the copyright, so its own text is used too.
+private const val APTABASE = "com.github.aptabase:aptabase-kotlin"
+
 /** One product is many libraries: these share a row, by the start of their ID. */
 private val families = listOf(
     "androidx.compose" to "Jetpack Compose",
@@ -66,7 +69,7 @@ private val families = listOf(
  * family gets its own row.
  */
 fun Libraries.toCredits(text: (licence: String) -> String): List<Credit> = libraries
-    .filter { it.uniqueId != PROTOBUF }
+    .filter { it.uniqueId != PROTOBUF && it.uniqueId != APTABASE }
     .flatMap { library ->
         val family = families.firstOrNull { library.uniqueId.startsWith(it.first) }?.second
         library.licenses.map { licence ->
@@ -94,11 +97,18 @@ fun appLicence(context: Context) = Credit(
     context.licenceFile("GPL-3.0")
 )
 
-/** What isn't a library of its own: the icons, pictures, fonts and the copied Protobuf. */
+/** With a text of their own: the icons, pictures, fonts, Aptabase and the copied Protobuf. */
 private fun ownCredits(context: Context): List<Credit> {
     fun font(name: String, by: String) =
         Credit(name, "OFL 1.1", "SIL Open Font License 1.1", by, context.licenceFile("$name-OFL"))
     return listOf(
+        Credit(
+            "Aptabase",
+            "MIT",
+            "MIT License",
+            "Sumbit Labs Ltd.",
+            context.licenceFile("Aptabase-MIT")
+        ),
         Credit(
             "Protocol Buffers",
             "BSD 3-Clause",

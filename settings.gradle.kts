@@ -22,6 +22,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Only for Aptabase, which is published nowhere else.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.aptabase") }
+        }
     }
 }
 

@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.brixdorf.beenawhile.Analytics
+import app.brixdorf.beenawhile.AnalyticsEvent
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
@@ -56,8 +58,9 @@ class TodayViewModel(
     noteRepository: NoteRepository,
     milestones: MilestoneRepository,
     clock: Clock,
-    random: Random
-) : ReachOutViewModel(repository, noteRepository, milestones, clock, random) {
+    random: Random,
+    analytics: Analytics
+) : ReachOutViewModel(repository, noteRepository, milestones, clock, random, analytics) {
     private data class Reveal(val pickedId: Long?, val count: Int)
 
     private val rounds = RevealRounds(random)
@@ -139,6 +142,13 @@ class TodayViewModel(
             else -> rounds.pick(candidates(people), onScreen = onScreen.id)
         }
         reveal.update { Reveal(picked, it.count + 1) }
+        analytics.track(
+            if (state.picked == null) {
+                AnalyticsEvent.Revealed
+            } else {
+                AnalyticsEvent.PickedSomeoneElse
+            }
+        )
     }
 
     /** A reminder was tapped: Today asks its question again, ready for Reveal. */
@@ -174,7 +184,8 @@ class TodayViewModel(
                     container.noteRepository,
                     container.milestoneRepository,
                     container.clock,
-                    Random.Default
+                    Random.Default,
+                    container.analytics
                 )
             }
         }

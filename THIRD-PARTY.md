@@ -22,6 +22,7 @@ folder holds the full licence texts and goes into the app as it is.
 | kotlinx.serialization (core, json) | 1.13.0 | Apache 2.0 | https://github.com/Kotlin/kotlinx.serialization |
 | DataStore Preferences (datastore-preferences) | 1.3.0 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/datastore |
 | Protocol Buffers, a copy bundled by DataStore (datastore-preferences-external-protobuf) | 1.3.0 | BSD 3-Clause (`licences/Protobuf-BSD-3-Clause.txt`, the text shipped inside the library; it asks for this notice in binary copies) | https://github.com/protocolbuffers/protobuf |
+| Aptabase Kotlin SDK (aptabase-kotlin), Copyright (c) 2023 Sumbit Labs Ltd. | 0.1.0 | MIT (`licences/Aptabase-MIT.txt`; it asks for this notice in copies) | https://github.com/aptabase/aptabase-kotlin |
 
 ## Fonts inside the app
 

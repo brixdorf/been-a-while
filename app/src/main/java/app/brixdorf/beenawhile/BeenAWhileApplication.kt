@@ -11,12 +11,12 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class BeenAWhileApplication : Application() {
+open class BeenAWhileApplication : Application() {
     lateinit var container: AppContainer
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        container = createContainer()
         MainScope().launch {
             // Sample people's reach-outs go back two months, so stats start with them.
             addSampleData(container.database, container.clock)?.let {
@@ -36,4 +36,6 @@ class BeenAWhileApplication : Application() {
             container.updateAlarms()
         }
     }
+
+    protected open fun createContainer() = AppContainer(this)
 }

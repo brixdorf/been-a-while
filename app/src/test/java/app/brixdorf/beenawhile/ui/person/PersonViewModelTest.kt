@@ -5,6 +5,7 @@ package app.brixdorf.beenawhile.ui.person
 
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.FakeAnalytics
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.FakeMilestoneRepository
@@ -70,7 +71,8 @@ class PersonViewModelTest {
         { a, b -> a == b },
         { mayRead },
         clock,
-        Random(1)
+        Random(1),
+        FakeAnalytics()
     )
 
     private suspend fun reachedOut(personId: Long, daysAgo: Long, method: ReachOutMethod) {

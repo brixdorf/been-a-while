@@ -50,11 +50,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, analytics: Analytics? = null) {
     val clock: Clock = PhoneClock
 
     /** For work that outlives any screen, such as a reminder alarm going off. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Tests bring their own, so they send nothing. */
+    val analytics = analytics ?: AptabaseAnalytics(context, appScope)
 
     val database: BeenAWhileDatabase = Room.databaseBuilder(
         context,

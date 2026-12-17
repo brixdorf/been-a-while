@@ -5,6 +5,8 @@ package app.brixdorf.beenawhile.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brixdorf.beenawhile.Analytics
+import app.brixdorf.beenawhile.AnalyticsEvent
 import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
@@ -31,7 +33,8 @@ abstract class ReachOutViewModel(
     private val noteRepository: NoteRepository,
     protected val milestones: MilestoneRepository,
     protected val clock: Clock,
-    private val random: Random
+    private val random: Random,
+    protected val analytics: Analytics
 ) : ViewModel() {
     private val _away = MutableStateFlow<Away?>(null)
 
@@ -78,6 +81,7 @@ abstract class ReachOutViewModel(
                 ?.takeIf { it > milestones.lastShown() }
             if (open(person.numberFor(method))) {
                 _away.value = Away(id, milestone)
+                analytics.track(AnalyticsEvent.reachedOut(method))
             } else {
                 repository.deleteReachOut(id)
                 _away.value = null
@@ -102,6 +106,7 @@ abstract class ReachOutViewModel(
             return id
         }
         _milestone.value = milestone
+        analytics.track(AnalyticsEvent.milestoneReached(milestone))
         undoAfterMilestone = id
         viewModelScope.launch { milestones.markShown(milestone, id) }
         return null
@@ -111,7 +116,10 @@ abstract class ReachOutViewModel(
     fun closeUndo(undo: Boolean) {
         val id = _undo.value ?: return
         _undo.value = null
-        if (undo) viewModelScope.launch { repository.deleteReachOut(id) }
+        if (undo) {
+            analytics.track(AnalyticsEvent.ReachOutUndone)
+            viewModelScope.launch { repository.deleteReachOut(id) }
+        }
     }
 
     /**

@@ -99,6 +99,7 @@ object Notifications {
             id,
             Intent(context, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_OPENS, opens.name)
+                .putExtra(MainActivity.EXTRA_KIND, kind.name)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

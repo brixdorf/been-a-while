@@ -53,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -98,6 +99,10 @@ dependencies {
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.aptabase) {
+        // A test library it lists by mistake and never uses.
+        exclude(group = "androidx.test")
+    }
     ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit)
     testImplementation(platform(libs.androidx.compose.bom))

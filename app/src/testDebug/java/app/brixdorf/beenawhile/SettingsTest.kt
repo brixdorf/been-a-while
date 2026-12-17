@@ -193,10 +193,16 @@ class SettingsTest {
                 activity,
                 Intent(activity, MainActivity::class.java)
                     .putExtra(MainActivity.EXTRA_OPENS, Opens.PEOPLE.name)
+                    .putExtra(MainActivity.EXTRA_KIND, NotificationKind.WEEKLY.name)
             )
         }
 
         waitFor("Your people")
+        val app = composeTestRule.activity.application as TestApplication
+        assertEquals(
+            AnalyticsEvent.notificationOpened(NotificationKind.WEEKLY),
+            app.analytics.events.last()
+        )
     }
 
     @Test

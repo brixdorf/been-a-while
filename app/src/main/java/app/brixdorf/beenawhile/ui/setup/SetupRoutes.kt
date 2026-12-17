@@ -31,9 +31,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.brixdorf.beenawhile.AnalyticsEvent
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.reminders.ReminderSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 fun Context.mayReadContacts() =
@@ -217,11 +220,18 @@ internal fun rememberExactAsk(onNext: () -> Unit): ExactAsk {
  */
 @Composable
 fun NotificationsAskRoute(onBack: () -> Unit, onDone: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as BeenAWhileApplication).container
+    val context = LocalContext.current
+    val container = (context.applicationContext as BeenAWhileApplication).container
     val scope = rememberCoroutineScope()
     fun finish() {
         scope.launch {
             container.setupRepository.markSetupDone(container.clock.instant())
+            container.analytics.track(
+                AnalyticsEvent.setupFinished(
+                    container.reminderRepository.settings.first().style,
+                    notifications = Notifications.permissionGranted(context)
+                )
+            )
             container.appScope.launch { container.updateAlarms() }
             onDone()
         }

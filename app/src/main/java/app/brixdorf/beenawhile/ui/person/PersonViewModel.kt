@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.brixdorf.beenawhile.Analytics
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.MilestoneRepository
@@ -92,8 +93,9 @@ class PersonViewModel(
     private val sameNumber: (String, String) -> Boolean,
     private val mayReadContacts: () -> Boolean,
     clock: Clock,
-    random: Random
-) : ReachOutViewModel(repository, noteRepository, milestones, clock, random) {
+    random: Random,
+    analytics: Analytics
+) : ReachOutViewModel(repository, noteRepository, milestones, clock, random, analytics) {
     private val people = repository.observePeople()
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val reachOuts = repository.observeReachOuts()
@@ -282,7 +284,8 @@ class PersonViewModel(
                     container.phoneNumbers::same,
                     mayReadContacts = { app.mayReadContacts() },
                     container.clock,
-                    Random.Default
+                    Random.Default,
+                    container.analytics
                 )
             }
         }
