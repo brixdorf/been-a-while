@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -55,7 +57,8 @@ import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 
 /**
  * The frame of Settings and every screen it opens: back and [title] at the top, then content
- * that scrolls, with [bottom] kept in view below it.
+ * that scrolls, with [bottom] kept in view below it. [fill]: content shorter than the screen can
+ * share out the space left with weights.
  */
 @Composable
 fun SettingsFrame(
@@ -63,6 +66,7 @@ fun SettingsFrame(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
+    fill: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -89,6 +93,7 @@ fun SettingsFrame(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .then(if (fill) Modifier.height(IntrinsicSize.Min) else Modifier)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp),
             content = content

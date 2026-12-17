@@ -3,7 +3,9 @@
 
 package app.brixdorf.beenawhile.reminders
 
+import java.time.DayOfWeek
 import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
@@ -160,9 +162,9 @@ class ReminderRulesTest {
     // I choose
 
     private val kolkata = ZoneId.of("Asia/Kolkata")
-    private val tuesdayEvening = ChosenTime(TUESDAY, LocalTime.of(19, 30))
-    private val thursdayEvening = ChosenTime(THURSDAY, LocalTime.of(20, 0))
-    private val sundayMorning = ChosenTime(SUNDAY, LocalTime.of(11, 0))
+    private val tuesdayEvening = ChosenTime(setOf(TUESDAY), LocalTime.of(19, 30))
+    private val thursdayEvening = ChosenTime(setOf(THURSDAY), LocalTime.of(20, 0))
+    private val sundayMorning = ChosenTime(setOf(SUNDAY), LocalTime.of(11, 0))
     private val defaults = listOf(tuesdayEvening, thursdayEvening, sundayMorning)
 
     private fun at(date: LocalDate, hour: Int, minute: Int = 0, zone: ZoneId = kolkata) =
@@ -173,6 +175,34 @@ class ReminderRulesTest {
         assertEquals(at(monday.plusDays(1), 19, 30), nextChosenTime(defaults, at(monday, 9)))
         assertEquals(at(thursday, 20), nextChosenTime(defaults, at(thursday, 9)))
         assertEquals(at(sunday, 11), nextChosenTime(defaults, at(thursday, 21)))
+    }
+
+    @Test
+    fun severalDays_comeOnEachOfThem() {
+        val both = listOf(ChosenTime(setOf(TUESDAY, THURSDAY), LocalTime.of(19, 30)))
+        val tuesday = at(monday.plusDays(1), 19, 30)
+        val thursday = at(thursday, 19, 30)
+
+        assertEquals(tuesday, nextChosenTime(both, at(monday, 9)))
+        assertEquals(thursday, nextChosenTime(both, tuesday))
+        assertEquals(tuesday.plusWeeks(1), nextChosenTime(both, thursday))
+        assertEquals(thursday, latestChosenTime(both, at(sunday, 9)))
+        assertEquals(tuesday, latestChosenTime(both, thursday.minusMinutes(1)))
+    }
+
+    @Test
+    fun aWeeksCount_hasEachDay_butOverlapsOnce_andNoneInQuietHours() {
+        assertEquals(4, ReminderSettings().chosenAWeek)
+        assertEquals(0, slots().chosenAWeek)
+        val weekdays = DayOfWeek.entries.take(5).toSet()
+        val settings = slots(
+            ChosenTime(weekdays, LocalTime.of(19, 30)),
+            // Tuesday's is there already: only Saturday's is new.
+            ChosenTime(setOf(TUESDAY, SATURDAY), LocalTime.of(19, 30), "After dinner"),
+            ChosenTime(setOf(TUESDAY, SUNDAY), TimeOfDay.EVENINGS),
+            ChosenTime(setOf(MONDAY, SUNDAY), LocalTime.of(23, 0))
+        )
+        assertEquals(5 + 1 + 2, settings.chosenAWeek)
     }
 
     @Test
@@ -202,7 +232,7 @@ class ReminderRulesTest {
         // 23 hours on the clock after Saturday noon, but only 22 pass: the clock skips one.
         assertEquals(Duration.ofHours(22), Duration.between(at(saturday, 12, zone = london), next))
         // A time that doesn't exist that night comes an hour later, as the clock jumps.
-        val night = ChosenTime(SUNDAY, LocalTime.of(1, 30))
+        val night = ChosenTime(setOf(SUNDAY), LocalTime.of(1, 30))
         assertEquals(
             LocalDateTime.of(2027, 3, 28, 2, 30),
             nextChosenTime(listOf(night), at(saturday, 12, zone = london))!!.toLocalDateTime()
@@ -236,7 +266,7 @@ class ReminderRulesTest {
 
     // I choose, time slots
 
-    private val thursdayEvenings = ChosenTime(THURSDAY, TimeOfDay.EVENINGS)
+    private val thursdayEvenings = ChosenTime(setOf(THURSDAY), TimeOfDay.EVENINGS)
 
     private fun slots(vararg times: ChosenTime, quiet: QuietHours = QuietHours()) =
         ReminderSettings(ReminderStyle.CHOOSE, quietHours = quiet, chosenTimes = times.toList())
@@ -244,12 +274,12 @@ class ReminderRulesTest {
     @Test
     fun slots_comeOnTheirDay_insideTheSlot_outsideQuietHours() {
         val settings = slots(
-            ChosenTime(MONDAY, TimeOfDay.MORNINGS),
+            ChosenTime(setOf(MONDAY), TimeOfDay.MORNINGS),
             thursdayEvening,
             thursdayEvenings,
             // The same slot again, with a note, is still one reminder.
             thursdayEvenings.copy(note = "After dinner"),
-            ChosenTime(SUNDAY, TimeOfDay.AFTERNOON),
+            ChosenTime(setOf(SUNDAY), TimeOfDay.AFTERNOON),
             quiet = QuietHours(LocalTime.of(20, 0), LocalTime.of(10, 30))
         )
         val plans = List(300) { planSlots(monday.atStartOfDay(), settings, null, Random(it)) }
@@ -262,6 +292,26 @@ class ReminderRulesTest {
             assertTrue(afternoon >= LocalTime.of(12, 0) && afternoon < LocalTime.of(16, 0))
         }
         assertTrue(plans.map { it[1] }.distinct().size > 50)
+    }
+
+    @Test
+    fun aSlotOnSeveralDays_comesOncePerDay_atItsOwnTime_alsoWhenTwoOverlap() {
+        val settings = slots(
+            ChosenTime(setOf(MONDAY, THURSDAY), TimeOfDay.EVENINGS),
+            ChosenTime(setOf(THURSDAY, SUNDAY), TimeOfDay.EVENINGS, "After dinner")
+        )
+        val plans = List(50) { planSlots(monday.atStartOfDay(), settings, null, Random(it)) }
+
+        plans.forEach { plan ->
+            assertEquals(listOf(monday, thursday, sunday), plan.map { it.toLocalDate() })
+        }
+        assertTrue(plans.any { plan -> plan.distinctBy { it.toLocalTime() }.size > 1 })
+        // Once Thursday's came, only Sunday's is left.
+        assertEquals(
+            listOf(sunday),
+            plan(settings, thursday.atTime(20, 0), lastShown = thursday.atTime(19, 0))
+                .map { it.toLocalDate() }
+        )
     }
 
     @Test

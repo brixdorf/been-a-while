@@ -7,7 +7,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,15 +27,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.ui.EMAIL
 import app.brixdorf.beenawhile.ui.SOURCE_CODE_URL
+import app.brixdorf.beenawhile.ui.WEBSITE_URL
 import app.brixdorf.beenawhile.ui.appVersion
 import app.brixdorf.beenawhile.ui.components.AppIcon
 import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.openPage
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.writeEmail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -51,17 +59,21 @@ fun AboutRoute(onBack: () -> Unit, onLicence: (name: String?) -> Unit) {
         version = remember(context) { context.appVersion() },
         credits = credits,
         onBack = onBack,
+        onEmail = { context.writeEmail() },
+        onWebsite = { context.openPage(WEBSITE_URL) },
         onSource = { context.openPage(SOURCE_CODE_URL) },
         onLicence = onLicence
     )
 }
 
-/** Spec screen 59. */
+/** Spec screen 59, with a note from Romit. */
 @Composable
 fun AboutScreen(
     version: String,
     credits: List<Credit>,
     onBack: () -> Unit,
+    onEmail: () -> Unit,
+    onWebsite: () -> Unit,
     onSource: () -> Unit,
     onLicence: (name: String?) -> Unit
 ) {
@@ -86,6 +98,19 @@ fun AboutScreen(
                 )
             }
         }
+        Text(
+            AnnotatedString.fromHtml(
+                stringResource(R.string.about_note, "mailto:$EMAIL", WEBSITE_URL),
+                linkStyles = TextLinkStyles(
+                    SpanStyle(color = colors.tertiary, textDecoration = TextDecoration.Underline)
+                ),
+                linkInteractionListener = { link ->
+                    if ((link as LinkAnnotation.Url).url == WEBSITE_URL) onWebsite() else onEmail()
+                }
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.secondary
+        )
         Text(
             stringResource(R.string.about_body),
             style = MaterialTheme.typography.bodyMedium,
@@ -173,23 +198,20 @@ fun LicenceRoute(name: String?, onBack: () -> Unit) {
 fun LicenceScreen(credit: Credit?, onBack: () -> Unit) {
     SettingsFrame(title = null, onBack = onBack) {
         if (credit == null) return@SettingsFrame
-        Text(
-            credit.name,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() }
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            LicenceChip(credit.licenceName)
+        // Who made it goes with its name, not with the licence, which they didn't write.
+        Column {
+            Text(
+                credit.name,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() }
+            )
             Text(
                 stringResource(R.string.about_by, credit.by),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        LicenceChip(credit.licenceName)
         val paragraphs = remember(credit) { licenceParagraphs(credit.text) }
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

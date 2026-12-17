@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name">Been a While</string>
 
     <string name="tab_today">Today</string>
@@ -216,7 +216,7 @@
         <item quantity="one">%d reminder a week</item>
         <item quantity="other">%d reminders a week</item>
     </plurals>
-    <!-- Read out by screen readers for the pencil. %1$s: the day and time, such as "Tuesday 7:30 PM". -->
+    <!-- Read out by screen readers for the pencil. %1$s: the days and time, such as "Tuesday and Thursday 7:30 PM". -->
     <string name="reminders_edit">Edit %1$s</string>
 
     <string name="time_sheet_add_title">Add a time</string>
@@ -285,6 +285,9 @@
     <!-- Spec screen 23 -->
     <string name="reminders_off_title">Reminders are off</string>
     <string name="reminders_off_turn_on">Turn them on</string>
+    <!-- The same banner, when the phone may stop the app to save battery. -->
+    <string name="battery_banner_title">Reminders may not show up</string>
+    <string name="battery_banner_fix">Fix it</string>
     <!-- Read out by screen readers for the X. -->
     <string name="reminders_off_hide">Hide</string>
     <!-- Spec screens 37 to 41: Stats -->
@@ -424,7 +427,7 @@
     <string name="settings_quiet_hours">Quiet hours</string>
     <!-- Two times, such as "10 PM-8 AM". -->
     <string name="settings_quiet_hours_value">%1$s-%2$s</string>
-    <string name="settings_battery">Keep them working</string>
+    <string name="settings_battery">Battery settings</string>
     <string name="settings_done">Done</string>
     <string name="settings_style_title">Reminder style</string>
     <string name="settings_surprise_body">The app picks the time for you.</string>
@@ -450,14 +453,11 @@
     <!-- %1$s: the app\'s version, such as "1.0.0". -->
     <string name="settings_version">Been a While %1$s</string>
     <!-- What friends receive. %1$s: the app\'s Google Play link. -->
-    <string name="share_message">An app that reminds you to call the people you care about. %1$s</string>
+    <string name="share_message">I\'ve been using Been a While to stay in touch with the people I care about. You might like it too: %1$s</string>
 
     <!-- Spec screen 44 -->
     <string name="your_times_title">Your times</string>
-    <plurals name="your_times_started">
-        <item quantity="one">You start with %d time, like before. Change it if you like.</item>
-        <item quantity="other">You start with %d times, like before. Change any of them.</item>
-    </plurals>
+    <string name="your_times_suggested">A few times to start with. Change any of them.</string>
     <string name="your_times_save">Save</string>
 
     <!-- Spec screen 19 -->
@@ -468,6 +468,7 @@
     <!-- Handwritten, beside Unrestricted. -->
     <string name="battery_this_one">this one</string>
     <string name="battery_optimized">Optimized</string>
+    <string name="battery_restricted">Restricted</string>
     <!-- The steps. Shown as HTML, for the bold part. -->
     <string name="battery_step_open">Tap &lt;b&gt;Open battery settings&lt;/b&gt;</string>
     <!-- Only on phones whose battery page the app can\'t open directly. -->
@@ -475,7 +476,8 @@
     <string name="battery_step_choose">Choose &lt;b&gt;Unrestricted&lt;/b&gt;</string>
     <string name="battery_step_back">Come back here</string>
     <string name="battery_open">Open battery settings</string>
-    <string name="battery_later">Maybe later</string>
+    <!-- In place of the steps, once battery use is unrestricted. -->
+    <string name="battery_all_set">All set. Your phone won\'t stop this app to save battery.</string>
 
     <!-- Spec screens 55 to 58 -->
     <string name="settings_data">Your data</string>
@@ -549,6 +551,8 @@
     <string name="about_title">About and licences</string>
     <!-- %1$s: the app\'s version, such as "1.0.0". -->
     <string name="about_version">Version %1$s</string>
+    <!-- Romit\'s own words. Shown as HTML, for the links: %1$s: the email link, %2$s: the website. -->
+    <string name="about_note">Hey there, thanks for checking out the about section of this app. This is my first ever app and I built it on a small idea for a little problem that I faced that I wanted to fix. I hope it helps you as well. If you\'ve got anything to say, just drop an &lt;a href=\"%1$s\"&gt;email&lt;/a&gt;. Also, if you\'ve got time, do visit my &lt;a href=\"%2$s\"&gt;website&lt;/a&gt;.</string>
     <string name="about_body">Free and open source under the GNU GPL 3.0 or later.</string>
     <string name="about_source">Source code</string>
     <string name="about_licence">Licence</string>

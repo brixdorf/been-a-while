@@ -22,6 +22,10 @@ const val PLAY_STORE_URL =
 /** The app's source code. */
 const val SOURCE_CODE_URL = "https://github.com/brixdorf/been-a-while"
 
+/** Romit's email address and website, in the note on About. */
+const val EMAIL = "hi@romitraj.dev"
+const val WEBSITE_URL = "https://romitraj.dev"
+
 /** The full privacy policy: the source code's page until the website is ready. */
 const val PRIVACY_POLICY_URL = SOURCE_CODE_URL
 
@@ -29,9 +33,14 @@ const val PRIVACY_POLICY_URL = SOURCE_CODE_URL
 const val FEEDBACK_URL = ""
 
 /** Opens a web page in the browser. */
-fun Context.openPage(url: String) {
+fun Context.openPage(url: String) = open(Intent(Intent.ACTION_VIEW, url.toUri()))
+
+/** Opens the email app with a new email to [EMAIL]. */
+fun Context.writeEmail() = open(Intent(Intent.ACTION_SENDTO, "mailto:$EMAIL".toUri()))
+
+private fun Context.open(intent: Intent) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show()
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Romit Raj Sahu
+    SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<!-- Android spells this the American way in Canada, though it would take the British file. -->
+<resources>
+    <string name="battery_optimized">Optimized</string>
+</resources>

@@ -50,6 +50,11 @@ interface ReminderRepository {
 
     suspend fun hideBanner()
 
+    /** True once the battery banner's X was tapped. */
+    val batteryBannerHidden: Flow<Boolean>
+
+    suspend fun hideBatteryBanner()
+
     /** True once the app has asked Android for the notification permission. */
     val notificationsAsked: Flow<Boolean>
 
@@ -76,8 +81,8 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
     private val timesAWeekKey = intPreferencesKey("reminder_times_a_week")
     private val timesOfDayKey = stringSetPreferencesKey("reminder_times_of_day")
 
-    // Each "MONDAY|19:30|note", or "MONDAY|EVENINGS|note" for a time slot; the note may hold
-    // anything, so it comes last.
+    // Each "MONDAY,FRIDAY|19:30|note", or "MONDAY,FRIDAY|EVENINGS|note" for a time slot; the
+    // note may hold anything, so it comes last.
     private val chosenTimesKey = stringSetPreferencesKey("reminder_chosen_times")
     private val timesChosenKey = booleanPreferencesKey("reminder_times_chosen")
     private val quietStartKey = stringPreferencesKey("quiet_start")
@@ -87,6 +92,7 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
     private val pendingKey = longPreferencesKey("reminder_pending")
     private val lastShownKey = longPreferencesKey("reminder_last_shown")
     private val bannerHiddenKey = booleanPreferencesKey("reminders_banner_hidden")
+    private val batteryBannerHiddenKey = booleanPreferencesKey("battery_banner_hidden")
     private val askedKey = booleanPreferencesKey("notifications_asked")
 
     override val settings: Flow<ReminderSettings> = dataStore.data.map { saved ->
@@ -102,12 +108,13 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             ),
             chosenTimes = saved[chosenTimesKey]
                 ?.map { line ->
-                    val (day, time, note) = line.split('|', limit = 3)
+                    val (dayNames, time, note) = line.split('|', limit = 3)
+                    val days = dayNames.split(',').mapTo(LinkedHashSet(), DayOfWeek::valueOf)
                     val slot = TimeOfDay.entries.find { it.name == time }
                     if (slot != null) {
-                        ChosenTime(DayOfWeek.valueOf(day), slot, note)
+                        ChosenTime(days, slot, note)
                     } else {
-                        ChosenTime(DayOfWeek.valueOf(day), LocalTime.parse(time), note)
+                        ChosenTime(days, LocalTime.parse(time), note)
                     }
                 }
                 ?.sortedWith(chosenTimeOrder)
@@ -129,7 +136,7 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
             saved[timesOfDayKey] = settings.timesOfDay.mapTo(HashSet()) { it.name }
             saved[chosenTimesKey] =
                 settings.chosenTimes.mapTo(HashSet()) {
-                    "${it.day}|${it.slot ?: it.time}|${it.note}"
+                    "${it.days.sorted().joinToString(",")}|${it.slot ?: it.time}|${it.note}"
                 }
             saved.remove(planWeekKey)
             saved.remove(planTimesKey)
@@ -142,6 +149,13 @@ class DataStoreReminderRepository(private val dataStore: DataStore<Preferences>)
 
     override suspend fun hideBanner() {
         dataStore.edit { it[bannerHiddenKey] = true }
+    }
+
+    override val batteryBannerHidden: Flow<Boolean> =
+        dataStore.data.map { it[batteryBannerHiddenKey] == true }
+
+    override suspend fun hideBatteryBanner() {
+        dataStore.edit { it[batteryBannerHiddenKey] = true }
     }
 
     override val notificationsAsked: Flow<Boolean> = dataStore.data.map { it[askedKey] == true }

@@ -54,7 +54,7 @@ class ReminderSchedulerTest {
     private val setup = FakeSetupRepository(done = true)
     private val scheduler = ReminderScheduler(context, repository, setup, clock, Random(3))
 
-    private val dinner = ChosenTime(THURSDAY, LocalTime.of(20, 0), "After dinner")
+    private val dinner = ChosenTime(setOf(THURSDAY), LocalTime.of(20, 0), "After dinner")
 
     @Before
     fun allowNotifications() {
@@ -100,6 +100,16 @@ class ReminderSchedulerTest {
         assertEquals(thursday.atTime(20, 0).atZone(london), alarmAt())
         assertEquals(ShadowAlarmManager.WINDOW_EXACT, alarm!!.windowLengthMs)
         assertTrue(alarm!!.isAllowWhileIdle)
+    }
+
+    @Test
+    fun oneReminderOnSeveralDays_comesOnEach_andOnceWhenTwoOverlap() {
+        chooseTimes(dinner.copy(days = setOf(THURSDAY, TUESDAY)), dinner)
+        update()
+
+        val days = (1..3).map { alarmAt().toLocalDate().also { goOff() } }
+
+        assertEquals(listOf(0L, 5L, 7L).map { thursday.plusDays(it) }, days)
     }
 
     @Test
@@ -159,7 +169,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun missedWhileOff_twoHoursAgoOrMore_isSkipped() {
-        chooseTimes(ChosenTime(THURSDAY, LocalTime.of(18, 0)))
+        chooseTimes(ChosenTime(setOf(THURSDAY), LocalTime.of(18, 0)))
         update()
 
         clock.now = thursday.atTime(20, 0).atZone(london)
@@ -184,8 +194,8 @@ class ReminderSchedulerTest {
     fun missedSeveral_onlyTheLatestCounts() {
         // Off from Tuesday afternoon to Thursday 9 PM: Tuesday's is long gone, Thursday's isn't.
         chooseTimes(
-            ChosenTime(TUESDAY, LocalTime.of(19, 30)),
-            ChosenTime(THURSDAY, LocalTime.of(20, 0))
+            ChosenTime(setOf(TUESDAY), LocalTime.of(19, 30)),
+            ChosenTime(setOf(THURSDAY), LocalTime.of(20, 0))
         )
         clock.now = thursday.minusDays(2).atTime(15, 0).atZone(london)
         update()
@@ -198,7 +208,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun aTimeZoneChange_keepsTheClockTime() {
-        chooseTimes(ChosenTime(TUESDAY, LocalTime.of(19, 30)))
+        chooseTimes(ChosenTime(setOf(TUESDAY), LocalTime.of(19, 30)))
         val kolkata = ZoneId.of("Asia/Kolkata")
         clock.now = thursday.plusDays(5).atTime(12, 0).atZone(kolkata)
         update()
@@ -214,7 +224,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun aSlot_keepsItsTime_comesOnceAWeek_besideExactTimes() {
-        chooseTimes(dinner, ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        chooseTimes(dinner, ChosenTime(setOf(THURSDAY), TimeOfDay.AFTERNOON))
         fun assertInAfternoon(day: LocalDate) {
             assertTrue(alarmAt().toLocalDateTime() >= day.atTime(12, 0))
             assertTrue(alarmAt().toLocalDateTime() < day.atTime(16, 0))
@@ -236,7 +246,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun aSlot_afterItCame_doesntComeAgainWhenSettingsAreSaved() {
-        chooseTimes(ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        chooseTimes(ChosenTime(setOf(THURSDAY), TimeOfDay.AFTERNOON))
         update()
         goOff()
 
@@ -248,7 +258,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun aSlotMissedWhileOff_showsWhenUnderTwoHoursAgo() {
-        chooseTimes(ChosenTime(THURSDAY, TimeOfDay.AFTERNOON))
+        chooseTimes(ChosenTime(setOf(THURSDAY), TimeOfDay.AFTERNOON))
         update()
 
         clock.now = alarmAt().plusMinutes(90)

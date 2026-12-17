@@ -4,21 +4,27 @@
 package app.brixdorf.beenawhile.ui.setup
 
 import android.content.res.Configuration
+import android.icu.text.ListFormatter
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +33,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +67,7 @@ import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.isInputValid
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,9 +78,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -91,10 +99,12 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -111,7 +121,6 @@ import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
 import app.brixdorf.beenawhile.reminders.TimeOfDay
-import app.brixdorf.beenawhile.reminders.chosenTimeOrder
 import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.BadgeRing
 import app.brixdorf.beenawhile.ui.components.CircledHeading
@@ -136,6 +145,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The week as the app shows it: Monday to Sunday. */
@@ -168,7 +178,7 @@ fun RemindersScreen(
     onStyle: (ReminderStyle) -> Unit,
     onChangeTimesAWeek: (Int) -> Unit,
     onToggle: (TimeOfDay) -> Unit,
-    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
+    onSaveTime: (ChosenTime?, ChosenTime) -> Unit,
     onDelete: (ChosenTime) -> Unit,
     onContinue: () -> Unit,
     onOpenExactSettings: () -> Unit,
@@ -182,7 +192,7 @@ fun RemindersScreen(
     SetupFrame(
         bottom = {
             AnimatedVisibility(visible = choose, enter = foldIn(), exit = foldOut()) {
-                val count = settings.chosenTimes.size
+                val count = settings.chosenAWeek
                 Text(
                     pluralStringResource(R.plurals.reminders_a_week, count, count),
                     style = MaterialTheme.typography.bodySmall,
@@ -220,7 +230,7 @@ fun RemindersScreen(
                     )
 
                     ReminderStyle.CHOOSE -> {
-                        ChosenTimes(settings, onSaveTimes, onDelete)
+                        ChosenTimes(settings, onSaveTime, onDelete)
                         Box(
                             Modifier.fillMaxWidth().padding(top = 4.dp),
                             contentAlignment = Alignment.Center
@@ -478,7 +488,7 @@ private fun TimeOfDayChip(timeOfDay: TimeOfDay, selected: Boolean, onToggle: (Ti
 @Composable
 internal fun ChosenTimes(
     settings: ReminderSettings,
-    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
+    onSaveTime: (ChosenTime?, ChosenTime) -> Unit,
     onDelete: (ChosenTime) -> Unit
 ) {
     // Null: no sheet. A sheet with no time in it adds one.
@@ -490,122 +500,143 @@ internal fun ChosenTimes(
                 settings::isQuiet,
                 onEdit = { editing = TimeSheet(it) }
             )
-            AddTimeRow(
-                onAdd = { editing = TimeSheet(null) },
-                divider = settings.chosenTimes.isNotEmpty()
-            )
+            AddTimeRow(onAdd = { editing = TimeSheet(null) })
         }
     }
     editing?.let { sheet ->
         TimeSheet(
             original = sheet.original,
             onClose = { editing = null },
-            onSave = { added -> onSaveTimes(sheet.original, added) },
+            onSave = { added -> onSaveTime(sheet.original, added) },
             onDelete = { sheet.original?.let(onDelete) }
         )
     }
 }
 
+/** One of the user's times as a row, which keeps its [color] (of the avatars') while it's there. */
+private class SlotItem(time: ChosenTime, val color: Int, shown: Boolean) {
+    var time by mutableStateOf(time)
+    val visible = MutableTransitionState(shown).apply { targetState = true }
+}
+
 /**
- * The times, in week order. One taken away stays until it has folded away; a new one folds
- * in at its place.
+ * Makes the rows show [times]. One taken away stays, folding away; a new one folds in at its
+ * place; a changed one changes where it is, unless it now belongs elsewhere in the week.
  */
+private fun MutableList<SlotItem>.show(times: List<ChosenTime>) {
+    val shown = filter { it.visible.targetState }
+    val gone = shown.filter { it.time !in times }
+    val added = times.filter { time -> shown.none { it.time == time } }
+    val edited = gone.singleOrNull()?.takeIf { added.size == 1 }
+    if (edited != null && shown.indexOf(edited) == times.indexOf(added.single())) {
+        edited.time = added.single()
+        return
+    }
+    gone.forEach { it.visible.targetState = false }
+    added.forEach { time ->
+        val colors = filter { it.visible.targetState }.map { it.color }
+        val color = edited?.color ?: (0..3).minBy { color -> colors.count { it == color } }
+        val before = times.getOrNull(times.indexOf(time) - 1)
+        val at = indexOfFirst { it.visible.targetState && it.time == before } + 1
+        add(at, SlotItem(time, color, shown = false))
+    }
+}
+
+/** The times, in week order. */
 @Composable
 private fun Slots(
     times: List<ChosenTime>,
     isQuiet: (ChosenTime) -> Boolean,
     onEdit: (ChosenTime) -> Unit
 ) {
-    val rows = remember { mutableStateListOf(*times.toTypedArray()) }
-    val current by rememberUpdatedState(times)
-    LaunchedEffect(times) {
-        val merged = (rows + times).distinct().sortedWith(chosenTimeOrder)
-        rows.clear()
-        rows.addAll(merged)
+    val rows = remember {
+        mutableStateListOf<SlotItem>().apply {
+            times.forEachIndexed { index, time -> add(SlotItem(time, index % 4, shown = true)) }
+        }
     }
-    val colors = MaterialTheme.colorScheme
-    rows.forEachIndexed { index, time ->
-        key(time) {
-            val visible = remember { MutableTransitionState(time in times) }
-            visible.targetState = time in times
-            AnimatedVisibility(visibleState = visible, enter = foldIn(), exit = foldOut()) {
-                DisposableEffect(Unit) {
-                    onDispose { if (time !in current) rows.remove(time) }
-                }
-                Box(
-                    Modifier.drawBehind {
-                        if (index > 0) {
-                            drawLine(
-                                colors.outlineVariant,
-                                Offset.Zero,
-                                Offset(size.width, 0f),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
-                    }
-                ) {
-                    SlotRow(
-                        time,
-                        colorIndex = times.indexOf(time).coerceAtLeast(0),
-                        quiet = isQuiet(time),
-                        onEdit
+    LaunchedEffect(times) { rows.show(times) }
+    val motion = MaterialTheme.motionScheme
+    val hair = MaterialTheme.colorScheme.outlineVariant
+    rows.forEach { item ->
+        key(item) {
+            // A row going fades in place, quickly, while the ones below close over it.
+            AnimatedVisibility(
+                visibleState = item.visible,
+                enter = fadeIn(motion.defaultEffectsSpec()) +
+                    expandVertically(motion.defaultSpatialSpec(), Alignment.Top),
+                exit = fadeOut(motion.fastEffectsSpec()) +
+                    shrinkVertically(motion.defaultSpatialSpec(), Alignment.Top),
+                // Outside what fades and folds, so the line moves along with the rows below.
+                modifier = Modifier.drawBehind {
+                    drawLine(
+                        hair,
+                        Offset(0f, size.height),
+                        Offset(size.width, size.height),
+                        strokeWidth = 1.dp.toPx()
                     )
                 }
+            ) {
+                DisposableEffect(Unit) {
+                    onDispose { if (!item.visible.targetState) rows.remove(item) }
+                }
+                SlotRow(
+                    item.time,
+                    BeenAWhileTheme.extraColors.avatars[item.color],
+                    quiet = isQuiet(item.time),
+                    onEdit = { if (item.visible.targetState) onEdit(item.time) },
+                    modifier = Modifier.animateContentSize(motion.defaultSpatialSpec())
+                )
             }
         }
     }
 }
 
+/** Spec screen 11's row, with its days as a small week, like the sheet's row of days. */
 @Composable
 private fun SlotRow(
     time: ChosenTime,
-    colorIndex: Int,
+    color: Color,
     quiet: Boolean,
-    onEdit: (ChosenTime) -> Unit
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val extra = BeenAWhileTheme.extraColors
     val locale = locale()
     val shownTime = time.slot?.let { stringResource(it.label) }
         ?: rememberClockTime().format(time.time)
+    // "Tuesday and Thursday"
+    val dayNames = ListFormatter.getInstance(locale)
+        .format(time.days.sorted().map { it.getDisplayName(TextStyle.FULL, locale) })
     Row(
-        modifier = Modifier.padding(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = 18.dp, end = 6.dp, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(51.dp)
-                .background(
-                    extra.avatars[colorIndex % extra.avatars.size],
-                    RoundedCornerShape(18.dp)
-                )
-                .semantics { contentDescription = time.day.getDisplayName(TextStyle.FULL, locale) },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                time.day.getDisplayName(TextStyle.SHORT, locale),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = MaterialTheme.typography.headlineSmall.fontFamily
-                ),
-                fontWeight = FontWeight.Bold,
-                color = extra.onTile
-            )
-        }
         Column(Modifier.weight(1f)) {
-            Text(
-                shownTime,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = MaterialTheme.typography.headlineSmall.fontFamily
-                ),
-                fontWeight = FontWeight.Bold
-            )
-            time.slot?.let {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    it.hours(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    shownTime,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = MaterialTheme.typography.headlineSmall.fontFamily
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.alignByBaseline()
                 )
+                time.slot?.let {
+                    Text(
+                        it.hours(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline()
+                    )
+                }
             }
+            WeekDays(
+                time.days,
+                color,
+                Modifier
+                    .padding(vertical = 5.dp)
+                    .clearAndSetSemantics { contentDescription = dayNames }
+            )
             if (time.note.isNotBlank()) {
                 Text(
                     time.note,
@@ -621,12 +652,12 @@ private fun SlotRow(
                 )
             }
         }
-        IconButton(onClick = { onEdit(time) }) {
+        IconButton(onClick = onEdit) {
             Icon(
                 painterResource(R.drawable.ic_pencil),
                 contentDescription = stringResource(
                     R.string.reminders_edit,
-                    "${time.day.getDisplayName(TextStyle.FULL, locale)} $shownTime"
+                    "$dayNames $shownTime"
                 ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
@@ -635,22 +666,44 @@ private fun SlotRow(
     }
 }
 
+/** The week's letters, with [days] on circles of [color]. */
 @Composable
-private fun AddTimeRow(onAdd: () -> Unit, divider: Boolean) {
+private fun WeekDays(days: Set<DayOfWeek>, color: Color, modifier: Modifier = Modifier) {
+    val locale = locale()
+    // Grows with the letters, as far as seven fit.
+    val size = with(LocalDensity.current) { 26.sp.toDp() }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        week.forEach { day ->
+            val on = day in days
+            Box(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .width(size)
+                    .aspectRatio(1f)
+                    .background(if (on) color else Color.Transparent, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    day.getDisplayName(TextStyle.NARROW, locale),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    color = if (on) {
+                        BeenAWhileTheme.extraColors.onTile
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddTimeRow(onAdd: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .drawBehind {
-                if (divider) {
-                    drawLine(
-                        colors.outlineVariant,
-                        Offset.Zero,
-                        Offset(size.width, 0f),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
-            }
             .clickable(role = Role.Button, onClick = onAdd)
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -714,14 +767,14 @@ internal fun Modifier.field(color: Color, hair: Color) = this
 private fun TimeSheet(
     original: ChosenTime?,
     onClose: () -> Unit,
-    onSave: (List<ChosenTime>) -> Unit,
+    onSave: (ChosenTime) -> Unit,
     onDelete: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val clock = rememberClockTime()
-    var days by rememberSaveable { mutableStateOf(listOfNotNull(original?.day)) }
+    var days by rememberSaveable { mutableStateOf(original?.days.orEmpty()) }
     var time by rememberSaveable {
         mutableStateOf(original?.takeIf { it.slot == null }?.time ?: LocalTime.of(19, 0))
     }
@@ -730,11 +783,19 @@ private fun TimeSheet(
     var note by rememberSaveable { mutableStateOf(original?.note.orEmpty()) }
     var picking by rememberSaveable { mutableStateOf(false) }
 
-    fun close(then: () -> Unit = {}) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+
+    // The list changes as soon as the sheet is nearly off the screen: waiting for it to settle
+    // would leave a moment with nothing moving.
+    fun close(then: () -> Unit) {
+        scope.launch {
+            val nearlyGone = launch {
+                snapshotFlow { sheetState.requireOffset() }.first { it > windowHeight * 0.9f }
+            }
+            launch { sheetState.hide() }.invokeOnCompletion { nearlyGone.cancel() }
+            nearlyGone.join()
             then()
-            onClose()
-        }
+        }.invokeOnCompletion { onClose() }
     }
 
     AppSheet(sheetState, onDismiss = onClose) {
@@ -832,7 +893,7 @@ private fun TimeSheet(
             }
         )
         val save = {
-            close { onSave(days.map { ChosenTime(it, slot?.start ?: time, note.trim(), slot) }) }
+            close { onSave(ChosenTime(days, slot?.start ?: time, note.trim(), slot)) }
         }
         if (original == null) {
             InkButton(
@@ -933,16 +994,20 @@ private fun DayToggle(day: DayOfWeek, on: Boolean, onChange: (Boolean) -> Unit) 
         MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "day"
     )
+    val touches = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .size(48.dp)
-            .toggleable(on, role = Role.Checkbox, onValueChange = onChange)
+            // The ripple shows on the circle below, not on this larger square.
+            .toggleable(on, touches, null, role = Role.Checkbox, onValueChange = onChange)
             .semantics { contentDescription = day.getDisplayName(TextStyle.FULL, locale) },
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .size(41.dp)
+                .clip(CircleShape)
+                .indication(touches, ripple())
                 .border(1.5.dp, if (on) colors.onSurface else colors.outlineVariant, CircleShape)
                 .background(colors.onSurface.copy(alpha = fill), CircleShape),
             contentAlignment = Alignment.Center
@@ -1193,7 +1258,7 @@ private fun RemindersPreview() {
                 onStyle = {},
                 onChangeTimesAWeek = {},
                 onToggle = {},
-                onSaveTimes = { _, _ -> },
+                onSaveTime = { _, _ -> },
                 onDelete = {},
                 onContinue = {},
                 onOpenExactSettings = {},

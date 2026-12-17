@@ -32,28 +32,35 @@ data class QuietHours(
 }
 
 /**
- * One "I choose" reminder: every week on [day] at [time], with the user's [note], if any. With
- * a [slot], it comes at a random time inside that instead, and [time] is the slot's start.
+ * One "I choose" reminder: every week on each of [days] at [time], with the user's [note], if
+ * any. With a [slot], it comes at a random time inside that instead, another on each day, and
+ * [time] is the slot's start.
  */
 data class ChosenTime(
-    val day: DayOfWeek,
+    val days: Set<DayOfWeek>,
     val time: LocalTime,
     val note: String = "",
     val slot: TimeOfDay? = null
 ) {
-    constructor(day: DayOfWeek, slot: TimeOfDay, note: String = "") :
-        this(day, slot.start, note, slot)
+    constructor(days: Set<DayOfWeek>, slot: TimeOfDay, note: String = "") :
+        this(days, slot.start, note, slot)
 }
 
-/** In the order the week runs, Monday first. */
-val chosenTimeOrder = compareBy<ChosenTime>({ it.day }, { it.time }, { it.slot }, { it.note })
+/** In the order the week runs, Monday first, by each one's first day. */
+val chosenTimeOrder = compareBy<ChosenTime>(
+    { it.days.min() },
+    { it.time },
+    { it.slot },
+    { it.days.sorted().joinToString("") { day -> "${day.value}" } },
+    { it.note }
+)
 
 data class ReminderSettings(
     val style: ReminderStyle = ReminderStyle.SURPRISE,
     val timesAWeek: Int = 3,
     val timesOfDay: Set<TimeOfDay> = setOf(TimeOfDay.EVENINGS),
     val quietHours: QuietHours = QuietHours(),
-    val chosenTimes: List<ChosenTime> = startingTimes(3)
+    val chosenTimes: List<ChosenTime> = STARTING_TIMES
 ) {
     /** The [timesOfDay] that quiet hours leave at least a minute of. */
     fun withRoom(timesOfDay: Set<TimeOfDay> = this.timesOfDay): Set<TimeOfDay> =
@@ -67,6 +74,15 @@ data class ReminderSettings(
     } else {
         withRoom(setOf(chosen.slot)).isEmpty()
     }
+
+    /**
+     * I choose: how many reminders come in a week, one for each day of each time. Two at the
+     * same time on the same day come as one, and those in quiet hours never come.
+     */
+    val chosenAWeek: Int
+        get() = chosenTimes.filterNot(::isQuiet)
+            .flatMap { chosen -> chosen.days.map { Triple(it, chosen.time, chosen.slot) } }
+            .distinct().size
 
     /** Whether reminders come at exact times, which Android may need a switch for. */
     val needExactAlarms: Boolean
@@ -82,15 +98,11 @@ data class ReminderSettings(
     companion object {
         val TIMES_A_WEEK = 1..7
 
-        /** What I choose starts with the first time, for [count] reminders a week. */
-        fun startingTimes(count: Int): List<ChosenTime> = listOf(
-            ChosenTime(DayOfWeek.TUESDAY, LocalTime.of(19, 30)),
-            ChosenTime(DayOfWeek.THURSDAY, LocalTime.of(20, 0)),
-            ChosenTime(DayOfWeek.SUNDAY, LocalTime.of(11, 0)),
-            ChosenTime(DayOfWeek.SATURDAY, LocalTime.of(11, 0)),
-            ChosenTime(DayOfWeek.MONDAY, LocalTime.of(19, 30)),
-            ChosenTime(DayOfWeek.WEDNESDAY, LocalTime.of(20, 0)),
-            ChosenTime(DayOfWeek.FRIDAY, LocalTime.of(19, 30))
-        ).take(count).sortedWith(chosenTimeOrder)
+        /** What I choose starts with the first time. */
+        val STARTING_TIMES = listOf(
+            ChosenTime(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY), LocalTime.of(19, 30)),
+            ChosenTime(setOf(DayOfWeek.SATURDAY), LocalTime.of(11, 0)),
+            ChosenTime(setOf(DayOfWeek.SUNDAY), LocalTime.of(18, 0))
+        )
     }
 }

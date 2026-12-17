@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,7 +43,7 @@ fun YourTimesRoute(
         YourTimesScreen(
             state = it,
             onBack = onBack,
-            onSaveTimes = viewModel::saveTimes,
+            onSaveTime = viewModel::saveTime,
             onDelete = viewModel::delete,
             onSave = {
                 scope.launch {
@@ -64,7 +63,7 @@ fun YourTimesRoute(
 fun YourTimesScreen(
     state: RemindersState,
     onBack: () -> Unit,
-    onSaveTimes: (ChosenTime?, List<ChosenTime>) -> Unit,
+    onSaveTime: (ChosenTime?, ChosenTime) -> Unit,
     onDelete: (ChosenTime) -> Unit,
     onSave: () -> Unit
 ) {
@@ -80,13 +79,13 @@ fun YourTimesScreen(
             )
         }
     ) {
-        state.startedWith?.let { count ->
+        if (state.suggested) {
             Text(
-                pluralStringResource(R.plurals.your_times_started, count, count),
+                stringResource(R.string.your_times_suggested),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        ChosenTimes(state.settings, onSaveTimes, onDelete)
+        ChosenTimes(state.settings, onSaveTime, onDelete)
     }
 }

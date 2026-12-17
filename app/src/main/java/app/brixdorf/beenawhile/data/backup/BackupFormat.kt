@@ -77,8 +77,8 @@ private data class FileReminders(
 
 @Serializable
 private data class FileTime(
-    val day: String,
-    /** A slot's start, for a time slot: an app from before those reads it as an exact time. */
+    val days: List<String>,
+    /** A slot's start, for a time slot. */
     val time: String,
     val note: String,
     val slot: String? = null
@@ -113,7 +113,14 @@ fun Backup.toText(): String = json.encodeToString(
             quietFrom = reminders.quietHours.start.toString(),
             quietTo = reminders.quietHours.end.toString(),
             chosenTimes = reminders.chosenTimes.map {
-                FileTime(it.day.name, it.time.toString(), it.note, it.slot?.name)
+                FileTime(
+                    it.days.sorted().map { day ->
+                        day.name
+                    },
+                    it.time.toString(),
+                    it.note,
+                    it.slot?.name
+                )
             },
             timesChosen = timesChosen
         )
@@ -141,6 +148,7 @@ private fun BackupFile.toBackup(): Backup {
     require(reachOuts.all { it.id > 0 && it.personId in ids })
     require(reminders.timesAWeek in ReminderSettings.TIMES_A_WEEK)
     require(reminders.timesOfDay.isNotEmpty())
+    require(reminders.chosenTimes.all { it.days.isNotEmpty() })
     return Backup(
         startedAt = startedAt,
         people = people.map {
@@ -167,11 +175,11 @@ private fun BackupFile.toBackup(): Backup {
             ),
             chosenTimes = reminders.chosenTimes
                 .map {
-                    val day = DayOfWeek.valueOf(it.day)
+                    val days = it.days.mapTo(LinkedHashSet(), DayOfWeek::valueOf)
                     if (it.slot != null) {
-                        ChosenTime(day, TimeOfDay.valueOf(it.slot), it.note)
+                        ChosenTime(days, TimeOfDay.valueOf(it.slot), it.note)
                     } else {
-                        ChosenTime(day, LocalTime.parse(it.time), it.note)
+                        ChosenTime(days, LocalTime.parse(it.time), it.note)
                     }
                 }
                 .sortedWith(chosenTimeOrder)

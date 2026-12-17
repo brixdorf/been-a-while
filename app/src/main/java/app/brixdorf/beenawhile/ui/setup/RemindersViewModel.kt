@@ -24,15 +24,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The reminder settings being set. [startedWith]: how many times the app filled in, when
- * Settings switches to I choose for the first time.
+ * The reminder settings being set. [suggested]: the times are the app's own, as Settings is
+ * switching to I choose for the first time.
  */
-data class RemindersState(val settings: ReminderSettings, val startedWith: Int? = null)
+data class RemindersState(val settings: ReminderSettings, val suggested: Boolean = false)
 
 /**
  * Spec screens 10 to 14, and 44 from Settings: how reminders are timed. Saved only on Continue
  * or Save. [switching]: Settings is switching to I choose, with the times from last time, or
- * as many as Surprise me had.
+ * the app's suggestions.
  */
 class RemindersViewModel(
     private val repository: ReminderRepository,
@@ -55,9 +55,9 @@ class RemindersViewModel(
                 else -> RemindersState(
                     saved.copy(
                         style = ReminderStyle.CHOOSE,
-                        chosenTimes = ReminderSettings.startingTimes(saved.timesAWeek)
+                        chosenTimes = ReminderSettings.STARTING_TIMES
                     ),
-                    startedWith = saved.timesAWeek
+                    suggested = true
                 )
             }
         }
@@ -80,8 +80,8 @@ class RemindersViewModel(
         it.copy(timesOfDay = timesOfDay)
     }
 
-    /** Adds the [added] reminders, in place of [replacing] when editing. */
-    fun saveTimes(replacing: ChosenTime?, added: List<ChosenTime>) = change { settings ->
+    /** Adds the reminder [added], in place of [replacing] when editing. */
+    fun saveTime(replacing: ChosenTime?, added: ChosenTime) = change { settings ->
         val times = (settings.chosenTimes - setOfNotNull(replacing) + added).distinct()
         settings.copy(chosenTimes = times.sortedWith(chosenTimeOrder))
     }

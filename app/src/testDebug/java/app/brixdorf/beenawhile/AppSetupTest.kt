@@ -124,16 +124,8 @@ class AppSetupTest {
         waitForStepThree()
         composeTestRule.onNodeWithText("Step 3 of 3").assertExists()
         tap("Not now")
-        leaveBatteryHelp()
-    }
-
-    /** Shown once setup is done, as the test phone isn't one of Google's. */
-    private fun leaveBatteryHelp() {
-        waitFor("Keep reminders working")
-        // An extra, not one of the steps.
-        composeTestRule.onNodeWithText("Step 3 of 3").assertDoesNotExist()
+        waitFor("Today")
         assertTrue(setupDone())
-        tap("Maybe later")
     }
 
     private fun waitForStepThree() = composeTestRule.waitUntilExactlyOneExists(
@@ -325,7 +317,6 @@ class AppSetupTest {
             intArrayOf(PackageManager.PERMISSION_GRANTED)
         )
 
-        leaveBatteryHelp()
         waitFor("Today")
         assertTrue(setupDone())
         composeTestRule.waitUntil(APP_START_MILLIS) {

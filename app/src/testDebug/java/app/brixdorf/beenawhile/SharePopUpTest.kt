@@ -191,7 +191,8 @@ class SharePopUpTest {
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals(
-            "An app that reminds you to call the people you care about. " +
+            "I've been using Been a While to stay in touch with the people I care about. " +
+                "You might like it too: " +
                 "https://play.google.com/store/apps/details?id=app.brixdorf.beenawhile",
             sent.getStringExtra(Intent.EXTRA_TEXT)
         )

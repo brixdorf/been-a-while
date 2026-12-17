@@ -128,14 +128,19 @@ import kotlinx.coroutines.withContext
 
 /** Spec screens 22 (Today), 24 (the reveal) and 28 (nobody left). */
 @Composable
-fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit, onSettings: () -> Unit) {
+fun TodayRoute(
+    viewModel: TodayViewModel,
+    onAdd: () -> Unit,
+    onSettings: () -> Unit,
+    onBatteryHelp: () -> Unit
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hasWhatsApp = remember(context) { context.hasWhatsApp() }
     val canCall = remember(context) { context.canMakeCalls() }
     val container = (context.applicationContext as BeenAWhileApplication).container
     val phoneNumbers = container.phoneNumbers
-    val remindersOff = rememberRemindersOffBanner()
+    val banner = rememberTodayBanner(onBatteryHelp)
     // Today is what a reminder leads to, so the reminder has done its job.
     LifecycleResumeEffect(Unit) {
         Notifications.clear(context, NotificationKind.REACH_OUT)
@@ -149,9 +154,9 @@ fun TodayRoute(viewModel: TodayViewModel, onAdd: () -> Unit, onSettings: () -> U
             evening = viewModel.isEvening(),
             hasWhatsApp = hasWhatsApp,
             canCall = canCall,
-            remindersOff = remindersOff.shown,
-            onTurnOnReminders = remindersOff.turnOn,
-            onHideRemindersOff = remindersOff.hide,
+            banner = banner.shown,
+            onFixBanner = banner.fix,
+            onHideBanner = banner.hide,
             // Debug app only: a real reminder in 10 seconds, to test on the phone.
             onQuestionLongPress = if (debuggable) {
                 {
@@ -200,9 +205,9 @@ fun TodayScreen(
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    remindersOff: Boolean = false,
-    onTurnOnReminders: () -> Unit = {},
-    onHideRemindersOff: () -> Unit = {},
+    banner: Banner? = null,
+    onFixBanner: (Banner) -> Unit = {},
+    onHideBanner: (Banner) -> Unit = {},
     onQuestionLongPress: (() -> Unit)? = null,
     random: Random = Random.Default
 ) {
@@ -222,13 +227,15 @@ fun TodayScreen(
                 onSettings
             )
         }
-        // Spec screen 23.
-        AnimatedVisibility(visible = remindersOff, enter = foldIn(), exit = foldOut()) {
-            RemindersOffCard(
-                onTurnOnReminders,
-                onHideRemindersOff,
-                Modifier.padding(bottom = 18.dp)
-            )
+        Banner.entries.forEach {
+            AnimatedVisibility(visible = it == banner, enter = foldIn(), exit = foldOut()) {
+                BannerCard(
+                    it,
+                    onFix = { onFixBanner(it) },
+                    onHide = { onHideBanner(it) },
+                    Modifier.padding(bottom = 18.dp)
+                )
+            }
         }
         if (state.people.isEmpty()) {
             Question(question, onQuestionLongPress)

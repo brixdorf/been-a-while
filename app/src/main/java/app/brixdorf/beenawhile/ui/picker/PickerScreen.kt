@@ -4,8 +4,12 @@
 package app.brixdorf.beenawhile.ui.picker
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +26,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -43,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -209,25 +218,80 @@ private fun ContactList(
                 )
             }
 
-            else -> LazyColumn {
-                itemsIndexed(
-                    items,
-                    key = { _, item -> item.key },
-                    contentType = { _, item -> item is PickerItem.Heading }
-                ) { index, item ->
-                    when (item) {
-                        is PickerItem.Heading -> Heading(item.title)
+            else -> {
+                val searching = query.isNotBlank()
+                val letters = remember(items, searching) {
+                    if (searching) emptyList() else railLetters(items)
+                }
+                LettersAndRail(items, letters, picked, onToggle)
+            }
+        }
+    }
+}
 
-                        is PickerItem.Row -> {
-                            // A hairline between contacts, not under a heading (as in the spec).
-                            if (index > 0 && items[index - 1] is PickerItem.Row) {
-                                HorizontalDivider(color = colors.outlineVariant)
+/** The contacts under headings that stay at the top, with the rail of [letters], if any. */
+@Composable
+private fun LettersAndRail(
+    items: List<PickerItem>,
+    letters: List<RailLetter>,
+    picked: Map<String, String>,
+    onToggle: (Contact) -> Unit
+) {
+    val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    // The last letter touched is kept, so the bubble still shows it while fading.
+    var touched by remember { mutableStateOf<TouchedLetter?>(null) }
+    var touching by remember { mutableStateOf(false) }
+    Box {
+        Row {
+            LazyColumn(Modifier.weight(1f), listState) { contacts(items, picked, onToggle) }
+            AnimatedContent(
+                letters,
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                contentKey = { it.isEmpty() },
+                label = "letter rail"
+            ) {
+                if (it.isEmpty()) {
+                    Spacer(Modifier.fillMaxHeight())
+                } else {
+                    LetterRail(
+                        it,
+                        onTouch = { touch ->
+                            if (touch != null) {
+                                if (!touching || touch.letter != touched?.letter) {
+                                    haptics.performHapticFeedback(
+                                        HapticFeedbackType.SegmentFrequentTick
+                                    )
+                                    listState.requestScrollToItem(touch.letter.position!!)
+                                }
+                                touched = touch
                             }
-                            ContactRow(item, item.contact.lookupKey in picked, onToggle)
+                            touching = touch != null
                         }
-                    }
+                    )
                 }
             }
+        }
+        LetterBubble(touched, touching, Modifier.align(Alignment.TopEnd).padding(end = 28.dp))
+    }
+}
+
+private fun LazyListScope.contacts(
+    items: List<PickerItem>,
+    picked: Map<String, String>,
+    onToggle: (Contact) -> Unit
+) {
+    val headings = items.indices.filter { items[it] is PickerItem.Heading }
+    headings.forEachIndexed { i, at ->
+        val heading = items[at] as PickerItem.Heading
+        stickyHeader(key = heading.key, contentType = "heading") { Heading(heading.title) }
+        val rows = items.subList(at + 1, headings.getOrElse(i + 1) { items.size })
+            .filterIsInstance<PickerItem.Row>()
+        itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, _ -> "row" }) { j, row ->
+            // A hairline between contacts, not under a heading (as in the spec).
+            if (j > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ContactRow(row, row.contact.lookupKey in picked, onToggle)
         }
     }
 }
@@ -237,6 +301,9 @@ private fun Heading(title: String) {
     Text(
         title,
         modifier = Modifier
+            .fillMaxWidth()
+            // Rows pass behind it while it stays at the top.
+            .background(BeenAWhileTheme.extraColors.card)
             .semantics { heading() }
             .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp),
         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em),

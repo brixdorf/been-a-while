@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters.nextOrSame
 import java.time.temporal.TemporalAdjusters.previousOrSame
@@ -44,7 +45,7 @@ fun planWeek(
 
 /**
  * I choose: when this week's reminders in time slots come, for the week (Monday to Sunday) that
- * [from] is in: one for each slot, at a random minute inside it, outside quiet hours and after
+ * [from] is in: one for each day of each slot, at a random minute inside it, outside quiet hours and after
  * [from]. None for a slot whose reminder may have come already: one showed inside it, at
  * [lastShown].
  */
@@ -56,7 +57,10 @@ fun planSlots(
 ): List<LocalDateTime> {
     val monday = from.toLocalDate().with(previousOrSame(DayOfWeek.MONDAY))
     return settings.chosenTimes
-        .mapNotNull { chosen -> chosen.slot?.let { monday.with(nextOrSame(chosen.day)) to it } }
+        .flatMap { chosen ->
+            chosen.slot?.let { slot -> chosen.days.map { monday.with(nextOrSame(it)) to slot } }
+                .orEmpty()
+        }
         .distinct()
         .filterNot { (day, slot) ->
             lastShown != null && lastShown >= day.atTime(slot.start) &&
@@ -72,20 +76,24 @@ fun planSlots(
         .sorted()
 }
 
+/** Each day and time of the exact ones. */
+private fun List<ChosenTime>.exact(): List<Pair<DayOfWeek, LocalTime>> =
+    filter { it.slot == null }.flatMap { chosen -> chosen.days.map { it to chosen.time } }
+
 /** I choose: the first exact time after [after], in its time zone; null with no such times. */
 fun nextChosenTime(times: List<ChosenTime>, after: ZonedDateTime): ZonedDateTime? =
-    times.filter { it.slot == null }.minOfOrNull { chosen ->
-        val day = after.toLocalDate().with(nextOrSame(chosen.day))
-        val at = day.atTime(chosen.time).atZone(after.zone)
-        if (at.isAfter(after)) at else day.plusWeeks(1).atTime(chosen.time).atZone(after.zone)
+    times.exact().minOfOrNull { (weekday, time) ->
+        val day = after.toLocalDate().with(nextOrSame(weekday))
+        val at = day.atTime(time).atZone(after.zone)
+        if (at.isAfter(after)) at else day.plusWeeks(1).atTime(time).atZone(after.zone)
     }
 
 /** I choose: the last exact time at or before [atOrBefore], in its time zone. */
 fun latestChosenTime(times: List<ChosenTime>, atOrBefore: ZonedDateTime): ZonedDateTime? =
-    times.filter { it.slot == null }.maxOfOrNull { chosen ->
-        val day = atOrBefore.toLocalDate().with(previousOrSame(chosen.day))
-        val at = day.atTime(chosen.time).atZone(atOrBefore.zone)
-        if (at.isAfter(atOrBefore)) day.minusWeeks(1).atTime(chosen.time).atZone(at.zone) else at
+    times.exact().maxOfOrNull { (weekday, time) ->
+        val day = atOrBefore.toLocalDate().with(previousOrSame(weekday))
+        val at = day.atTime(time).atZone(atOrBefore.zone)
+        if (at.isAfter(atOrBefore)) day.minusWeeks(1).atTime(time).atZone(at.zone) else at
     }
 
 private val MISSED_LIMIT = Duration.ofHours(2)

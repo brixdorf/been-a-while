@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 /**
  * Spec screen 1, after Android's own launch screen: the same icon in the same place (the middle
  * of the whole screen, as drawn by ic_splash.xml), with the app's name fading in beneath it for
- * half a second before [onDone].
+ * a second before [onDone].
  */
 @Composable
 fun LaunchScreen(onDone: () -> Unit) {
@@ -40,7 +40,7 @@ fun LaunchScreen(onDone: () -> Unit) {
     val currentOnDone by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) {
         name.animateTo(1f, fade)
-        delay(500)
+        delay(1_000)
         currentOnDone()
     }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {

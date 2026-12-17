@@ -15,7 +15,6 @@ import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.ui.components.initialOf
-import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -233,10 +232,15 @@ internal fun matchPeople(
 }
 
 /** A contact made ready for searching. */
-class PickerEntry(val row: PickerItem.Row, val searchText: String)
+class PickerEntry(val row: PickerItem.Row, val letter: String, val searchText: String)
 
-internal fun pickerEntries(contacts: List<Contact>): List<PickerEntry> =
-    contacts.mapIndexed { index, contact ->
+/** [contacts] by letter, in the address book's order under each. */
+internal fun pickerEntries(contacts: List<Contact>): List<PickerEntry> {
+    val byLetter = contacts.groupBy(::letterOf)
+    val listed = inListOrder(byLetter.keys).flatMap { letter ->
+        byLetter.getValue(letter).map { letter to it }
+    }
+    return listed.mapIndexed { index, (letter, contact) ->
         val name = contact.name
         PickerEntry(
             row = PickerItem.Row(
@@ -244,9 +248,11 @@ internal fun pickerEntries(contacts: List<Contact>): List<PickerEntry> =
                 initial = initialOf(name),
                 colorIndex = index % 4
             ),
+            letter = letter,
             searchText = searchable(name ?: contact.numbers.firstOrNull()?.number.orEmpty())
         )
     }
+}
 
 /** The contacts whose name contains [query], ignoring capitals and accents, under headings. */
 internal fun pickerItems(entries: List<PickerEntry>, query: String): List<PickerItem> {
@@ -255,17 +261,13 @@ internal fun pickerItems(entries: List<PickerEntry>, query: String): List<Picker
     var heading: String? = null
     for (entry in entries) {
         if (wanted.isNotEmpty() && !entry.searchText.contains(wanted)) continue
-        val section = entry.row.contact.section
-        if (section != heading) {
-            items += PickerItem.Heading(section)
-            heading = section
+        if (entry.letter != heading) {
+            items += PickerItem.Heading(entry.letter)
+            heading = entry.letter
         }
         items += entry.row
     }
     return items
 }
 
-private val accents = Regex("\\p{Mn}+")
-
-private fun searchable(text: String): String =
-    accents.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase(Locale.ROOT)
+private fun searchable(text: String): String = withoutAccents(text).lowercase(Locale.ROOT)

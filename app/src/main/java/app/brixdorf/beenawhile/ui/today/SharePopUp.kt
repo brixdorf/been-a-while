@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.brixdorf.beenawhile.BeenAWhileApplication
@@ -24,7 +26,6 @@ import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.ui.components.InkButton
-import app.brixdorf.beenawhile.ui.components.PenLinkButton
 import app.brixdorf.beenawhile.ui.components.SoftButton
 import app.brixdorf.beenawhile.ui.settings.AppDialog
 
@@ -73,11 +74,14 @@ fun SharePopUp(onShare: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
                 onClick = onLater,
                 modifier = Modifier.fillMaxWidth()
             )
-            PenLinkButton(
-                stringResource(R.string.share_never),
-                onClick = onNever,
-                style = MaterialTheme.typography.labelMedium
-            )
+            TextButton(onClick = onNever) {
+                Text(
+                    stringResource(R.string.share_never),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }

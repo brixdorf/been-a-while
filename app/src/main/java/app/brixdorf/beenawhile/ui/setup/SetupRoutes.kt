@@ -145,7 +145,7 @@ fun RemindersRoute(
             onStyle = viewModel::setStyle,
             onChangeTimesAWeek = viewModel::changeTimesAWeek,
             onToggle = viewModel::toggle,
-            onSaveTimes = viewModel::saveTimes,
+            onSaveTime = viewModel::saveTime,
             onDelete = viewModel::delete,
             onContinue = {
                 scope.launch {

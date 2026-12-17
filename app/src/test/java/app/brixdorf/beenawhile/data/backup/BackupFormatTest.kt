@@ -44,8 +44,8 @@ class BackupFormatTest {
             timesOfDay = setOf(TimeOfDay.MORNINGS, TimeOfDay.EVENINGS),
             quietHours = QuietHours(LocalTime.of(21, 30), LocalTime.of(7, 0)),
             chosenTimes = listOf(
-                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Café | early"),
-                ChosenTime(DayOfWeek.FRIDAY, TimeOfDay.AFTERNOON, "Tea")
+                ChosenTime(setOf(DayOfWeek.MONDAY), LocalTime.of(7, 5), "Café | early"),
+                ChosenTime(setOf(DayOfWeek.FRIDAY, DayOfWeek.SUNDAY), TimeOfDay.AFTERNOON, "Tea")
             )
         ),
         timesChosen = true
@@ -73,7 +73,7 @@ class BackupFormatTest {
              "reachOuts": [{"id": 1, "personId": 1, "at": 1700000100000, "method": "CALL"}],
              "reminders": {"style": "SURPRISE", "timesAWeek": 3, "timesOfDay": ["EVENINGS"],
                            "quietFrom": "22:00", "quietTo": "08:00", "timesChosen": false,
-                           "chosenTimes": [{"day": "TUESDAY", "time": "19:30", "note": ""}]}}
+                           "chosenTimes": [{"days": ["TUESDAY"], "time": "19:30", "note": ""}]}}
         """
         val read = readBackup(file)!!
         assertEquals("Mom", read.people.single().name)
@@ -99,6 +99,7 @@ class BackupFormatTest {
         assertNull(readBackup(changed("\"WHATSAPP\"", "\"PIGEON\"")))
         assertNull(readBackup(changed("\"21:30\"", "\"25:30\"")))
         assertNull(readBackup(changed("\"AFTERNOON\"", "\"TEATIME\"")))
+        assertNull(readBackup(text.replace(Regex("\"MONDAY\""), "")))
         assertNull(readBackup(changed("\"timesAWeek\": 5", "\"timesAWeek\": 0")))
     }
 

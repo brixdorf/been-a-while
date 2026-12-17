@@ -12,20 +12,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.Appearance
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.data.backup.DailyBackup
+import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
@@ -81,6 +85,7 @@ import app.brixdorf.beenawhile.ui.stats.UsualTime
 import app.brixdorf.beenawhile.ui.stats.YearBar
 import app.brixdorf.beenawhile.ui.stats.YearStats
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
+import app.brixdorf.beenawhile.ui.today.Banner
 import app.brixdorf.beenawhile.ui.today.Note
 import app.brixdorf.beenawhile.ui.today.NoteKind
 import app.brixdorf.beenawhile.ui.today.ReachedOut
@@ -133,7 +138,19 @@ abstract class ScreenshotTest(private val mode: String) {
         contact("Sara D'Souza", "+91 90000 22222")
     )
 
-    private fun picker(name: String, numberChoice: NumberChoice?) = capture(name) {
+    // Enough for the letter rail, with some letters left out and an accent.
+    private val manyContacts = contacts + listOf(
+        "Bela", "Chitra Rao", "Dev Anand", "Divya", "Élodie Martin", "Esha", "Farhan", "Gita",
+        "Harsh", "Imran Sheikh", "Jaya", "Kabir", "Kavya", "Leela", "Lucas", "Neha", "Nikhil",
+        "Ravi", "Tara", "Uma", "Vikram", "Yusuf", "+91 98000 12345"
+    ).map { contact(it, "+91 99000 00003") }
+
+    private fun picker(
+        name: String,
+        numberChoice: NumberChoice? = null,
+        contacts: List<Contact> = this.contacts,
+        actions: () -> Unit = {}
+    ) = capture(name, actions) {
         PickerScreen(
             inSetup = true,
             items = pickerItems(pickerEntries(contacts), ""),
@@ -270,23 +287,22 @@ abstract class ScreenshotTest(private val mode: String) {
 
     private val priya = PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Days(23))
 
-    protected fun today(name: String, state: TodayState, remindersOff: Boolean = false) =
-        capture(name) {
-            // The same 7 round the ring every run.
-            TodayScreen(
-                state,
-                evening = false,
-                hasWhatsApp = true,
-                canCall = true,
-                onReveal = {},
-                onCall = {},
-                onWhatsApp = {},
-                onAdd = {},
-                onSettings = {},
-                remindersOff = remindersOff,
-                random = Random(7)
-            )
-        }
+    protected fun today(name: String, state: TodayState, banner: Banner? = null) = capture(name) {
+        // The same 7 round the ring every run.
+        TodayScreen(
+            state,
+            evening = false,
+            hasWhatsApp = true,
+            canCall = true,
+            onReveal = {},
+            onCall = {},
+            onWhatsApp = {},
+            onAdd = {},
+            onSettings = {},
+            banner = banner,
+            random = Random(7)
+        )
+    }
 
     protected fun todayIdle(name: String) = today(name, TodayState(people, null, 0))
 
@@ -353,7 +369,12 @@ abstract class ScreenshotTest(private val mode: String) {
     fun todayReachedOutThanks() = todayReachedOut("today_reached_out_thanks", Note(NoteKind.THANKS))
 
     @Test
-    fun todayRemindersOff() = today("today_reminders_off", TodayState(people, null, 0), true)
+    fun todayRemindersOff() =
+        today("today_reminders_off", TodayState(people, null, 0), Banner.REMINDERS_OFF)
+
+    @Test
+    fun todayBatteryBanner() =
+        today("today_battery_banner", TodayState(people, null, 0), Banner.BATTERY)
 
     // Spec screens 37 to 41, with the spec's numbers.
 
@@ -522,14 +543,19 @@ abstract class ScreenshotTest(private val mode: String) {
             // One of them in the default quiet hours.
             RemindersState(
                 ReminderSettings(
-                    chosenTimes = ReminderSettings.startingTimes(2) +
-                        ChosenTime(DayOfWeek.SATURDAY, TimeOfDay.EVENINGS, "After dinner") +
-                        ChosenTime(DayOfWeek.SUNDAY, LocalTime.of(22, 30))
+                    chosenTimes = ReminderSettings.STARTING_TIMES.take(1) +
+                        ChosenTime(
+                            setOf(DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY),
+                            TimeOfDay.EVENINGS,
+                            "After dinner"
+                        ) +
+                        ChosenTime(DayOfWeek.entries.toSet(), LocalTime.of(13, 0)) +
+                        ChosenTime(setOf(DayOfWeek.SUNDAY), LocalTime.of(22, 30))
                 ),
-                startedWith = 3
+                suggested = true
             ),
             onBack = {},
-            onSaveTimes = { _, _ -> },
+            onSaveTime = { _, _ -> },
             onDelete = {},
             onSave = {}
         )
@@ -576,6 +602,8 @@ abstract class ScreenshotTest(private val mode: String) {
                 credit("Figtree", "OFL 1.1")
             ),
             onBack = {},
+            onEmail = {},
+            onWebsite = {},
             onSource = {},
             onLicence = {}
         )
@@ -647,8 +675,13 @@ abstract class ScreenshotTest(private val mode: String) {
     }
 
     @Test
-    fun batteryHelp() = capture("settings_battery_help") {
-        BatteryHelpScreen(direct = true, inSetup = true, onBack = {}, onOpen = {})
+    fun batteryHelp() = batteryHelp("settings_battery_help", unrestricted = false)
+
+    @Test
+    fun batteryAllSet() = batteryHelp("settings_battery_all_set", unrestricted = true)
+
+    protected fun batteryHelp(name: String, unrestricted: Boolean) = capture(name) {
+        BatteryHelpScreen(unrestricted, direct = true, onBack = {}, onOpen = {})
     }
 
     @Test
@@ -678,7 +711,7 @@ abstract class ScreenshotTest(private val mode: String) {
             onStyle = {},
             onChangeTimesAWeek = {},
             onToggle = {},
-            onSaveTimes = { _, _ -> },
+            onSaveTime = { _, _ -> },
             onDelete = {},
             onContinue = {},
             onOpenExactSettings = {},
@@ -742,7 +775,19 @@ abstract class ScreenshotTest(private val mode: String) {
     }
 
     @Test
-    fun picker() = picker("setup_picker", numberChoice = null)
+    fun picker() = picker("setup_picker")
+
+    @Test
+    fun pickerWithRail() = picker("picker_rail", contacts = manyContacts)
+
+    @Test
+    fun pickerDraggingAlongTheRail() = picker("picker_rail_drag", contacts = manyContacts) {
+        composeTestRule.onNodeWithTag("letter rail").performTouchInput {
+            down(topCenter)
+            // K, the eleventh of 27.
+            moveTo(Offset(centerX, height * 10.5f / 27))
+        }
+    }
 
     @Test
     fun numberSheet() = picker("setup_number", NumberChoice(arjun, "+91 98765 43210"))
@@ -765,6 +810,11 @@ abstract class ScreenshotTest(private val mode: String) {
 }
 
 class LightScreenshotTest : ScreenshotTest("light") {
+    @Config(fontScale = 2.0f)
+    @Test
+    fun batteryHelpAtTheLargestFont() =
+        batteryHelp("settings_battery_help_largest_font", unrestricted = false)
+
     @Config(fontScale = 2.0f)
     @Test
     fun settingsAtTheLargestFont() = settings("settings_largest_font")

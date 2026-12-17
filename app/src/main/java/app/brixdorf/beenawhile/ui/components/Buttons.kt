@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.brixdorf.beenawhile.R
@@ -136,7 +135,6 @@ fun PenLinkButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    style: TextStyle = MaterialTheme.typography.labelLarge,
     enabled: Boolean = true
 ) {
     val pen = MaterialTheme.colorScheme.tertiary
@@ -145,7 +143,7 @@ fun PenLinkButton(
     TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
         Text(
             text,
-            style = style,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             // The spec's underline sits about 5dp below the baseline: the line's bottom edge.

@@ -71,6 +71,13 @@ val BadgeRing = PenStroke(
     82f
 )
 
+/** An arrow to the left, beside a pen note (spec screen 19): the line, then its head. */
+val ArrowLeft = PenStroke(
+    "M41 7 C 31 2, 16 3, 4 11 C 8 9, 11 6, 13 2 C 11 6, 8 9, 4 11 C 8 11, 13 13, 16 17",
+    44f,
+    20f
+)
+
 /** A pen circle round words is always a wide ellipse: at least this many times its height. */
 private const val CIRCLE_MIN_WIDTH = 1.6f
 

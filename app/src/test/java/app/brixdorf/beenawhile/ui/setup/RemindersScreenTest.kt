@@ -4,6 +4,8 @@
 package app.brixdorf.beenawhile.ui.setup
 
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,7 +35,7 @@ class RemindersScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private var saved: List<ChosenTime>? = null
+    private var saved: ChosenTime? = null
 
     @Before
     fun showIChoose() {
@@ -46,7 +48,7 @@ class RemindersScreenTest {
                     onStyle = {},
                     onChangeTimesAWeek = {},
                     onToggle = {},
-                    onSaveTimes = { _, added -> saved = added },
+                    onSaveTime = { _, added -> saved = added },
                     onDelete = {},
                     onContinue = {},
                     onOpenExactSettings = {},
@@ -86,7 +88,7 @@ class RemindersScreenTest {
         composeTestRule.onNodeWithText("6 to 9:30 PM").assertIsSelected()
         composeTestRule.onNodeWithText("Add").performClick()
         composeTestRule.waitForIdle()
-        assertEquals(listOf(ChosenTime(DayOfWeek.MONDAY, TimeOfDay.EVENINGS)), saved)
+        assertEquals(ChosenTime(setOf(DayOfWeek.MONDAY), TimeOfDay.EVENINGS), saved)
 
         composeTestRule.onNodeWithText("Add a time").performClick()
         composeTestRule.onNodeWithContentDescription("Monday").performClick()
@@ -95,6 +97,22 @@ class RemindersScreenTest {
         composeTestRule.onNodeWithText("OK").performClick()
         composeTestRule.onNodeWithText("Add").performClick()
         composeTestRule.waitForIdle()
-        assertEquals(listOf(ChosenTime(DayOfWeek.MONDAY, LocalTime.of(19, 0))), saved)
+        assertEquals(ChosenTime(setOf(DayOfWeek.MONDAY), LocalTime.of(19, 0)), saved)
+    }
+
+    @Test
+    fun editing_startsWithAllItsDays_andSavesOneReminderWithTheDaysTicked() {
+        composeTestRule.onNodeWithContentDescription("Edit Tuesday and Thursday 7:30 PM")
+            .performClick()
+        composeTestRule.onNodeWithContentDescription("Tuesday").assertIsOn().performClick()
+        composeTestRule.onNodeWithContentDescription("Thursday").assertIsOn()
+        composeTestRule.onNodeWithContentDescription("Friday").assertIsOff().performClick()
+        composeTestRule.onNodeWithText("Save").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            ChosenTime(setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), LocalTime.of(19, 30)),
+            saved
+        )
     }
 }

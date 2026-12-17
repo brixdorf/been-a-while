@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.pressBack
@@ -90,7 +91,7 @@ class SettingsTest {
         tap("Style")
         tap("I choose")
         tap("Done")
-        waitFor("You start with 3 times, like before. Change any of them.")
+        waitFor("A few times to start with. Change any of them.")
         // Nothing changes until Save.
         pressBack()
         waitFor("How often")
@@ -103,6 +104,7 @@ class SettingsTest {
         tap("Save")
         waitFor("Reminders now come at your times")
         waitFor("Times")
+        waitFor("4 a week")
         composeTestRule.onNodeWithText("Times of day").assertDoesNotExist()
         val times = saved().chosenTimes
         assertEquals(3, times.size)
@@ -210,6 +212,30 @@ class SettingsTest {
         // There is no address to send to yet.
         waitFor("It couldn't be sent. Your text is still here, so you can try again later.")
         message.assert(hasText("a".repeat(2_000)))
+    }
+
+    @Test
+    fun aboutsNote_opensTheEmailAppAndTheWebsite() {
+        openSettings()
+        composeTestRule.onNodeWithText("About and licences").performScrollTo().performClick()
+        val note = "Hey there, thanks for checking out the about section of this app. This is " +
+            "my first ever app and I built it on a small idea for a little problem that I faced " +
+            "that I wanted to fix. I hope it helps you as well. If you've got anything to say, " +
+            "just drop an email. Also, if you've got time, do visit my website."
+        waitFor(note)
+        fun opened(word: String): Intent {
+            composeTestRule.onNodeWithText(note).performFirstLinkClick {
+                note.substring(it.start, it.end) == word
+            }
+            return shadowOf(composeTestRule.activity).nextStartedActivity
+        }
+
+        val email = opened("email")
+        assertEquals(Intent.ACTION_SENDTO, email.action)
+        assertEquals("mailto:hi@romitraj.dev", email.dataString)
+        val website = opened("website")
+        assertEquals(Intent.ACTION_VIEW, website.action)
+        assertEquals("https://romitraj.dev", website.dataString)
     }
 
     @Test

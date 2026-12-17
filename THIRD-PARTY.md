@@ -10,7 +10,7 @@ folder holds the full licence texts and goes into the app as it is.
 | Name | Version | Licence | Link |
 |---|---|---|---|
 | Kotlin standard library | 2.5.0 | Apache 2.0 | https://github.com/JetBrains/kotlin |
-| AndroidX Core KTX | 1.19.1 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/core |
+| AndroidX Core KTX | 1.20.0 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/core |
 | AndroidX Lifecycle Runtime KTX | 2.11.1 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/lifecycle |
 | AndroidX Activity Compose | 1.13.0 | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/activity |
 | Jetpack Compose UI (ui, ui-graphics, ui-tooling-preview) | 1.13.1 (BOM 2026.12.00) | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/compose-ui |

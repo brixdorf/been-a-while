@@ -13,6 +13,7 @@ class FakeReminderRepository(settings: ReminderSettings = ReminderSettings()) : 
     override val settings = MutableStateFlow(settings)
     override val timesChosen = MutableStateFlow(false)
     override val bannerHidden = MutableStateFlow(false)
+    override val batteryBannerHidden = MutableStateFlow(false)
     override val notificationsAsked = MutableStateFlow(false)
     var plan: SurprisePlan? = null
     var pending: Instant? = null
@@ -25,6 +26,10 @@ class FakeReminderRepository(settings: ReminderSettings = ReminderSettings()) : 
 
     override suspend fun hideBanner() {
         bannerHidden.value = true
+    }
+
+    override suspend fun hideBatteryBanner() {
+        batteryBannerHidden.value = true
     }
 
     override suspend fun markNotificationsAsked() {

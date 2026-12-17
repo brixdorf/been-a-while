@@ -57,11 +57,15 @@ class DataStoreReminderRepositoryTest {
             timesOfDay = setOf(TimeOfDay.MORNINGS, TimeOfDay.AFTERNOON),
             quietHours = QuietHours(LocalTime.of(21, 15), LocalTime.of(6, 45)),
             chosenTimes = listOf(
-                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(7, 5), "Before work | early"),
-                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(18, 0)),
-                ChosenTime(DayOfWeek.MONDAY, TimeOfDay.EVENINGS, "After dinner"),
-                ChosenTime(DayOfWeek.MONDAY, LocalTime.of(21, 0)),
-                ChosenTime(DayOfWeek.SATURDAY, LocalTime.of(10, 30), "Café ☕")
+                ChosenTime(setOf(DayOfWeek.MONDAY), LocalTime.of(7, 5), "Before work | early"),
+                ChosenTime(setOf(DayOfWeek.MONDAY), LocalTime.of(18, 0)),
+                ChosenTime(DayOfWeek.entries.toSet(), TimeOfDay.EVENINGS, "After dinner"),
+                ChosenTime(setOf(DayOfWeek.MONDAY), LocalTime.of(21, 0)),
+                ChosenTime(
+                    setOf(DayOfWeek.SATURDAY, DayOfWeek.TUESDAY),
+                    LocalTime.of(10, 30),
+                    "Café, ☕"
+                )
             )
         )
 
@@ -96,6 +100,14 @@ class DataStoreReminderRepositoryTest {
 
         assertNull(withRepository { it.plan() })
         assertEquals(alarm, withRepository { it.pending() })
+    }
+
+    @Test
+    fun eachBannerStaysHidden_onItsOwn() {
+        withRepository { it.hideBatteryBanner() }
+
+        assertEquals(true, withRepository { it.batteryBannerHidden.first() })
+        assertEquals(false, withRepository { it.bannerHidden.first() })
     }
 
     @Test

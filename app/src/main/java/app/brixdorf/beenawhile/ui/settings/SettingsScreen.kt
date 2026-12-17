@@ -202,7 +202,7 @@ fun SettingsScreen(
                 )
             )
             RowDivider()
-            val count = if (surprise) reminders.timesAWeek else reminders.chosenTimes.size
+            val count = if (surprise) reminders.timesAWeek else reminders.chosenAWeek
             val aWeek = pluralStringResource(R.plurals.settings_a_week, count, count)
             if (surprise) {
                 LinkRow(

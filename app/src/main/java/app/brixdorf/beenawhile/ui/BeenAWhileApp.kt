@@ -75,7 +75,6 @@ import app.brixdorf.beenawhile.ui.settings.PrivacyScreen
 import app.brixdorf.beenawhile.ui.settings.SettingsLinks
 import app.brixdorf.beenawhile.ui.settings.SettingsRoute
 import app.brixdorf.beenawhile.ui.settings.YourTimesRoute
-import app.brixdorf.beenawhile.ui.settings.needsBatteryHelp
 import app.brixdorf.beenawhile.ui.setup.ContactsAskRoute
 import app.brixdorf.beenawhile.ui.setup.NotificationsAskRoute
 import app.brixdorf.beenawhile.ui.setup.OneByOneRoute
@@ -131,9 +130,9 @@ data object RemindersKey : NavKey
 @Serializable
 data object NotificationsAskKey : NavKey
 
-/** The battery help, at the end of setup or from Settings. */
+/** The battery help, from Today's banner or Settings. */
 @Serializable
-data class BatteryHelpKey(val inSetup: Boolean) : NavKey
+data object BatteryHelpKey : NavKey
 
 /** Someone's page, from Your people. */
 @Serializable
@@ -197,9 +196,9 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
         if (inSetup) backStack.add(RemindersKey) else backStack.removeLastOrNull()
     }
 
-    /** Setup is over: [key] replaces every setup screen, so Back leaves the app. */
-    fun startFrom(key: NavKey) {
-        backStack.add(key)
+    /** Setup is over: the tabs replace every setup screen, so Back leaves the app. */
+    fun finishSetup() {
+        backStack.add(HomeKey)
         backStack.subList(0, backStack.lastIndex).clear()
     }
 
@@ -262,20 +261,11 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                 entry<NotificationsAskKey> {
                     NotificationsAskRoute(
                         onBack = { backStack.removeLastOrNull() },
-                        onDone = {
-                            startFrom(
-                                if (needsBatteryHelp()) BatteryHelpKey(inSetup = true) else HomeKey
-                            )
-                        }
+                        onDone = { finishSetup() }
                     )
                 }
-                entry<BatteryHelpKey> { key ->
-                    BatteryHelpRoute(
-                        inSetup = key.inSetup,
-                        onDone = {
-                            if (key.inSetup) startFrom(HomeKey) else backStack.removeLastOrNull()
-                        }
-                    )
+                entry<BatteryHelpKey> {
+                    BatteryHelpRoute(onBack = { backStack.removeLastOrNull() })
                 }
                 entry<PersonKey> { key ->
                     // Only itself: closed by Back and by Remove, which can come together.
@@ -286,7 +276,7 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                         onBack = { backStack.removeLastOrNull() },
                         links = SettingsLinks(
                             yourTimes = { backStack.add(YourTimesKey(it)) },
-                            batteryHelp = { backStack.add(BatteryHelpKey(inSetup = false)) },
+                            batteryHelp = { backStack.add(BatteryHelpKey) },
                             backup = { backStack.add(BackupKey) },
                             feedback = { backStack.add(FeedbackKey) },
                             privacy = { backStack.add(PrivacyKey) },
@@ -332,7 +322,8 @@ private fun AppNavigation(startInSetup: Boolean, tap: NotificationTap?) {
                             // Not twice for a double tap.
                             if (backStack.last() == HomeKey) backStack.add(PersonKey(it))
                         },
-                        onSettings = { backStack.add(SettingsKey) }
+                        onSettings = { backStack.add(SettingsKey) },
+                        onBatteryHelp = { backStack.add(BatteryHelpKey) }
                     )
                 }
             }
@@ -370,7 +361,8 @@ private fun HomeScreen(
     onTapHandled: () -> Unit,
     onAdd: () -> Unit,
     onPerson: (id: Long) -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onBatteryHelp: () -> Unit
 ) {
     // Holds one tab's key; picking a tab swaps it.
     val backStack = rememberNavBackStack(TodayKey)
@@ -417,7 +409,9 @@ private fun HomeScreen(
                 ),
                 transitionSpec = { fadeThrough() },
                 entryProvider = entryProvider {
-                    entry<TodayKey> { TodayRoute(todayViewModel, onAdd, onSettings) }
+                    entry<TodayKey> {
+                        TodayRoute(todayViewModel, onAdd, onSettings, onBatteryHelp)
+                    }
                     entry<PeopleKey> { PeopleRoute(onAdd = onAdd, onOpen = onPerson) }
                     entry<StatsKey> {
                         StatsRoute(
