@@ -55,6 +55,15 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        // The About screen already shows these licences, and nothing in the app reads Kotlin's
+        // reflection data or the coroutine debugger's file.
+        resources.excludes += listOf(
+            "META-INF/androidx/**/LICENSE.txt",
+            "kotlin/**",
+            "DebugProbesKt.bin"
+        )
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

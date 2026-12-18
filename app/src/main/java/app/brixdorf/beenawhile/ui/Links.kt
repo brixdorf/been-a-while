@@ -26,8 +26,8 @@ const val SOURCE_CODE_URL = "https://github.com/brixdorf/been-a-while"
 const val EMAIL = "hi@romitraj.dev"
 const val WEBSITE_URL = "https://romitraj.dev"
 
-/** The full privacy policy: the source code's page until the website is ready. */
-const val PRIVACY_POLICY_URL = SOURCE_CODE_URL
+/** The full privacy policy. */
+const val PRIVACY_POLICY_URL = "https://beenawhile.romitraj.dev/privacy"
 
 /** Where feedback is sent (HTTPS): Romit's own feedback server. */
 const val FEEDBACK_URL = "https://app-feedback.romitraj.dev/been-a-while"
