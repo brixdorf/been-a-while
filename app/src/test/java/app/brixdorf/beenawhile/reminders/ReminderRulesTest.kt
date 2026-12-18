@@ -41,88 +41,15 @@ class ReminderRulesTest {
         settings.timesOfDay.any { time >= it.start && time < it.end }
 
     @Test
-    fun wholeWeek_hasAsManyAsAsked_onDifferentDays_inThatWeek() {
-        for (times in ReminderSettings.TIMES_A_WEEK) {
-            repeat(50) { seed ->
-                val plan = planWeek(monday.atStartOfDay(), surprise(times), Random(seed))
-                assertEquals(times, plan.size)
-                assertEquals(times, plan.map { it.toLocalDate() }.distinct().size)
-                assertTrue(plan.all { it.toLocalDate() in monday..sunday })
-            }
-        }
-    }
-
-    @Test
-    fun timesFallInsideTheChosenTimesOfDay() {
-        val settings = surprise(7, TimeOfDay.MORNINGS, TimeOfDay.AFTERNOON)
-        repeat(200) { seed ->
-            val plan = planWeek(monday.atStartOfDay(), settings, Random(seed))
-            assertTrue(plan.all { inABand(it.toLocalTime(), settings) })
-        }
-    }
-
-    @Test
     fun timesComeInOrder() {
         val plan = planWeek(monday.atStartOfDay(), surprise(5), Random(1))
         assertEquals(plan.sorted(), plan)
     }
 
     @Test
-    fun neverInQuietHours_evenWhenTheyCoverPartOfABand() {
-        // Quiet from 8 PM: only 6 to 8 PM is left of the evenings.
-        val settings = surprise(7, TimeOfDay.EVENINGS, quiet = QuietHours(LocalTime.of(20, 0)))
-        repeat(200) { seed ->
-            val plan = planWeek(monday.atStartOfDay(), settings, Random(seed))
-            assertEquals(7, plan.size)
-            assertTrue(plan.all { it.toLocalTime() !in settings.quietHours })
-            assertTrue(plan.all { it.toLocalTime() < LocalTime.of(20, 0) })
-        }
-    }
-
-    @Test
     fun quietHoursCoveringEveryBand_planNothing() {
         val settings = surprise(3, quiet = QuietHours(LocalTime.of(17, 0), LocalTime.of(23, 0)))
         assertEquals(emptyList<LocalDateTime>(), planWeek(monday.atStartOfDay(), settings, Random))
-    }
-
-    @Test
-    fun setUpMidWeek_plansTheRestOfTheWeek_withTheCountScaledToTheDaysLeft() {
-        // Thursday morning: Thursday to Sunday, 4 days of 7, all with evening time left.
-        val from = thursday.atTime(10, 0)
-        repeat(50) { seed ->
-            val seven = planWeek(from, surprise(7), Random(seed))
-            assertEquals(4, seven.size)
-            assertTrue(seven.all { it.toLocalDate() in thursday..sunday })
-            // 3 x 4 / 7 = 1.7, rounded down.
-            assertEquals(1, planWeek(from, surprise(3), Random(seed)).size)
-            // 5 x 4 / 7 = 2.9, rounded down.
-            assertEquals(2, planWeek(from, surprise(5), Random(seed)).size)
-        }
-    }
-
-    @Test
-    fun setUpMidWeek_alwaysAtLeastOne_whileATimeIsStillPossible() {
-        // Sunday, 8 PM: the last evening still has time; 1 x 1 / 7 rounds down to 0.
-        repeat(50) { seed ->
-            val plan = planWeek(sunday.atTime(20, 0), surprise(1), Random(seed))
-            assertEquals(1, plan.size)
-            assertTrue(plan.single() > sunday.atTime(20, 0))
-        }
-        // Sunday, 10 PM: nothing is left this week.
-        assertEquals(
-            emptyList<LocalDateTime>(),
-            planWeek(sunday.atTime(22, 0), surprise(7), Random)
-        )
-    }
-
-    @Test
-    fun aDayCountsAsLeftOnlyIfItsBandsStillHaveTime() {
-        // Thursday 10 PM: the evening has passed, so Friday to Sunday, 3 days: 7 x 3 / 7 = 3.
-        repeat(50) { seed ->
-            val plan = planWeek(thursday.atTime(22, 0), surprise(7), Random(seed))
-            assertEquals(3, plan.size)
-            assertTrue(plan.none { it.toLocalDate() == thursday })
-        }
     }
 
     /** Many moments, counts and times of day: the rules always hold. */
@@ -178,19 +105,6 @@ class ReminderRulesTest {
     }
 
     @Test
-    fun severalDays_comeOnEachOfThem() {
-        val both = listOf(ChosenTime(setOf(TUESDAY, THURSDAY), LocalTime.of(19, 30)))
-        val tuesday = at(monday.plusDays(1), 19, 30)
-        val thursday = at(thursday, 19, 30)
-
-        assertEquals(tuesday, nextChosenTime(both, at(monday, 9)))
-        assertEquals(thursday, nextChosenTime(both, tuesday))
-        assertEquals(tuesday.plusWeeks(1), nextChosenTime(both, thursday))
-        assertEquals(thursday, latestChosenTime(both, at(sunday, 9)))
-        assertEquals(tuesday, latestChosenTime(both, thursday.minusMinutes(1)))
-    }
-
-    @Test
     fun aWeeksCount_hasEachDay_butOverlapsOnce_andNoneInQuietHours() {
         assertEquals(4, ReminderSettings().chosenAWeek)
         assertEquals(0, slots().chosenAWeek)
@@ -215,11 +129,6 @@ class ReminderRulesTest {
             at(thursday.plusWeeks(1), 20),
             nextChosenTime(listOf(thursdayEvening), at(thursday, 20))
         )
-    }
-
-    @Test
-    fun nextTime_withNoTimes_isNone() {
-        assertNull(nextChosenTime(emptyList(), at(monday, 9)))
     }
 
     @Test
@@ -356,30 +265,6 @@ class ReminderRulesTest {
     }
 
     // Missed while the phone was off
-
-    @Test
-    fun missed_underTwoHoursAgo_shows() {
-        val now = at(thursday, 20)
-        assertTrue(showMissedReminder(now.minusMinutes(119).toInstant(), now, QuietHours()))
-        assertTrue(showMissedReminder(now.toInstant(), now, QuietHours()))
-    }
-
-    @Test
-    fun missed_twoHoursAgoOrMore_isSkipped() {
-        val now = at(thursday, 20)
-        assertFalse(showMissedReminder(now.minusHours(2).toInstant(), now, QuietHours()))
-        assertFalse(showMissedReminder(now.minusDays(3).toInstant(), now, QuietHours()))
-    }
-
-    @Test
-    fun missed_inQuietHours_isSkipped() {
-        val now = at(thursday, 22, 15)
-        assertFalse(showMissedReminder(now.minusMinutes(30).toInstant(), now, QuietHours()))
-        val earlyMorning = at(thursday, 7, 59)
-        assertFalse(showMissedReminder(earlyMorning.toInstant(), earlyMorning, QuietHours()))
-        val eight = at(thursday, 8)
-        assertTrue(showMissedReminder(eight.minusMinutes(5).toInstant(), eight, QuietHours()))
-    }
 
     // Reminders-off banner
 

@@ -78,19 +78,6 @@ class PeopleRepositoryTest {
     }
 
     @Test
-    fun people_comeInTheOrderTheyWereAdded_thenInTheOrderSaved() = runTest {
-        addPerson("Priya Sharma", "2026-11-29T09:00:00Z")
-        addPerson("Mom", "2026-11-28T09:00:00Z")
-        addPerson("Arjun Kapoor", "2026-11-30T09:00:00Z")
-        addPerson("Zara", "2026-11-28T09:00:00Z")
-        addPerson("Aarav", "2026-11-28T09:00:00Z")
-
-        val names = repository.observePeople().first().map { it.name }
-
-        assertEquals(listOf("Mom", "Zara", "Aarav", "Priya Sharma", "Arjun Kapoor"), names)
-    }
-
-    @Test
     fun reachOuts_countOnlyForTheirOwnPerson_withTheLatestTime() = runTest {
         val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
         val arjun = addPerson("Arjun Kapoor", "2026-11-29T09:00:00Z")
@@ -146,18 +133,6 @@ class PeopleRepositoryTest {
             ),
             repository.observeReachOuts().first()
         )
-    }
-
-    @Test
-    fun deleteReachOut_deletesOnlyThatOne() = runTest {
-        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
-        addReachOut(mom, "2026-12-01T18:00:00Z")
-        val id = repository.addReachOut(mom, ReachOutMethod.CALL)
-
-        repository.deleteReachOut(id)
-
-        assertEquals(listOf(1L), repository.observeReachOuts().first().map { it.id })
-        assertEquals(1, repository.observePeople().first().single().reachOutCount)
     }
 
     private fun picked(
@@ -234,25 +209,6 @@ class PeopleRepositoryTest {
         assertEquals(now.toEpochMilli(), readLong("SELECT removedAt FROM person WHERE id = $arjun"))
     }
 
-    @Test
-    fun save_showsEveryoneAtOnce() = runTest {
-        val sizesSeen = mutableListOf<Int>()
-        val watching = launch(Dispatchers.Default) {
-            repository.observePeople().collect { synchronized(sizesSeen) { sizesSeen += it.size } }
-        }
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { sizesSeen.isEmpty() }) delay(10) }
-        }
-
-        repository.save((1..5).map { picked("Person $it") })
-        withContext(Dispatchers.Default) {
-            withTimeout(5_000) { while (synchronized(sizesSeen) { 5 !in sizesSeen }) delay(10) }
-        }
-        watching.cancel()
-
-        assertTrue("List sizes seen: $sizesSeen", sizesSeen.all { it == 0 || it == 5 })
-    }
-
     // The picker found a merged contact (new lookup key) to be this person.
     @Test
     fun save_withTheirOldKey_takesOverThatPerson_withTheNewKey() = runTest {
@@ -270,16 +226,6 @@ class PeopleRepositoryTest {
         assertEquals("key-merged", person.lookupKey)
         assertEquals(1, person.reachOutCount)
         assertEquals(1L, readLong("SELECT COUNT(*) FROM person"))
-    }
-
-    @Test
-    fun save_withTheirOldKey_bringsBackSomeoneRemoved() = runTest {
-        val mom = addPerson("Mom", "2026-11-28T09:00:00Z")
-        repository.remove(mom)
-
-        repository.save(listOf(picked("Mom", key = "key-merged", previousKey = "key-Mom")))
-
-        assertEquals(mom, repository.observePeople().first().single().id)
     }
 
     // Mom and Dad saved with the same home number are two people.

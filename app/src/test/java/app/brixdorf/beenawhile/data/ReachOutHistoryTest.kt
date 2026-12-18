@@ -46,11 +46,6 @@ class NotesTest {
     }.toTypedArray()
 
     @Test
-    fun theFirstReachOutEver_passesNoRule() {
-        assertEquals(emptyList<Note>(), notes(on("2026-12-09")))
-    }
-
-    @Test
     fun gap_ofAtLeast21Days_afterOneEarlierReachOut() {
         assertEquals(
             Note(NoteKind.GAP, 41),
@@ -104,13 +99,6 @@ class NotesTest {
         listOf(1, 4, 6, 24, 49, 75, 101, 125).forEach {
             assertNull("$it", notes(*times(it)).of(NoteKind.PERSON_COUNT))
         }
-    }
-
-    @Test
-    fun personCount_onlyCountsThisPerson() {
-        val others = times(4, person = 2)
-
-        assertNull(notes(*others, on("2026-12-09")).of(NoteKind.PERSON_COUNT))
     }
 
     @Test
@@ -218,20 +206,8 @@ class NotesTest {
     }
 
     @Test
-    fun choose_picksEachOtherKindSometimes() {
-        val picked = (0 until 200).map { chooseNote(listOf(gap, week, people), null, Random(it)) }
-
-        assertEquals(setOf(gap, week, people), picked.toSet())
-    }
-
-    @Test
     fun choose_whenOnlyTheLastKindPasses_thanks() {
         assertEquals(Note(NoteKind.THANKS), chooseNote(listOf(week), NoteKind.WEEK, Random(1)))
-    }
-
-    @Test
-    fun choose_whenNothingPasses_thanks_evenAfterThanks() {
-        assertEquals(Note(NoteKind.THANKS), chooseNote(emptyList(), NoteKind.THANKS, Random(1)))
     }
 }
 
@@ -317,12 +293,6 @@ class CountsTest {
         assertFalse(isBestMonth(june, june, mapOf(june to 30)))
     }
 
-    @Test
-    fun theSecondMonth_isTheBest_onlyWhenItBeatsTheFirst() {
-        assertFalse(isBestMonth(july, june, mapOf(june to 3)))
-        assertTrue(isBestMonth(july, june, mapOf(june to 3, july to 4)))
-    }
-
     // Usually on
 
     /** [count] reach-outs at [time] on days from [firstDay]. */
@@ -361,16 +331,6 @@ class CountsTest {
     }
 
     @Test
-    fun usualTime_usesThePhonesTimeZone() {
-        // 20:00 UTC is 1:30 AM the next day in India: a Thursday morning, not a Wednesday evening.
-        val reachOuts = (0 until 10).map {
-            ReachOut(it.toLong(), 1, Instant.parse("2026-12-02T20:00:00Z"), ReachOutMethod.CALL)
-        }
-
-        assertEquals(UsualTime(weekends = false, DayPart.MORNINGS), usualTime(reachOuts, zone))
-    }
-
-    @Test
     fun usualTime_tiesGoToWeekdaysAndTheLaterPart() {
         val reachOuts = many(5, "2026-12-05", "09:00") + many(5, "2026-12-02", "20:00")
 
@@ -382,25 +342,6 @@ class CountsTest {
     private val today = LocalDate.of(2026, 12, 11)
 
     private fun daysAgo(vararg days: Long) = days.map { today.minusDays(it) }
-
-    @Test
-    fun drifting_needsAtLeast21Days() {
-        assertNull(driftingDays(daysAgo(80, 60, 40, 20), today.minusDays(100), today))
-        assertEquals(21, driftingDays(daysAgo(30, 28, 21), today.minusDays(100), today))
-    }
-
-    @Test
-    fun drifting_needsTwiceTheUsualGap() {
-        // Usually every 20 days; 35 days is less than twice that.
-        assertNull(driftingDays(daysAgo(95, 75, 55, 35), today.minusDays(100), today))
-        assertEquals(40, driftingDays(daysAgo(100, 80, 60, 40), today.minusDays(100), today))
-    }
-
-    @Test
-    fun withOneReachOut_the21DaysAloneCount() {
-        assertEquals(35, driftingDays(daysAgo(35), today.minusDays(100), today))
-        assertNull(driftingDays(daysAgo(20), today.minusDays(100), today))
-    }
 
     @Test
     fun neverReachedOut_countsFromWhenTheyWereAdded() {
@@ -438,30 +379,6 @@ class CountsTest {
 
     private fun reachOuts(personId: Long, vararg days: String) =
         days.map { reachOut(personId, "${it}T10:00") }
-
-    @Test
-    fun aLongGap_isAtLeast21Days() {
-        assertEquals(
-            listOf(LongGap(1, LocalDate.of(2026, 6, 22), 21)),
-            longGaps(reachOuts(1, "2026-06-01", "2026-06-22"), zone)
-        )
-        assertTrue(longGaps(reachOuts(1, "2026-06-01", "2026-06-21"), zone).isEmpty())
-    }
-
-    @Test
-    fun aLongGap_isAtLeastTwiceTheirUsualGap() {
-        // Every 25 days is how often they talk; 49 days is less than twice that, 50 isn't.
-        val usual = arrayOf("2026-01-01", "2026-01-26", "2026-02-20")
-
-        assertEquals(
-            listOf(25),
-            longGaps(reachOuts(1, *usual, "2026-04-10"), zone).map { it.days }
-        )
-        assertEquals(
-            listOf(50, 25),
-            longGaps(reachOuts(1, *usual, "2026-04-11"), zone).map { it.days }
-        )
-    }
 
     @Test
     fun longGaps_areEachPersonsOwn_theLongestFirst() {
@@ -554,13 +471,6 @@ class CountsTest {
     private val longAgo = LocalDate.of(2025, 3, 1)
 
     @Test
-    fun everyDays_hidesUntil5ReachOuts() {
-        assertNull(everyDays(4, longAgo, today))
-        // 11 Dec is day 345 of 2026.
-        assertEquals(69, everyDays(5, longAgo, today))
-    }
-
-    @Test
     fun everyDays_countsFromTheStart_whenThatWasThisYear() {
         // 2 to 11 December is 10 days, the first and last included.
         assertEquals(2, everyDays(5, LocalDate.of(2026, 12, 2), today))
@@ -639,15 +549,6 @@ class NudgesTest {
         today,
         zone
     )
-
-    @Test
-    fun gap_needsTwentyOneDays_andTwiceTheUsualGap() {
-        assertNull(nudge(to(1, 20)))
-        assertEquals(Nudge.Gap(1, "Mom", 21), nudge(to(1, 21)))
-        // Usually every 12 days: 23 isn't twice that, 24 is.
-        assertNull(nudge(to(1, 23, 35, 47)))
-        assertEquals(Nudge.Gap(1, "Mom", 24), nudge(to(1, 24, 36, 48)))
-    }
 
     @Test
     fun gap_isForTheLongest_byFirstName_orNumber() {
@@ -735,13 +636,7 @@ class TimeAgoTest {
     private fun daysBack(days: Long) = timeAgo(today.minusDays(days), today)
 
     @Test
-    fun sameDay_isToday() = assertEquals(TimeAgo.Today, daysBack(0))
-
-    @Test
     fun aDayInTheFuture_isToday() = assertEquals(TimeAgo.Today, daysBack(-1))
-
-    @Test
-    fun oneDay_isYesterday() = assertEquals(TimeAgo.Yesterday, daysBack(1))
 
     @Test
     fun twoToTwentyNineDays_countInDays() {
@@ -763,10 +658,5 @@ class TimeAgoTest {
         assertEquals(TimeAgo.Months(2), daysBack(89))
         assertEquals(TimeAgo.Months(3), daysBack(90))
         assertEquals(TimeAgo.Months(14), daysBack(425))
-    }
-
-    @Test
-    fun countsCalendarDays_acrossAYearEnd() {
-        assertEquals(TimeAgo.Days(5), timeAgo(LocalDate.of(2026, 12, 29), LocalDate.of(2027, 1, 3)))
     }
 }

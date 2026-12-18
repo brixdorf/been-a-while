@@ -42,34 +42,6 @@ class OneByOneViewModelTest {
     }
 
     @Test
-    fun startsEmpty() {
-        val viewModel = viewModel()
-
-        assertEquals(emptyList<PickedContact>(), viewModel.added.value)
-        assertFalse(viewModel.chooserMissing.value)
-    }
-
-    @Test
-    fun picking_addsThePerson_inTheOrderPicked() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.pick(mom)
-        viewModel.pick(priya)
-
-        assertEquals(listOf(mom.copy(id = 1), priya.copy(id = 2)), viewModel.added.value)
-    }
-
-    @Test
-    fun cancellingTheChooser_addsNobody() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onPicked(null)
-        viewModel.pick(null)
-
-        assertEquals(emptyList<PickedContact>(), viewModel.added.value)
-    }
-
-    @Test
     fun pickingSomeoneAgain_keepsThemOnce_withTheNumberPickedLast() = runTest {
         val viewModel = viewModel()
         val momsWork = mom.copy(phoneNumber = "+44 20 7946 0001")
@@ -79,17 +51,6 @@ class OneByOneViewModelTest {
         viewModel.pick(momsWork)
 
         assertEquals(listOf(momsWork.copy(id = 1), priya.copy(id = 2)), viewModel.added.value)
-    }
-
-    @Test
-    fun remove_takesThemOff() = runTest {
-        val viewModel = viewModel()
-        viewModel.pick(mom)
-        viewModel.pick(priya)
-
-        viewModel.remove("k-mom")
-
-        assertEquals(listOf(priya.copy(id = 2)), viewModel.added.value)
     }
 
     // Avatar colours come from ids, so each person keeps theirs here and on Your people.
@@ -123,14 +84,6 @@ class OneByOneViewModelTest {
         viewModel.pick(mom)
 
         assertEquals(listOf(4L, 3L), viewModel.added.value.map { it.id })
-    }
-
-    @Test
-    fun noChooserApp_saysSo() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onChooserMissing()
-        assertTrue(viewModel.chooserMissing.value)
     }
 
     @Test

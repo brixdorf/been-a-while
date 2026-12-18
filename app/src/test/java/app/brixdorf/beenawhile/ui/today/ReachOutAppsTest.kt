@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.ui.today
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
@@ -92,5 +93,17 @@ class ReachOutAppsTest {
         shadowOf(activity.application).checkActivities(true)
 
         assertFalse(activity.tryToOpen(dialIntent("+91 98765 43210")))
+    }
+
+    @Test
+    fun hasWhatsApp_findsWhatsAppOrWhatsAppBusiness() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertFalse(context.hasWhatsApp())
+
+        shadowOf(context.packageManager).installPackage(
+            PackageInfo().apply { packageName = "com.whatsapp.w4b" }
+        )
+
+        assertTrue(context.hasWhatsApp())
     }
 }

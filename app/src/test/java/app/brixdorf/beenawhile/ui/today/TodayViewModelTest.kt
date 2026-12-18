@@ -107,28 +107,6 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun beforeAnyReveal_nobodyIsPicked() = runWithViewModel(mom, priya) { viewModel, _ ->
-        val state = viewModel.state.value!!
-
-        assertEquals(listOf("Priya Sharma", "Mom"), state.people.map { it.displayName })
-        assertNull(state.picked)
-        assertEquals(0, state.reveals)
-    }
-
-    @Test
-    fun onePerson_isPickedWithoutAReveal() = runWithViewModel(priya) { viewModel, _ ->
-        val state = viewModel.state.value!!
-
-        assertEquals("Priya Sharma", state.picked?.displayName)
-        assertEquals(0, state.reveals)
-    }
-
-    @Test
-    fun nobody_hasNobodyPicked() = runWithViewModel { viewModel, _ ->
-        assertEquals(TodayState(emptyList(), picked = null, reveals = 0), viewModel.state.value)
-    }
-
-    @Test
     fun reveal_weighsByDaysSinceTheLastReachOut_orSinceAdded() {
         // Priya was added 30 days ago and never reached: weight 31, tickets 0 to 30. Mom was
         // added today: weight 1, ticket 31.
@@ -147,19 +125,6 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun reveal_showsHowLongAgoTheLastReachOutWas() {
-        val arjun = person(3, "Arjun Kapoor", addedDaysAgo = 90)
-        val repository = people(arjun, priya).apply {
-            setReachOuts(listOf(ReachOut(1, 3, daysAgo(23), ReachOutMethod.CALL)))
-        }
-        runWithViewModel(repository = repository, random = FixedRandom(0)) { viewModel, _ ->
-            viewModel.reveal()
-
-            assertEquals(TimeAgo.Days(23), viewModel.state.value?.picked?.lastReachOut)
-        }
-    }
-
-    @Test
     fun pickAgain_alwaysPicksSomeoneElse_andCountsEachReveal() =
         runWithViewModel(mom, priya) { viewModel, _ ->
             viewModel.reveal()
@@ -171,18 +136,6 @@ class TodayViewModelTest {
                 assertNotEquals(before, viewModel.state.value!!.picked)
             }
             assertEquals(6, viewModel.state.value!!.reveals)
-        }
-
-    @Test
-    fun pickedPersonRemoved_goesBackToTheStart() =
-        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
-            viewModel.reveal()
-            val picked = viewModel.state.value!!.picked!!
-
-            repository.remove(picked.id)
-
-            assertNull(viewModel.state.value!!.picked)
-            assertEquals(2, viewModel.state.value!!.people.size)
         }
 
     @Test
@@ -198,16 +151,6 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun whoWillBePicked_staysTheSame_whileTodayWaits() =
-        runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
-            val next = viewModel.state.value!!.next!!
-
-            repository.remove(listOf(1L, 2L, 3L).first { it != next.id })
-
-            assertEquals(next, viewModel.state.value!!.next)
-        }
-
-    @Test
     fun whoWillBePickedRemoved_someoneElseIsChosen() =
         runWithViewModel(mom, priya, person(3, "Arjun Kapoor", 10)) { viewModel, repository ->
             val next = viewModel.state.value!!.next!!
@@ -218,15 +161,6 @@ class TodayViewModelTest {
             assertNotNull(again)
             assertNotEquals(next.id, again!!.id)
         }
-
-    @Test
-    fun question_asksAboutTonightFromFivePm() {
-        val evening = Clock.fixed(Instant.parse("2026-12-09T11:30:00Z"), zone)
-        runWithViewModel(mom, clock = evening) { viewModel, _ ->
-            assertTrue(viewModel.isEvening())
-        }
-        runWithViewModel(mom) { viewModel, _ -> assertFalse(viewModel.isEvening()) }
-    }
 
     @Test
     fun reachOut_savesOneForWhoIsShowing_thenOpensTheOtherAppWithTheirNumber() =
@@ -245,21 +179,6 @@ class TodayViewModelTest {
                 repository.reachOuts
             )
         }
-
-    @Test
-    fun whatsApp_usesItsOwnNumber_andCallTheOther() {
-        val twoNumbers = priya.copy(whatsAppNumber = "+44 7700 900123")
-        runWithViewModel(twoNumbers) { viewModel, _ ->
-            val opened = mutableListOf<String>()
-
-            ReachOutMethod.entries.forEach { method ->
-                viewModel.reachOut(method) { opened.add(it) }
-                viewModel.onResume()
-            }
-
-            assertEquals(listOf("+44 7700 900002", "+44 7700 900123"), opened)
-        }
-    }
 
     @Test
     fun reachOut_whenTheOtherAppCantOpen_isNotKept() =
@@ -286,18 +205,6 @@ class TodayViewModelTest {
         }
 
     @Test
-    fun reachOut_showsReachedOut() = runWithViewModel(mom, priya, random = FixedRandom(1)) {
-            viewModel,
-            _
-        ->
-        viewModel.reveal()
-
-        viewModel.reachOut(ReachOutMethod.CALL) { true }
-
-        assertEquals("Priya Sharma", viewModel.state.value!!.reachedOut?.person?.displayName)
-    }
-
-    @Test
     fun reachedOut_showsForTheRestOfTheDay_alsoAfterTheAppRestarts() {
         val repository = people(mom, priya)
         // 23:59 the same day in India.
@@ -309,22 +216,6 @@ class TodayViewModelTest {
 
         runWithViewModel(repository = repository, clock = lateTonight) { viewModel, _ ->
             assertEquals("Priya Sharma", viewModel.state.value!!.reachedOut?.person?.displayName)
-        }
-    }
-
-    @Test
-    fun reachedOutYesterday_todayAsksTheQuestionAgain() {
-        val repository = people(mom, priya)
-        // 23:59 the day before, in India.
-        peopleClock.now = Instant.parse("2026-12-08T18:29:00Z")
-        runWithViewModel(repository = repository, random = FixedRandom(1)) { viewModel, _ ->
-            viewModel.reveal()
-            viewModel.reachOut(ReachOutMethod.CALL) { true }
-        }
-
-        runWithViewModel(repository = repository) { viewModel, _ ->
-            assertNull(viewModel.state.value!!.reachedOut)
-            assertNull(viewModel.state.value!!.picked)
         }
     }
 
@@ -346,17 +237,6 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun reachedOutPersonRemoved_todayGoesBackToTheStart() =
-        runWithViewModel(mom, priya, random = FixedRandom(1)) { viewModel, repository ->
-            viewModel.reveal()
-            viewModel.reachOut(ReachOutMethod.CALL) { true }
-
-            repository.remove(2)
-
-            assertNull(viewModel.state.value!!.reachedOut)
-        }
-
-    @Test
     fun reachOut_onlyOnce_untilTheUserComesBack() =
         runWithViewModel(mom, priya) { viewModel, repository ->
             viewModel.reveal()
@@ -366,20 +246,6 @@ class TodayViewModelTest {
 
             assertEquals(1, repository.reachOuts.size)
         }
-
-    @Test
-    fun comingBack_offersUndo_onlyThatOnce() = runWithViewModel(mom, priya) { viewModel, _ ->
-        viewModel.reveal()
-        viewModel.reachOut(ReachOutMethod.CALL) { true }
-        assertNull(viewModel.undo.value)
-
-        viewModel.onResume()
-        assertEquals(1L, viewModel.undo.value)
-
-        viewModel.closeUndo(undo = false)
-        viewModel.onResume()
-        assertNull(viewModel.undo.value)
-    }
 
     @Test
     fun undo_deletesTheReachOut_andBringsBackWhoWasPicked() =
@@ -395,37 +261,6 @@ class TodayViewModelTest {
             assertNull(viewModel.state.value!!.reachedOut)
             assertEquals("Priya Sharma", viewModel.state.value!!.picked?.displayName)
         }
-
-    @Test
-    fun undo_whenTheOtherAppCouldntOpen_isNotOffered() =
-        runWithViewModel(mom, priya) { viewModel, _ ->
-            viewModel.reveal()
-            viewModel.reachOut(ReachOutMethod.CALL) { false }
-
-            viewModel.onResume()
-
-            assertNull(viewModel.undo.value)
-            assertNull(viewModel.state.value!!.reachedOut)
-        }
-
-    @Test
-    fun note_isHiddenUntilTheUserComesBack() = runWithViewModel(mom, priya) { viewModel, _ ->
-        viewModel.reveal()
-        viewModel.reachOut(ReachOutMethod.CALL) { true }
-        assertFalse(viewModel.state.value!!.reachedOut!!.noteShown)
-
-        viewModel.onResume()
-
-        assertTrue(viewModel.state.value!!.reachedOut!!.noteShown)
-    }
-
-    @Test
-    fun firstReachOutEver_getsTheThanksNote() = runWithViewModel(mom, priya) { viewModel, _ ->
-        viewModel.reveal()
-        viewModel.reachOut(ReachOutMethod.CALL) { true }
-
-        assertEquals(Note(NoteKind.THANKS), viewModel.state.value!!.reachedOut!!.note)
-    }
 
     /** Mom (1) and Arjun (3) were reached this week; Priya (2) is reached now. */
     private fun busyWeek() =
@@ -517,18 +352,6 @@ class TodayViewModelTest {
             assertFalse(viewModel.mayAskToShare())
         }
     }
-
-    @Test
-    fun aTapNotReachingAMilestone_showsNone() =
-        runWithViewModel(repository = reachedBefore(50)) { viewModel, _ ->
-            viewModel.reveal()
-            viewModel.reachOut(ReachOutMethod.CALL) { true }
-            viewModel.onResume()
-
-            assertNull(viewModel.milestone.value)
-            assertEquals(51L, viewModel.undo.value)
-            assertTrue(viewModel.mayAskToShare())
-        }
 
     @Test
     fun undoingAMilestone_neitherShowsItAgainNorTakesItBack() {

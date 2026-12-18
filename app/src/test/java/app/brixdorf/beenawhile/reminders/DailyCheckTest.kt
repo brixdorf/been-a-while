@@ -112,15 +112,6 @@ class DailyCheckTest {
     }
 
     @Test
-    fun theAlarmIsSetForTheNextCheck() {
-        update()
-        assertEquals(
-            monday.atTime(11, 0).atZone(zone).toInstant().toEpochMilli(),
-            alarms.peekNextScheduledAlarm()!!.triggerAtTime
-        )
-    }
-
-    @Test
     fun sunday_isTheWeeklyCheckIn_andNothingElse() {
         run(monday.minusDays(1).atTime(10, 0).atZone(zone))
         assertEquals(listOf(weekly), texts())

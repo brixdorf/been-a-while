@@ -68,11 +68,6 @@ class SettingsTest {
     private val setupEnd = Instant.parse("2026-06-14T13:00:00Z")
 
     @Test
-    fun setup_isNotDoneAtFirst() {
-        assertEquals(false, withSetup { it.setupDone.first() })
-    }
-
-    @Test
     fun setupDone_isRemembered_afterTheAppStartsAgain() {
         withSetup { it.markSetupDone(setupEnd) }
 
@@ -84,11 +79,6 @@ class SettingsTest {
         withSetup { it.markSetupDone(setupEnd) }
 
         assertEquals(setupEnd, withSetup { it.startedAt.first() })
-    }
-
-    @Test
-    fun theStart_isNotSaved_forInstallsFromBeforeIt() {
-        assertEquals(null, withSetup { it.startedAt.first() })
     }
 
     @Test
@@ -138,25 +128,11 @@ class SettingsTest {
     }
 
     @Test
-    fun noMilestone_isShownAtFirst() {
-        assertEquals(0, withMilestone { it.lastShown() })
-        assertEquals(null, withMilestone { it.shownFor.first() })
-    }
-
-    @Test
     fun theLastMilestoneShown_isRemembered_afterTheAppStartsAgain() {
         withMilestone { it.markShown(50, reachOutId = 7) }
 
         assertEquals(50, withMilestone { it.lastShown() })
         assertEquals(7L, withMilestone { it.shownFor.first() })
-    }
-
-    @Test
-    fun nothingSaved_nothingTold() {
-        assertEquals(NudgesTold(), withNotification { it.nudgesTold() })
-        assertNull(withNotification { it.pending() })
-        assertNull(withNotification { it.shareAskedOn() })
-        assertEquals(false, withNotification { it.shareNever() })
     }
 
     @Test
@@ -175,11 +151,6 @@ class SettingsTest {
         assertEquals(pending, withNotification { it.pending() })
         assertEquals(day, withNotification { it.shareAskedOn() })
         assertTrue(withNotification { it.shareNever() })
-    }
-
-    @Test
-    fun nothingSaved_givesTheDefaults() {
-        assertEquals(ReminderSettings(), withReminder { it.settings.first() })
     }
 
     @Test

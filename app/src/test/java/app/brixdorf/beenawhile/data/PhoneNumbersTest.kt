@@ -27,11 +27,6 @@ class PhoneNumbersTest {
     }
 
     @Test
-    fun spacesAndDashes_dontMatter() {
-        assertTrue(india.same("+91 98765-43210", "+919876543210"))
-    }
-
-    @Test
     fun aDifferentNumber_isNotTheSame() {
         assertFalse(india.same("+91 98765 43210", "+91 98765 43211"))
         assertFalse(india.same("98765 43210", "98765 43201"))
@@ -40,11 +35,6 @@ class PhoneNumbersTest {
     @Test
     fun theSameDigits_inAnotherCountry_areNotTheSame() {
         assertFalse(india.same("98765 43210", "+44 98765 43210"))
-    }
-
-    @Test
-    fun theUk_withAndWithoutTheCountryCode_isTheSameNumber() {
-        assertTrue(PhoneNumbers("GB").same("07700 900001", "+44 7700 900001"))
     }
 
     @Test

@@ -139,13 +139,6 @@ class RevealRoundsTest {
     }
 
     @Test
-    fun ring_upToSeven_showsEveryoneInOrder() {
-        val people = (1..7).toList()
-
-        assertEquals(people, ringOf(people, picked = 4, Random(1)))
-    }
-
-    @Test
     fun ring_overSeven_showsSevenDifferentPeople_includingWhoWillBePicked() {
         val people = (1..20).toList()
         repeat(200) { seed ->

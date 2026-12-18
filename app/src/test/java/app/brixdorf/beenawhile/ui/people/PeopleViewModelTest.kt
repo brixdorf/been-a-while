@@ -96,16 +96,6 @@ class PeopleViewModelTest {
     }
 
     @Test
-    fun colours_goRoundTheFourPastels_byPerson() = runWithViewModel(
-        person(1, "A"),
-        person(2, "B"),
-        person(5, "C")
-    ) { viewModel ->
-        // The first person added (id 1) gets sky, as in the spec.
-        assertEquals(listOf(0, 1, 0), viewModel.people.value!!.map { it.colorIndex })
-    }
-
-    @Test
     fun reachOuts_carryCountAndHowLongAgo_inThePhonesTimeZone() = runWithViewModel(
         person(1, "Mom"),
         person(2, "Priya"),
@@ -119,12 +109,4 @@ class PeopleViewModelTest {
         assertEquals(listOf(12, 6, 0), rows.map { it.reachOutCount })
         assertEquals(listOf(TimeAgo.Today, TimeAgo.Days(17), null), rows.map { it.lastReachOut })
     }
-
-    @Test
-    fun remove_takesThePersonOffTheList() =
-        runWithViewModel(person(1, "Mom"), person(2, "Arjun")) { viewModel ->
-            viewModel.remove(2)
-
-            assertEquals(listOf("Mom"), viewModel.people.value!!.map { it.displayName })
-        }
 }

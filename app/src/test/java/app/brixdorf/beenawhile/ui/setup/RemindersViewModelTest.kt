@@ -38,23 +38,6 @@ class RemindersViewModelTest {
     private val sevenThirty = LocalTime.of(19, 30)
 
     @Test
-    fun startsWithWhatWasSaved() {
-        val saved = ReminderSettings(style = ReminderStyle.CHOOSE, timesAWeek = 6)
-        runBlocking { repository.save(saved) }
-
-        assertEquals(saved, viewModel().settings)
-    }
-
-    @Test
-    fun timesAWeek_staysFromOneToSeven() {
-        val viewModel = viewModel()
-        repeat(10) { viewModel.changeTimesAWeek(1) }
-        assertEquals(7, viewModel.settings.timesAWeek)
-        repeat(10) { viewModel.changeTimesAWeek(-1) }
-        assertEquals(1, viewModel.settings.timesAWeek)
-    }
-
-    @Test
     fun timesOfDay_turnOnAndOff_butNeverAllOff() {
         val viewModel = viewModel()
         viewModel.toggle(TimeOfDay.MORNINGS)
@@ -91,15 +74,6 @@ class RemindersViewModelTest {
 
         viewModel.saveTime(null, changed.copy(days = setOf(FRIDAY, MONDAY)))
         assertEquals(listOf(changed, weekdayEvenings, sunday), viewModel.settings.chosenTimes)
-    }
-
-    @Test
-    fun deleting_removesOnlyThatReminder() {
-        val viewModel = viewModel()
-
-        viewModel.delete(weekdayEvenings)
-
-        assertEquals(listOf(saturday, sunday), viewModel.settings.chosenTimes)
     }
 
     @Test

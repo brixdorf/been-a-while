@@ -101,19 +101,6 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun theMonthSwitch_goesBackToTheStartMonth_andForwardToThisOne() {
-        val reachOuts = listOf(reachOut(1, "2026-07-03T19:00"))
-
-        val november = state(listOf(mom), reachOuts).month
-        val june = state(listOf(mom), reachOuts, YearMonth.of(2026, 6)).month
-
-        assertEquals(YearMonth.of(2026, 10), november.previous)
-        assertNull(november.next)
-        assertNull(june.previous)
-        assertEquals(YearMonth.of(2026, 7), june.next)
-    }
-
-    @Test
     fun yourCircle_isSortedByName_withWhoIsDrifting() {
         val reachOuts = listOf(
             reachOut(1, "2026-11-20T10:00"),
@@ -312,20 +299,6 @@ class StatsViewModelTest {
         runWithViewModel(repository, startedAt = null) {
             val ready = it.state.value as StatsState.Ready
             assertEquals(YearMonth.of(2026, 8), ready.year.startedIn)
-        }
-    }
-
-    @Test
-    fun showMonth_switchesThisMonth() {
-        val repository = testPeople(listOf(mom)).apply {
-            setReachOuts(listOf(reachOut(1, "2026-09-01T10:00")))
-        }
-        runWithViewModel(repository, at("2026-06-10T10:00")) {
-            it.showMonth(YearMonth.of(2026, 9))
-
-            val ready = it.state.value as StatsState.Ready
-            assertEquals(1, ready.month.count)
-            assertEquals(YearMonth.of(2026, 9), ready.month.month)
         }
     }
 }

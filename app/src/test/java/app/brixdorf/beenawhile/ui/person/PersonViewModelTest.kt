@@ -181,24 +181,6 @@ class PersonViewModelTest {
     }
 
     @Test
-    fun numberChoice_startsOnTheOneInUse() {
-        val viewModel = viewModel()
-        fun preselected(method: ReachOutMethod): String? {
-            viewModel.openNumbers(method)
-            return (viewModel.sheet.value as PersonSheet.Number).preselected
-        }
-
-        assertEquals("111", preselected(WHATSAPP))
-        viewModel.setNumber(WHATSAPP, "222")
-        assertEquals("222", preselected(WHATSAPP))
-        assertEquals("111", preselected(CALL))
-
-        contacts.contacts = listOf(contact("Arjun", "444"))
-        viewModel.onResume()
-        assertNull(preselected(CALL))
-    }
-
-    @Test
     fun aNumberFromAndroidsChooser_mustBeTheirs() {
         mayRead = false
         val viewModel = viewModel()

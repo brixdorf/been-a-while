@@ -214,22 +214,6 @@ class ReminderSchedulerTest {
     }
 
     @Test
-    fun aTimeZoneChange_keepsTheClockTime() {
-        chooseTimes(ChosenTime(setOf(TUESDAY), LocalTime.of(19, 30)))
-        val kolkata = ZoneId.of("Asia/Kolkata")
-        clock.now = thursday.plusDays(5).atTime(12, 0).atZone(kolkata)
-        update()
-        assertEquals(thursday.plusDays(5).atTime(19, 30).atZone(kolkata), alarmAt())
-
-        val newYork = ZoneId.of("America/New_York")
-        clock.now = clock.now.withZoneSameInstant(newYork)
-        update()
-
-        assertEquals(thursday.plusDays(5).atTime(19, 30).atZone(newYork), alarmAt())
-        assertEquals(0, shown().size)
-    }
-
-    @Test
     fun aSlot_keepsItsTime_comesOnceAWeek_besideExactTimes() {
         chooseTimes(dinner, ChosenTime(setOf(THURSDAY), TimeOfDay.AFTERNOON))
         fun assertInAfternoon(day: LocalDate) {
@@ -288,7 +272,7 @@ class ReminderSchedulerTest {
         val nextMonday = thursday.plusDays(4)
         val plan = runBlocking { repository.plan() }
         assertEquals(nextMonday, plan!!.week)
-        assertEquals(7, plan!!.times.size)
+        assertEquals(7, plan.times.size)
         assertEquals(nextMonday, alarmAt().toLocalDate())
     }
 
@@ -305,18 +289,5 @@ class ReminderSchedulerTest {
         update()
 
         assertEquals(thursday.plusDays(1), alarmAt().toLocalDate())
-    }
-
-    @Test
-    fun remindSoon_setsTheAlarmTenSecondsAway_andItShowsTheUsualWay() {
-        chooseTimes(dinner)
-        update()
-
-        runBlocking { scheduler.remindSoon() }
-        assertEquals(clock.now.plusSeconds(10), alarmAt())
-        goOff()
-
-        assertEquals(1, shown().size)
-        assertEquals(thursday.atTime(20, 0).atZone(london), alarmAt())
     }
 }

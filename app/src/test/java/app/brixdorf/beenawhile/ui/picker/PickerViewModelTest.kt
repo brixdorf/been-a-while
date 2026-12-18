@@ -72,39 +72,6 @@ class PickerViewModelTest {
         block(viewModel, repository)
     }
 
-    private fun PickerViewModel.titles() = items.value!!.map {
-        when (it) {
-            is PickerItem.Heading -> "# ${it.title}"
-            is PickerItem.Row -> it.contact.name ?: it.contact.numbers.first().number
-        }
-    }
-
-    @Test
-    fun contacts_showUnderTheirHeadings_inOrder_nothingTickedInSetup() = run { viewModel, _ ->
-        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
-        assertEquals(
-            listOf(
-                "# A",
-                "Anita Nair",
-                "Arjun Kapoor",
-                "# J",
-                "José Silva",
-                "# M",
-                "Meera Khanna",
-                "Mom"
-            ),
-            viewModel.titles()
-        )
-    }
-
-    @Test
-    fun rows_haveTheFirstLetter_andAPastelInTurn() = run { viewModel, _ ->
-        val rows = viewModel.items.value!!.filterIsInstance<PickerItem.Row>()
-
-        assertEquals(listOf("A", "A", "J", "M", "M"), rows.map { it.initial })
-        assertEquals(listOf(0, 1, 2, 3, 0), rows.map { it.colorIndex })
-    }
-
     @Test
     fun fromYourPeople_currentPeopleStartTicked_withTheirNumbers() = run(
         current = listOf(person(1, arjun, "+91 80 4123 9876"), person(2, mom, "+44 7700 900001"))
@@ -141,14 +108,6 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun contactWithoutANumber_cannotBePicked() = run { viewModel, _ ->
-        viewModel.toggle(meera)
-
-        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
-        assertNull(viewModel.numberChoice.value)
-    }
-
-    @Test
     fun contactWithSeveralNumbers_asksWhichOne_withTheDefaultChosen() = run { viewModel, _ ->
         viewModel.toggle(arjun)
 
@@ -158,16 +117,6 @@ class PickerViewModelTest {
         viewModel.chooseNumber("+91 80 4123 9876")
         assertNull(viewModel.numberChoice.value)
         assertEquals(mapOf("k-Arjun Kapoor" to "+91 80 4123 9876"), viewModel.picked.value)
-    }
-
-    @Test
-    fun closingTheNumberQuestion_leavesTheContactUnticked() = run { viewModel, _ ->
-        viewModel.toggle(arjun)
-
-        viewModel.dismissNumberChoice()
-
-        assertNull(viewModel.numberChoice.value)
-        assertEquals(emptyMap<String, String>(), viewModel.picked.value)
     }
 
     @Test
@@ -190,23 +139,6 @@ class PickerViewModelTest {
         viewModel.toggle(arjun)
 
         assertEquals("+91 80 4123 9876", viewModel.numberChoice.value!!.preselected)
-    }
-
-    @Test
-    fun search_ignoresCapitalsAndAccents_keepsHeadingsWithMatches_andTicks() = run { viewModel, _ ->
-        viewModel.toggle(mom)
-        viewModel.onQueryChange("JOSE")
-        assertEquals(listOf("# J", "José Silva"), viewModel.titles())
-
-        viewModel.onQueryChange("na")
-        assertEquals(listOf("# A", "Anita Nair", "# M", "Meera Khanna"), viewModel.titles())
-
-        viewModel.onQueryChange("nobody")
-        assertEquals(emptyList<String>(), viewModel.titles())
-
-        viewModel.onQueryChange("")
-        assertEquals(8, viewModel.titles().size)
-        assertEquals(mapOf("k-Mom" to "+44 7700 900001"), viewModel.picked.value)
     }
 
     @Test

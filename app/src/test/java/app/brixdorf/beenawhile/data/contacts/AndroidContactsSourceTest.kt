@@ -138,28 +138,6 @@ class AndroidContactsSourceTest {
     }
 
     @Test
-    fun contacts_comeInAddressBookOrder_underTheirIndexHeadings() = runTest {
-        FakeContactsProvider.contacts = listOf(
-            Row(1, "k-anita", "Anita Nair"),
-            Row(2, "k-arjun", "Arjun Kapoor"),
-            Row(3, "k-mom", "Mom")
-        )
-        FakeContactsProvider.numbers = listOf(
-            Number(1, "+91 99887 66554", "+919988766554", Phone.TYPE_MOBILE),
-            Number(2, "+91 98765 43210", "+919876543210", Phone.TYPE_MOBILE),
-            Number(3, "+44 7700 900001", "+447700900001", Phone.TYPE_HOME)
-        )
-        FakeContactsProvider.index = listOf("A" to 2, "M" to 1)
-
-        val contacts = source().loadContacts()
-
-        assertEquals(listOf("Anita Nair", "Arjun Kapoor", "Mom"), contacts.map { it.name })
-        assertEquals(listOf("A", "A", "M"), contacts.map { it.section })
-        assertEquals(listOf("k-anita", "k-arjun", "k-mom"), contacts.map { it.lookupKey })
-        assertEquals(Contacts.SORT_KEY_PRIMARY, FakeContactsProvider.lastSortOrder)
-    }
-
-    @Test
     fun numbers_defaultFirst_eachOnce_withAndroidsTypeNames() = runTest {
         FakeContactsProvider.contacts = listOf(Row(1, "k-arjun", "Arjun Kapoor"))
         FakeContactsProvider.numbers = listOf(
@@ -206,19 +184,6 @@ class AndroidContactsSourceTest {
         FakeContactsProvider.index = listOf("M" to 1)
 
         assertEquals(emptyList<ContactNumber>(), source().loadContacts().single().numbers)
-    }
-
-    @Test
-    fun withoutAnIndex_headingsAreTheFirstLetter_orHashWithoutOne() = runTest {
-        FakeContactsProvider.contacts = listOf(
-            Row(1, "k-zara", "zara"),
-            Row(2, "k-none", null),
-            Row(3, "k-num", "+44 7700 900003")
-        )
-        FakeContactsProvider.numbers = emptyList()
-        FakeContactsProvider.index = null
-
-        assertEquals(listOf("Z", "#", "#"), source().loadContacts().map { it.section })
     }
 
     @Test

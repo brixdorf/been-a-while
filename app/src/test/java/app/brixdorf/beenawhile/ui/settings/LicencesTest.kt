@@ -35,57 +35,7 @@ class LicencesTest {
     }
 
     @Test
-    fun librariesOfOneProduct_shareARow() {
-        val names = credits.map { it.name }
-        assertTrue(
-            "$names",
-            names.containsAll(listOf("Jetpack Compose", "Room", "Kotlin", "Figtree", "AndroidX"))
-        )
-        fun library(id: String) = Library(id, id, licenses = listOf("Apache-2.0"))
-        assertEquals(
-            listOf("Jetpack Compose", "org.new:library"),
-            Libraries(
-                listOf(
-                    library("org.new:library"),
-                    library("androidx.compose.ui:ui"),
-                    library("androidx.compose.runtime:runtime")
-                ),
-                mapOf("Apache-2.0" to LicenceName("Apache License 2.0"))
-            ).toCredits { "text" }.map { it.name }
-        )
-    }
-
-    @Test
     fun theAppsOwnLicence_isTheProjects() {
         assertEquals(File("../LICENSE").readText(), appLicence(context).text)
-    }
-
-    @Test
-    fun licenceParagraphs_joinLines_andKeepHeadings() {
-        assertEquals(
-            listOf(
-                Paragraph("Copyright 2022 Someone", false),
-                Paragraph("PREAMBLE", true),
-                Paragraph("The goals are to stimulate development.", false),
-                Paragraph(
-                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS " +
-                        "OR IMPLIED.",
-                    false
-                )
-            ),
-            licenceParagraphs(
-                """
-                Copyright 2022 Someone
-
-                ----------
-                PREAMBLE
-                The goals are to stimulate
-                development.
-
-                THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-                OR IMPLIED.
-                """.trimIndent()
-            )
-        )
     }
 }

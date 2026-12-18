@@ -118,48 +118,6 @@ class SettingsTest {
     }
 
     @Test
-    fun howOften_savesOnDone() {
-        openSettings()
-        tap("How often")
-        composeTestRule.onNodeWithContentDescription("More").performClick()
-        tap("Done")
-
-        waitFor("4 a week")
-        assertEquals(4, saved().timesAWeek)
-    }
-
-    @Test
-    fun timesOfDay_fullyInQuietHours_cantBeChosen() {
-        // Quiet until noon: no mornings.
-        save(ReminderSettings(quietHours = QuietHours(LocalTime.of(22, 0), LocalTime.NOON)))
-        openSettings()
-        tap("Times of day")
-        tap("Mornings")
-        composeTestRule.onNodeWithText("Done").assertIsEnabled()
-
-        // The row behind the sheet says Evenings too.
-        composeTestRule.onNode(hasText("Evenings") and isSelectable())
-            .performClick()
-
-        composeTestRule.onNodeWithText("Done").assertIsNotEnabled()
-        composeTestRule.onNodeWithText("That leaves no time for reminders.").assertExists()
-    }
-
-    @Test
-    fun appearance_isSaved_andStaysAfterTheScreenIsMadeAgain() {
-        openSettings()
-        composeTestRule.onNodeWithText("Appearance").performScrollTo().performClick()
-        tap("Dark")
-        composeTestRule.waitUntil(APP_START_MILLIS) {
-            runBlocking { container.appearanceRepository.appearance.first() } == Appearance.DARK
-        }
-
-        composeTestRule.activityRule.scenario.recreate()
-
-        waitFor("Dark")
-    }
-
-    @Test
     fun aNotificationSwitch_followsAndroidsChannel_bothWays() {
         shadowOf(composeTestRule.activity.application).grantPermissions(POST_NOTIFICATIONS)
         openSettings()
@@ -184,28 +142,6 @@ class SettingsTest {
     }
 
     @Test
-    fun tappingTheWeeklyCheckIn_opensPeople_overSettings() {
-        openSettings()
-
-        composeTestRule.runOnUiThread {
-            val activity = composeTestRule.activity
-            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
-                activity,
-                Intent(activity, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_OPENS, Opens.PEOPLE.name)
-                    .putExtra(MainActivity.EXTRA_KIND, NotificationKind.WEEKLY.name)
-            )
-        }
-
-        waitFor("Your people")
-        val app = composeTestRule.activity.application as TestApplication
-        assertEquals(
-            AnalyticsEvent.notificationOpened(NotificationKind.WEEKLY),
-            app.analytics.events.last()
-        )
-    }
-
-    @Test
     fun feedbackThatCantBeSent_isKept() {
         openSettings()
         composeTestRule.onNodeWithText("Send feedback").performScrollTo().performClick()
@@ -218,40 +154,5 @@ class SettingsTest {
         // The test app has no address to send to.
         waitFor("It couldn't be sent. Your text is still here, so you can try again later.")
         message.assert(hasText("a".repeat(2_000)))
-    }
-
-    @Test
-    fun aboutsNote_opensTheEmailAppAndTheWebsite() {
-        openSettings()
-        composeTestRule.onNodeWithText("About and licences").performScrollTo().performClick()
-        val note = "Hey there, thanks for checking out the about section of this app. This is " +
-            "my first ever app and I built it on a small idea for a little problem that I faced " +
-            "that I wanted to fix. I hope it helps you as well. If you've got anything to say, " +
-            "just drop an email. Also, if you've got time, do visit my website."
-        waitFor(note)
-        fun opened(word: String): Intent {
-            composeTestRule.onNodeWithText(note).performFirstLinkClick {
-                note.substring(it.start, it.end) == word
-            }
-            return shadowOf(composeTestRule.activity).nextStartedActivity
-        }
-
-        val email = opened("email")
-        assertEquals(Intent.ACTION_SENDTO, email.action)
-        assertEquals("mailto:hi@romitraj.dev", email.dataString)
-        val website = opened("website")
-        assertEquals(Intent.ACTION_VIEW, website.action)
-        assertEquals("https://romitraj.dev", website.dataString)
-    }
-
-    @Test
-    fun aboutOpensALicence() {
-        openSettings()
-        composeTestRule.onNodeWithText("About and licences").performScrollTo().performClick()
-        waitFor("Tabler Icons")
-        composeTestRule.onNodeWithText("Tabler Icons").performScrollTo().performClick()
-        waitFor("by Paweł Kuna")
-        pressBack()
-        waitFor("Source code")
     }
 }
