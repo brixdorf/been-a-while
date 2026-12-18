@@ -21,8 +21,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.data.Note
+import app.brixdorf.beenawhile.data.NoteKind
+import app.brixdorf.beenawhile.data.TimeAgo
 import app.brixdorf.beenawhile.ui.people.PersonRow
-import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.After
 import org.junit.Assert.assertEquals

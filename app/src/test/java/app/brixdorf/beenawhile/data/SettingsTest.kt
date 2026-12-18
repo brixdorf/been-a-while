@@ -6,8 +6,8 @@ package app.brixdorf.beenawhile.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import app.brixdorf.beenawhile.data.NudgesTold
 import app.brixdorf.beenawhile.reminders.ChosenTime
-import app.brixdorf.beenawhile.reminders.NudgesTold
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle

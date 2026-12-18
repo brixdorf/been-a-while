@@ -18,6 +18,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.brixdorf.beenawhile.MainActivity
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.GapShown
+import app.brixdorf.beenawhile.data.Nudge
+import app.brixdorf.beenawhile.data.gapShown
 
 /**
  * The kinds of notification (spec screens 61 and 62). Each is its own Android channel, so it

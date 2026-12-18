@@ -6,6 +6,7 @@ package app.brixdorf.beenawhile.reminders
 import app.brixdorf.beenawhile.data.NotificationRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.startDay
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -18,9 +19,14 @@ class ShareAsk(
     private val clock: Clock
 ) {
     suspend fun due(): Boolean {
-        val started = setupRepository.startedAt.first() ?: peopleRepository.firstAddedAt()
+        val started = startDay(
+            setupRepository.startedAt.first(),
+            peopleRepository.firstAddedAt(),
+            peopleRepository.observeReachOuts().first().firstOrNull()?.at,
+            clock.zone
+        )
         return !repository.shareNever() && shareDue(
-            started?.atZone(clock.zone)?.toLocalDate(),
+            started,
             repository.shareAskedOn(),
             LocalDate.now(clock)
         )
@@ -29,3 +35,9 @@ class ShareAsk(
     /** Asked just now, or shared without being asked: the next ask is 30 days away. */
     suspend fun asked() = repository.saveShareAskedOn(LocalDate.now(clock))
 }
+
+/** Never in the first week, and at most once every 30 days. */
+fun shareDue(started: LocalDate?, askedOn: LocalDate?, today: LocalDate): Boolean =
+    started != null &&
+        started.plusDays(7) <= today &&
+        (askedOn == null || askedOn.plusDays(30) <= today)

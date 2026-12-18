@@ -87,6 +87,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.DayPart
+import app.brixdorf.beenawhile.data.UsualTime
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.ListCard
 import app.brixdorf.beenawhile.ui.components.PenWriting

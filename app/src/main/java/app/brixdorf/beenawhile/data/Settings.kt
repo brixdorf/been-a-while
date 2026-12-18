@@ -12,8 +12,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.brixdorf.beenawhile.data.NudgesTold
 import app.brixdorf.beenawhile.reminders.ChosenTime
-import app.brixdorf.beenawhile.reminders.NudgesTold
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle

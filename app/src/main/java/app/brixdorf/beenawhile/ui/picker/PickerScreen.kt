@@ -71,6 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
+import app.brixdorf.beenawhile.data.shortName
 import app.brixdorf.beenawhile.ui.components.Avatar
 import app.brixdorf.beenawhile.ui.components.CountText
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -129,8 +130,7 @@ fun PickerScreen(
     var closing by remember { mutableStateOf<NumberChoice?>(null) }
     (numberChoice ?: closing)?.let { choice ->
         val contact = choice.contact
-        val shortName = contact.name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() }
-            ?: contact.numbers.first().number
+        val shortName = shortName(contact.name, contact.numbers.first().number)
         NumberSheet(
             title = stringResource(R.string.number_title, shortName),
             numbers = contact.numbers,

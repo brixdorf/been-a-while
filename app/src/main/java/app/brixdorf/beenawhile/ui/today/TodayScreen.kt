@@ -95,7 +95,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.Note
+import app.brixdorf.beenawhile.data.NoteKind
 import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.data.TimeAgo
 import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
@@ -112,7 +115,6 @@ import app.brixdorf.beenawhile.ui.components.foldOut
 import app.brixdorf.beenawhile.ui.components.wideEnoughForACircle
 import app.brixdorf.beenawhile.ui.isDebuggable
 import app.brixdorf.beenawhile.ui.people.PersonRow
-import app.brixdorf.beenawhile.ui.people.TimeAgo
 import app.brixdorf.beenawhile.ui.people.keepHyphensTogether
 import app.brixdorf.beenawhile.ui.people.timeSinceText
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme

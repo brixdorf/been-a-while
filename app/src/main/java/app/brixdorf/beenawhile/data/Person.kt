@@ -50,3 +50,7 @@ data class Person(
         ReachOutMethod.WHATSAPP -> whatsAppNumber ?: phoneNumber
     }
 }
+
+/** The first word of [name], or [number] when there is no name. */
+fun shortName(name: String?, number: String): String =
+    name?.trim()?.substringBefore(' ')?.takeIf { it.isNotEmpty() } ?: number

@@ -8,12 +8,13 @@ import androidx.lifecycle.viewModelScope
 import app.brixdorf.beenawhile.Analytics
 import app.brixdorf.beenawhile.AnalyticsEvent
 import app.brixdorf.beenawhile.data.MilestoneRepository
+import app.brixdorf.beenawhile.data.Note
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
-import app.brixdorf.beenawhile.ui.stats.milestoneAt
+import app.brixdorf.beenawhile.data.milestoneAt
 import java.time.Clock
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -148,19 +149,13 @@ abstract class ReachOutViewModel(
         reachOut: ReachOut,
         reachOuts: List<ReachOut>,
         people: List<Person>
-    ): Note {
-        val notes = notesFor(
-            reachOut,
-            reachOuts,
-            onList = people.map { it.id }.toSet(),
-            zone = clock.zone,
-            firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
-        )
-        val kind = noteRepository.kindFor(reachOut.id) { last ->
-            chooseNote(notes, last?.let(NoteKind::valueOf), random).kind.name
-        }
-        // A note kept from earlier today whose rule no longer passes, as after someone was
-        // removed, becomes the thanks note.
-        return notes.find { it.kind.name == kind } ?: Note(NoteKind.THANKS)
-    }
+    ): Note = app.brixdorf.beenawhile.data.noteFor(
+        reachOut,
+        reachOuts,
+        onList = people.map { it.id }.toSet(),
+        zone = clock.zone,
+        firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
+        notes = noteRepository,
+        random = random
+    )
 }

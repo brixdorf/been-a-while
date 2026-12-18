@@ -13,6 +13,7 @@ import app.brixdorf.beenawhile.Analytics
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.data.MilestoneRepository
+import app.brixdorf.beenawhile.data.Note
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.ReachOutMethod
@@ -20,11 +21,10 @@ import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.contacts.Relink
+import app.brixdorf.beenawhile.data.longestGap
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import app.brixdorf.beenawhile.ui.people.toRow
 import app.brixdorf.beenawhile.ui.setup.mayReadContacts
-import app.brixdorf.beenawhile.ui.stats.longestGap
-import app.brixdorf.beenawhile.ui.today.Note
 import app.brixdorf.beenawhile.ui.today.ReachOutViewModel
 import java.time.Clock
 import java.time.LocalDate

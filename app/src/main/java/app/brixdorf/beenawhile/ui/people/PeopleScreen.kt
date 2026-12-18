@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.brixdorf.beenawhile.R
+import app.brixdorf.beenawhile.data.TimeAgo
 import app.brixdorf.beenawhile.ui.components.AddMoreCard
 import app.brixdorf.beenawhile.ui.components.AppSheet
 import app.brixdorf.beenawhile.ui.components.Avatar

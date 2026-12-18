@@ -11,6 +11,7 @@ import app.brixdorf.beenawhile.Analytics
 import app.brixdorf.beenawhile.AnalyticsEvent
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.MilestoneRepository
+import app.brixdorf.beenawhile.data.Note
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person

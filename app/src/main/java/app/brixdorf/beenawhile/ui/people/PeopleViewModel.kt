@@ -11,6 +11,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.TimeAgo
+import app.brixdorf.beenawhile.data.shortName
+import app.brixdorf.beenawhile.data.timeAgo
 import app.brixdorf.beenawhile.ui.components.colorIndexOf
 import app.brixdorf.beenawhile.ui.components.initialOf
 import java.time.Clock
@@ -68,7 +71,7 @@ fun Person.toRow(today: LocalDate, zone: ZoneId): PersonRow {
     return PersonRow(
         id = id,
         displayName = displayName,
-        shortName = name?.substringBefore(' ') ?: phoneNumber,
+        shortName = shortName(name, phoneNumber),
         initial = initialOf(name),
         colorIndex = colorIndexOf(id),
         reachOutCount = reachOutCount,

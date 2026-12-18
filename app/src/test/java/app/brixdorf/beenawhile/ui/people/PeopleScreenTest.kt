@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.brixdorf.beenawhile.data.TimeAgo
 import app.brixdorf.beenawhile.ui.theme.BeenAWhileTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

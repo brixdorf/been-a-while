@@ -13,9 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.brixdorf.beenawhile.BeenAWhileApplication
+import app.brixdorf.beenawhile.data.Nudge
 import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
-import app.brixdorf.beenawhile.reminders.Nudge
 import app.brixdorf.beenawhile.ui.openChannelSettings
 import app.brixdorf.beenawhile.ui.rememberTurnOnNotifications
 import kotlinx.coroutines.launch

@@ -22,11 +22,14 @@ import app.brixdorf.beenawhile.data.testPeople
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -194,5 +197,45 @@ class DailyCheckTest {
         assertEquals(listOf(gap), texts())
         update()
         assertEquals(1, texts().size)
+    }
+}
+
+class DailyCheckTimesTest {
+    private val zone = ZoneId.of("Asia/Kolkata")
+
+    // A Monday.
+    private val today = LocalDate.of(2026, 12, 14)
+
+    @Test
+    fun share_neverInTheFirstWeek_thenEvery30Days() {
+        assertFalse(shareDue(null, null, today))
+        assertFalse(shareDue(today.minusDays(6), null, today))
+        assertTrue(shareDue(today.minusDays(7), null, today))
+        assertFalse(shareDue(today.minusDays(90), today.minusDays(29), today))
+        assertTrue(shareDue(today.minusDays(90), today.minusDays(30), today))
+    }
+
+    @Test
+    fun dailyCheck_isAt11_orAt10OnSundays_orWhenQuietHoursEnd() {
+        val night = QuietHours()
+        assertEquals(LocalTime.of(11, 0), dailyCheck(today, night))
+        assertEquals(LocalTime.of(10, 0), dailyCheck(today.minusDays(1), night))
+        val late = QuietHours(LocalTime.of(23, 0), LocalTime.of(10, 30))
+        assertEquals(LocalTime.of(11, 0), dailyCheck(today, late))
+        assertEquals(LocalTime.of(10, 30), dailyCheck(today.minusDays(1), late))
+        // Quiet nearly all day: the one hour left.
+        val most = QuietHours(LocalTime.of(10, 0), LocalTime.of(9, 0))
+        assertEquals(LocalTime.of(9, 0), dailyCheck(today, most))
+    }
+
+    @Test
+    fun nextAndLatestDailyCheck_areEitherSideOfNow() {
+        val quiet = QuietHours()
+        val at11 = today.atTime(11, 0).atZone(zone)
+        assertEquals(today.plusDays(1).atTime(11, 0).atZone(zone), nextDailyCheck(at11, quiet))
+        assertEquals(at11, latestDailyCheck(at11, quiet))
+        val before = at11.minusMinutes(1)
+        assertEquals(at11, nextDailyCheck(before, quiet))
+        assertEquals(today.minusDays(1).atTime(10, 0).atZone(zone), latestDailyCheck(before, quiet))
     }
 }
