@@ -7,5 +7,5 @@ package app.brixdorf.beenawhile
 class TestApplication : BeenAWhileApplication() {
     val analytics = FakeAnalytics()
 
-    override fun createContainer() = AppContainer(this, analytics)
+    override fun createContainer() = AppContainer(this, analytics, feedbackAddress = "")
 }

@@ -29,8 +29,8 @@ const val WEBSITE_URL = "https://romitraj.dev"
 /** The full privacy policy: the source code's page until the website is ready. */
 const val PRIVACY_POLICY_URL = SOURCE_CODE_URL
 
-/** Where feedback is sent (HTTPS): empty until the server is ready, so nothing can be sent. */
-const val FEEDBACK_URL = ""
+/** Where feedback is sent (HTTPS): Romit's own feedback server. */
+const val FEEDBACK_URL = "https://app-feedback.romitraj.dev/been-a-while"
 
 /** Opens a web page in the browser. */
 fun Context.openPage(url: String) = open(Intent(Intent.ACTION_VIEW, url.toUri()))

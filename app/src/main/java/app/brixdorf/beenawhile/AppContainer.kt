@@ -50,7 +50,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
-class AppContainer(context: Context, analytics: Analytics? = null) {
+class AppContainer(
+    context: Context,
+    analytics: Analytics? = null,
+    feedbackAddress: String = FEEDBACK_URL
+) {
     val clock: Clock = PhoneClock
 
     /** For work that outlives any screen, such as a reminder alarm going off. */
@@ -71,7 +75,8 @@ class AppContainer(context: Context, analytics: Analytics? = null) {
     private val settings =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 
-    val feedback = FeedbackSender(FEEDBACK_URL, context.appVersion())
+    /** Tests pass an empty address, so they send nothing. */
+    val feedback = FeedbackSender(feedbackAddress, context.appVersion())
 
     val setupRepository: SetupRepository = DataStoreSetupRepository(settings)
 

@@ -215,7 +215,7 @@ class SettingsTest {
         message.performTextInput("a".repeat(2_001))
         composeTestRule.onNodeWithText("2,000 of 2,000").assertExists()
         composeTestRule.onNodeWithText("Send").performScrollTo().performClick()
-        // There is no address to send to yet.
+        // The test app has no address to send to.
         waitFor("It couldn't be sent. Your text is still here, so you can try again later.")
         message.assert(hasText("a".repeat(2_000)))
     }
