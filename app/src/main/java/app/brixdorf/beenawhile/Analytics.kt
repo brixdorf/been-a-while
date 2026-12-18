@@ -12,6 +12,8 @@ import com.aptabase.InitOptions
 import com.aptabase.TrackingMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -61,13 +63,27 @@ fun interface Analytics {
 }
 
 /**
- * Sends to Romit's own Aptabase server, and the only place that uses Aptabase. Everything
- * happens in the background; offline, or with the server down, an event is simply lost.
+ * Passes events on to [to] while [on], in the background and in order; while off, [to] is
+ * never used, so Aptabase is not even started.
  */
-class AptabaseAnalytics(context: Context, private val scope: CoroutineScope) : Analytics {
+class SwitchedAnalytics(
+    private val on: Flow<Boolean>,
+    private val to: Analytics,
+    private val scope: CoroutineScope
+) : Analytics {
     // One at a time, so events go in order.
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
 
+    override fun track(event: AnalyticsEvent) {
+        scope.launch(dispatcher) { if (on.first()) to.track(event) }
+    }
+}
+
+/**
+ * Sends to Romit's own Aptabase server, and the only place that uses Aptabase. Offline, or
+ * with the server down, an event is simply lost.
+ */
+class AptabaseAnalytics(context: Context) : Analytics {
     private val aptabase by lazy {
         // Aptabase's own check would count the benchmark build as a release.
         val release = BuildConfig.BUILD_TYPE == "release"
@@ -83,7 +99,5 @@ class AptabaseAnalytics(context: Context, private val scope: CoroutineScope) : A
         }
     }
 
-    override fun track(event: AnalyticsEvent) {
-        scope.launch(dispatcher) { aptabase.trackEvent(event.name, event.props) }
-    }
+    override fun track(event: AnalyticsEvent) = aptabase.trackEvent(event.name, event.props)
 }

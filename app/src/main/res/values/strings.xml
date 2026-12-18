@@ -482,6 +482,8 @@
     <!-- Spec screens 55 to 58 -->
     <string name="settings_data">Your data</string>
     <string name="backup_title">Backup and restore</string>
+    <string name="settings_analytics">Help improve the app</string>
+    <string name="settings_analytics_body">Sends anonymous counts of what gets used. No names, numbers or notes.</string>
     <!-- No app can tell whether Android\'s backup is on, so this only says what it does. -->
     <string name="backup_android_title">Android\'s own backup</string>
     <string name="backup_android_body">If backup is on in your phone\'s settings, Android saves this app\'s data to your Google account, about once a day, on Wi-Fi.</string>

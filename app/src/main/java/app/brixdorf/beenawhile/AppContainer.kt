@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.brixdorf.beenawhile.data.AnalyticsRepository
 import app.brixdorf.beenawhile.data.AppearanceRepository
 import app.brixdorf.beenawhile.data.FeedbackSender
 import app.brixdorf.beenawhile.data.MilestoneRepository
@@ -56,9 +57,6 @@ class AppContainer(
     /** For work that outlives any screen, such as a reminder alarm going off. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Tests bring their own, so they send nothing. */
-    val analytics = analytics ?: AptabaseAnalytics(context, appScope)
-
     val database: BeenAWhileDatabase = Room.databaseBuilder(
         context,
         BeenAWhileDatabase::class.java,
@@ -85,6 +83,12 @@ class AppContainer(
     val appearanceRepository = AppearanceRepository(settings)
 
     val notificationRepository = NotificationRepository(settings)
+
+    val analyticsRepository = AnalyticsRepository(settings)
+
+    /** Tests bring their own, so they send nothing. */
+    val analytics =
+        analytics ?: SwitchedAnalytics(analyticsRepository.on, AptabaseAnalytics(context), appScope)
 
     val reminders = ReminderScheduler(context, reminderRepository, setupRepository, clock)
 

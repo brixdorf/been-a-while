@@ -139,6 +139,7 @@ fun SettingsRoute(
                         }
                     }
                 },
+                onAnalytics = viewModel::saveAnalytics,
                 onAppearance = {
                     viewModel.save(it)
                     it.apply(context.getSystemService(UiModeManager::class.java))
@@ -180,6 +181,7 @@ fun SettingsScreen(
     onAppearance: (Appearance) -> Unit,
     onShare: () -> Unit,
     links: SettingsLinks,
+    onAnalytics: (Boolean) -> Unit = {},
     /** The kinds that are on, and turning one on or off. */
     notifications: Set<NotificationKind> = NotificationKind.entries.toSet(),
     onNotification: (NotificationKind, on: Boolean) -> Unit = { _, _ -> },
@@ -295,6 +297,15 @@ fun SettingsScreen(
                 extra.mint,
                 stringResource(R.string.backup_title),
                 onClick = links.backup
+            )
+            RowDivider()
+            SwitchRow(
+                R.drawable.ic_chart_line,
+                extra.butter,
+                stringResource(R.string.settings_analytics),
+                state.analytics,
+                onClick = { onAnalytics(!state.analytics) },
+                detail = stringResource(R.string.settings_analytics_body)
             )
         }
         SettingsGroup(stringResource(R.string.settings_about)) {

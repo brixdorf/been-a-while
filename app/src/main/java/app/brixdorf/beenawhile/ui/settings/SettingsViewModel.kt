@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.brixdorf.beenawhile.BeenAWhileApplication
+import app.brixdorf.beenawhile.data.AnalyticsRepository
 import app.brixdorf.beenawhile.data.Appearance
 import app.brixdorf.beenawhile.data.AppearanceRepository
 import app.brixdorf.beenawhile.data.ReminderRepository
@@ -19,18 +20,25 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class SettingsState(val reminders: ReminderSettings, val appearance: Appearance)
+data class SettingsState(
+    val reminders: ReminderSettings,
+    val appearance: Appearance,
+    /** "Help improve the app" is on. */
+    val analytics: Boolean
+)
 
 /** Spec screens 42 to 52. [saveReminders] saves reminder settings and sets their alarms. */
 class SettingsViewModel(
     private val reminderRepository: ReminderRepository,
     private val appearanceRepository: AppearanceRepository,
+    private val analyticsRepository: AnalyticsRepository,
     private val saveReminders: suspend (ReminderSettings) -> Unit
 ) : ViewModel() {
     /** Null until the saved settings have loaded. */
     val state: StateFlow<SettingsState?> = combine(
         reminderRepository.settings,
         appearanceRepository.appearance,
+        analyticsRepository.on,
         ::SettingsState
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -44,6 +52,10 @@ class SettingsViewModel(
         viewModelScope.launch { appearanceRepository.save(appearance) }
     }
 
+    fun saveAnalytics(on: Boolean) {
+        viewModelScope.launch { analyticsRepository.save(on) }
+    }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
@@ -51,6 +63,7 @@ class SettingsViewModel(
                 SettingsViewModel(
                     container.reminderRepository,
                     container.appearanceRepository,
+                    container.analyticsRepository,
                     container::saveReminders
                 )
             }

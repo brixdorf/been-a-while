@@ -321,3 +321,14 @@ class AppearanceRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[key] = appearance.name }
     }
 }
+
+/** Whether anonymous counts are sent ("Help improve the app"); on unless turned off. */
+class AnalyticsRepository(private val dataStore: DataStore<Preferences>) {
+    private val key = booleanPreferencesKey("analytics_on")
+
+    val on: Flow<Boolean> = dataStore.data.map { it[key] != false }
+
+    suspend fun save(on: Boolean) {
+        dataStore.edit { it[key] = on }
+    }
+}

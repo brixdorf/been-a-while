@@ -150,7 +150,7 @@ fun IconTile(@DrawableRes icon: Int, color: Color) {
 
 /**
  * A row: its icon, its [name] with [value] beside it (under it at large font sizes, where both
- * don't fit on a line), and [end].
+ * don't fit on a line) or [detail] under it, and [end].
  */
 @Composable
 fun SettingsRow(
@@ -159,6 +159,7 @@ fun SettingsRow(
     name: String,
     modifier: Modifier = Modifier,
     value: String? = null,
+    detail: String? = null,
     end: @Composable RowScope.() -> Unit
 ) {
     val valueUnder = LocalDensity.current.fontScale >= 1.5f
@@ -171,7 +172,16 @@ fun SettingsRow(
         horizontalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         IconTile(icon, color)
-        if (valueUnder) {
+        if (detail != null) {
+            Column(Modifier.weight(1f)) {
+                RowName(name)
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (valueUnder) {
             Column(Modifier.weight(1f)) {
                 RowName(name)
                 if (value != null) RowValue(value)
@@ -231,7 +241,7 @@ fun Chevron() {
     )
 }
 
-/** A row that is a switch. [onLongClick]: for testing, on the debug app. */
+/** A row that is a switch, with [detail] under its name. [onLongClick]: for testing, on the debug app. */
 @Composable
 fun SwitchRow(
     @DrawableRes icon: Int,
@@ -239,7 +249,8 @@ fun SwitchRow(
     name: String,
     on: Boolean,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    detail: String? = null
 ) {
     SettingsRow(
         icon,
@@ -247,7 +258,8 @@ fun SwitchRow(
         name,
         Modifier
             .combinedClickable(role = Role.Switch, onLongClick = onLongClick, onClick = onClick)
-            .semantics { toggleableState = ToggleableState(on) }
+            .semantics { toggleableState = ToggleableState(on) },
+        detail = detail
     ) {
         RowSwitch(on)
     }

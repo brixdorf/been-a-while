@@ -316,7 +316,7 @@ abstract class ScreenshotTest(private val mode: String) {
     @Test
     fun settings() = capture("settings") {
         SettingsScreen(
-            state = SettingsState(ReminderSettings(), Appearance.SYSTEM),
+            state = SettingsState(ReminderSettings(), Appearance.SYSTEM, analytics = true),
             version = "1.0.0",
             onBack = {},
             onReminders = {},
