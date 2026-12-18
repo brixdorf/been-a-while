@@ -10,11 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.brixdorf.beenawhile.BeenAWhileApplication
 import app.brixdorf.beenawhile.R
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.ui.components.InkButton
@@ -35,7 +33,6 @@ fun YourTimesRoute(
     onBack: () -> Unit,
     viewModel: RemindersViewModel = viewModel(factory = RemindersViewModel.factory(switching))
 ) {
-    val container = (LocalContext.current.applicationContext as BeenAWhileApplication).container
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val exactAsk = rememberExactAsk(onNext = onBack)
@@ -48,7 +45,6 @@ fun YourTimesRoute(
             onSave = {
                 scope.launch {
                     viewModel.save().join()
-                    container.appScope.launch { container.updateAlarms() }
                     exactAsk.askOrGoOn(it.settings)
                 }
             }

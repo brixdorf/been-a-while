@@ -31,7 +31,7 @@ class RemindersViewModelTest {
 
     private val repository = ReminderRepository(MemorySettings())
 
-    private fun viewModel() = RemindersViewModel(repository)
+    private fun viewModel() = RemindersViewModel(repository, repository::save)
 
     private val RemindersViewModel.settings get() = state.value!!.settings
 
@@ -120,7 +120,7 @@ class RemindersViewModelTest {
     @Test
     fun switchingToIChoose_startsWithTheSuggestions_onlyTheFirstTime() {
         runBlocking { repository.save(ReminderSettings(timesAWeek = 5, chosenTimes = emptyList())) }
-        val first = RemindersViewModel(repository, switching = true)
+        val first = RemindersViewModel(repository, repository::save, switching = true)
         assertEquals(true, first.state.value!!.suggested)
         assertEquals(listOf(weekdayEvenings, saturday, sunday), first.settings.chosenTimes)
         assertEquals(ReminderStyle.SURPRISE, repository.settings.now().style)
@@ -128,7 +128,7 @@ class RemindersViewModelTest {
         first.delete(saturday)
         first.save()
         runBlocking { repository.save(repository.settings.now().asSurprise()) }
-        val again = RemindersViewModel(repository, switching = true)
+        val again = RemindersViewModel(repository, repository::save, switching = true)
 
         assertEquals(false, again.state.value!!.suggested)
         assertEquals(first.settings, again.settings)

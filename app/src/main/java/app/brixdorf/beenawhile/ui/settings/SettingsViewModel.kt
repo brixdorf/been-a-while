@@ -21,11 +21,11 @@ import kotlinx.coroutines.launch
 
 data class SettingsState(val reminders: ReminderSettings, val appearance: Appearance)
 
-/** Spec screens 42 to 52. [updateReminders] sets the next reminder again after a change. */
+/** Spec screens 42 to 52. [saveReminders] saves reminder settings and sets their alarms. */
 class SettingsViewModel(
     private val reminderRepository: ReminderRepository,
     private val appearanceRepository: AppearanceRepository,
-    private val updateReminders: () -> Unit
+    private val saveReminders: suspend (ReminderSettings) -> Unit
 ) : ViewModel() {
     /** Null until the saved settings have loaded. */
     val state: StateFlow<SettingsState?> = combine(
@@ -37,10 +37,7 @@ class SettingsViewModel(
     /** Saves [settings]; unchanged ones leave this week's surprise reminders as they are. */
     fun save(settings: ReminderSettings) {
         if (settings == state.value?.reminders) return
-        viewModelScope.launch {
-            reminderRepository.save(settings)
-            updateReminders()
-        }
+        viewModelScope.launch { saveReminders(settings) }
     }
 
     fun save(appearance: Appearance) {
@@ -54,9 +51,7 @@ class SettingsViewModel(
                 SettingsViewModel(
                     container.reminderRepository,
                     container.appearanceRepository,
-                    updateReminders = {
-                        container.appScope.launch { container.updateAlarms() }
-                    }
+                    container::saveReminders
                 )
             }
         }

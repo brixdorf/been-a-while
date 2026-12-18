@@ -31,6 +31,7 @@ import app.brixdorf.beenawhile.reminders.NotificationKind
 import app.brixdorf.beenawhile.reminders.Notifications
 import app.brixdorf.beenawhile.reminders.ReminderReceiver
 import app.brixdorf.beenawhile.reminders.ReminderScheduler
+import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ShareAsk
 import app.brixdorf.beenawhile.ui.FEEDBACK_URL
 import app.brixdorf.beenawhile.ui.appVersion
@@ -42,6 +43,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /** Creates the app's shared objects once, and hands them to whoever needs them. */
 class AppContainer(
@@ -119,6 +121,12 @@ class AppContainer(
         reminders.update()
         dailyCheck.update()
         backups.update()
+    }
+
+    /** Saves [settings], then sets every alarm again for them. */
+    suspend fun saveReminders(settings: ReminderSettings) {
+        reminderRepository.save(settings)
+        appScope.launch { updateAlarms() }
     }
 
     /** "Never ask again": no more asking to share, in the app or as a notification. */

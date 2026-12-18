@@ -36,6 +36,8 @@ data class RemindersState(val settings: ReminderSettings, val suggested: Boolean
  */
 class RemindersViewModel(
     private val repository: ReminderRepository,
+    /** Saves reminder settings and sets their alarms. */
+    private val saveReminders: suspend (ReminderSettings) -> Unit,
     private val switching: Boolean = false
 ) : ViewModel() {
     private val _state = MutableStateFlow<RemindersState?>(null)
@@ -89,7 +91,7 @@ class RemindersViewModel(
     fun delete(time: ChosenTime) = change { it.copy(chosenTimes = it.chosenTimes - time) }
 
     fun save(): Job = viewModelScope.launch {
-        _state.value?.let { repository.save(it.settings) }
+        _state.value?.let { saveReminders(it.settings) }
     }
 
     companion object {
@@ -98,7 +100,11 @@ class RemindersViewModel(
         fun factory(switching: Boolean) = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as BeenAWhileApplication).container
-                RemindersViewModel(container.reminderRepository, switching)
+                RemindersViewModel(
+                    container.reminderRepository,
+                    container::saveReminders,
+                    switching
+                )
             }
         }
     }
