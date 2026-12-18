@@ -12,7 +12,6 @@ import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.ReminderRepository
 import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
-import app.brixdorf.beenawhile.data.local.PersonDao
 import app.brixdorf.beenawhile.reminders.AppAlarm
 import app.brixdorf.beenawhile.reminders.NudgesTold
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -39,7 +38,6 @@ fun nextDailyBackup(after: ZonedDateTime): ZonedDateTime =
 class Backups(
     private val files: BackupFiles,
     private val repository: BackupRepository,
-    private val dao: PersonDao,
     private val peopleRepository: PeopleRepository,
     private val setupRepository: SetupRepository,
     private val reminderRepository: ReminderRepository,
@@ -145,10 +143,10 @@ class Backups(
 
     private suspend fun collect(): Backup {
         // People second: they're never deleted, so everyone reached out to is among them.
-        val reachOuts = dao.observeReachOuts().first()
+        val reachOuts = peopleRepository.reachOutRows()
         return Backup(
             startedAt = setupRepository.startedAt.first()?.toEpochMilli(),
-            people = dao.everyone(),
+            people = peopleRepository.everyone(),
             reachOuts = reachOuts,
             reminders = reminderRepository.settings.first(),
             timesChosen = reminderRepository.timesChosen.first()
@@ -170,7 +168,7 @@ class Backups(
 
     /** Replaces everyone, every reach-out and the reminder settings with [backup]'s. */
     suspend fun restore(backup: Backup) {
-        dao.replaceAll(backup.people, backup.reachOuts)
+        peopleRepository.replaceAll(backup.people, backup.reachOuts)
         setupRepository.replaceStarted(backup.startedAt)
         if (backup.timesChosen) {
             // Saving I choose is what remembers that the times are the user's own.
@@ -198,7 +196,7 @@ class Backups(
         val matches = matchPeople(contacts.loadContacts(), known, sameNumber)
         val found = matches.entries.associate { (key, match) -> match.person.id to key }
         val onList = known.filter { it.onList }
-        val names = dao.everyone().associate { it.id to it.name }
+        val names = peopleRepository.everyone().associate { it.id to it.name }
         peopleRepository.save(
             onList.filter { found[it.id] != null && found[it.id] != it.lookupKey }.map {
                 PickedContact(

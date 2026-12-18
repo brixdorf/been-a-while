@@ -10,8 +10,10 @@ import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.brixdorf.beenawhile.data.FakeReminderRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.ReminderRepository
+import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.now
 import java.time.Clock
 import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
@@ -50,8 +52,10 @@ class ReminderSchedulerTest {
     // Thursday 10 December 2026.
     private val thursday = LocalDate.of(2026, 12, 10)
     private val clock = TestClock(thursday.atTime(10, 0).atZone(london))
-    private val repository = FakeReminderRepository()
-    private val setup = FakeSetupRepository(done = true)
+    private val settings = MemorySettings()
+    private val repository = ReminderRepository(settings)
+    private val setup =
+        SetupRepository(settings).also { runBlocking { it.markSetupDone(clock.instant()) } }
     private val scheduler = ReminderScheduler(context, repository, setup, clock, Random(3))
 
     private val dinner = ChosenTime(setOf(THURSDAY), LocalTime.of(20, 0), "After dinner")
@@ -64,8 +68,11 @@ class ReminderSchedulerTest {
     }
 
     private fun chooseTimes(vararg times: ChosenTime) {
-        repository.settings.value =
-            ReminderSettings(style = ReminderStyle.CHOOSE, chosenTimes = times.toList())
+        runBlocking {
+            repository.save(
+                ReminderSettings(style = ReminderStyle.CHOOSE, chosenTimes = times.toList())
+            )
+        }
     }
 
     private fun update() = runBlocking { scheduler.update() }
@@ -84,9 +91,9 @@ class ReminderSchedulerTest {
 
     @Test
     fun beforeSetupIsDone_noAlarm() {
-        setup.setupDone.value = false
+        val notSetUp = SetupRepository(MemorySettings())
 
-        update()
+        runBlocking { ReminderScheduler(context, repository, notSetUp, clock).update() }
 
         assertNull(alarm)
     }
@@ -131,7 +138,7 @@ class ReminderSchedulerTest {
 
         goOff()
 
-        assertEquals(clock.instant(), repository.lastShown)
+        assertEquals(clock.instant(), runBlocking { repository.lastShown() })
         val reminder = shown().single()
         // Android shows the app's name already, so the reminder has no title of its own.
         assertNull(reminder.extras.getCharSequence(NotificationCompat.EXTRA_TITLE))
@@ -250,7 +257,7 @@ class ReminderSchedulerTest {
         update()
         goOff()
 
-        runBlocking { repository.save(repository.settings.value.copy(timesAWeek = 4)) }
+        runBlocking { repository.save(repository.settings.now().copy(timesAWeek = 4)) }
         update()
 
         assertEquals(thursday.plusWeeks(1), alarmAt().toLocalDate())
@@ -269,7 +276,7 @@ class ReminderSchedulerTest {
 
     @Test
     fun surpriseMe_setUpOnThursday_remindsOnTheDaysLeft_thenPlansNextWeek() {
-        repository.settings.value = ReminderSettings(timesAWeek = 7)
+        runBlocking { repository.save(ReminderSettings(timesAWeek = 7)) }
 
         update()
         val days = (1..4).map {
@@ -279,15 +286,16 @@ class ReminderSchedulerTest {
         assertEquals((0L..3L).map { thursday.plusDays(it) }, days)
         assertEquals(1, shown().size)
         val nextMonday = thursday.plusDays(4)
-        assertEquals(nextMonday, repository.plan!!.week)
-        assertEquals(7, repository.plan!!.times.size)
+        val plan = runBlocking { repository.plan() }
+        assertEquals(nextMonday, plan!!.week)
+        assertEquals(7, plan!!.times.size)
         assertEquals(nextMonday, alarmAt().toLocalDate())
     }
 
     @Test
     fun surpriseMe_changedAfterTodaysReminderCame_leavesTodayOut() {
         val mornings = ReminderSettings(timesAWeek = 7, timesOfDay = setOf(TimeOfDay.MORNINGS))
-        repository.settings.value = mornings
+        runBlocking { repository.save(mornings) }
         update()
         goOff()
         assertEquals(thursday, clock.now.toLocalDate())

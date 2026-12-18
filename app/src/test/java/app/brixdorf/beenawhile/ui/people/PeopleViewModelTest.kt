@@ -3,9 +3,13 @@
 
 package app.brixdorf.beenawhile.ui.people
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
-import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.Person
+import app.brixdorf.beenawhile.data.ReachOut
+import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.data.setReachOuts
+import app.brixdorf.beenawhile.data.testPeople
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -15,7 +19,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class PeopleViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -26,29 +32,38 @@ class PeopleViewModelTest {
         ZoneId.of("Asia/Kolkata")
     )
 
-    private fun person(
-        id: Long,
-        name: String?,
-        reachOutCount: Int = 0,
-        lastReachOutAt: Instant? = null
-    ) = Person(
+    private fun person(id: Long, name: String?) = Person(
         id = id,
         name = name,
         phoneNumber = "+44 7700 900123",
         lookupKey = "key-$id",
-        reachOutCount = reachOutCount,
-        lastReachOutAt = lastReachOutAt,
+        reachOutCount = 0,
+        lastReachOutAt = null,
         addedAt = Instant.parse("2026-11-28T09:00:00Z")
     )
 
-    private fun runWithViewModel(vararg people: Person, block: suspend (PeopleViewModel) -> Unit) =
-        runTest {
-            val viewModel = PeopleViewModel(FakePeopleRepository(people.toList()), clock)
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                viewModel.people.collect {}
-            }
-            block(viewModel)
+    /** [count] reach-outs to [personId], the last [at]. */
+    private fun reachOuts(personId: Long, count: Int, at: Instant) = (1..count).map {
+        ReachOut(
+            personId * 100 + it,
+            personId,
+            at.minusSeconds(count - it.toLong()),
+            ReachOutMethod.CALL
+        )
+    }
+
+    private fun runWithViewModel(
+        vararg people: Person,
+        reachOuts: List<ReachOut> = emptyList(),
+        block: suspend (PeopleViewModel) -> Unit
+    ) = runTest {
+        val repository = testPeople(people.toList()).apply { setReachOuts(reachOuts) }
+        val viewModel = PeopleViewModel(repository, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.people.collect {}
         }
+        block(viewModel)
+    }
 
     // Spaces around a name are trimmed first; a blank name counts as none, and then the number
     // shows; a name not starting with a letter gets the person icon (initial null).
@@ -91,20 +106,12 @@ class PeopleViewModelTest {
 
     @Test
     fun reachOuts_carryCountAndHowLongAgo_inThePhonesTimeZone() = runWithViewModel(
+        person(1, "Mom"),
+        person(2, "Priya"),
+        person(3, "Arjun"),
         // 4 Dec 23:30 UTC is already 5 Dec in India.
-        person(
-            1,
-            "Mom",
-            reachOutCount = 12,
-            lastReachOutAt = Instant.parse("2026-12-04T23:30:00Z")
-        ),
-        person(
-            2,
-            "Priya",
-            reachOutCount = 6,
-            lastReachOutAt = Instant.parse("2026-11-18T12:00:00Z")
-        ),
-        person(3, "Arjun")
+        reachOuts = reachOuts(1, 12, Instant.parse("2026-12-04T23:30:00Z")) +
+            reachOuts(2, 6, Instant.parse("2026-11-18T12:00:00Z"))
     ) { viewModel ->
         val rows = viewModel.people.value!!
 

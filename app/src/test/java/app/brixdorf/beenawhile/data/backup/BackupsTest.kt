@@ -7,36 +7,32 @@ import android.app.AlarmManager
 import android.app.Application
 import android.net.Uri
 import androidx.core.net.toUri
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.brixdorf.beenawhile.data.FakeMilestoneRepository
-import app.brixdorf.beenawhile.data.FakeNotificationRepository
-import app.brixdorf.beenawhile.data.FakeReminderRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
-import app.brixdorf.beenawhile.data.OfflinePeopleRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.MilestoneRepository
+import app.brixdorf.beenawhile.data.NotificationRepository
+import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.data.ReminderRepository
+import app.brixdorf.beenawhile.data.SetupRepository
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.contacts.ContactNumber
 import app.brixdorf.beenawhile.data.contacts.ContactsSource
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import app.brixdorf.beenawhile.data.local.PersonEntity
 import app.brixdorf.beenawhile.data.local.ReachOutEntity
+import app.brixdorf.beenawhile.data.now
 import app.brixdorf.beenawhile.reminders.AppAlarm
 import app.brixdorf.beenawhile.reminders.ReminderSettings
-import java.io.File
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -44,18 +40,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
 /** Saving and restoring, with a real database and files kept in memory. */
 @RunWith(AndroidJUnit4::class)
 class BackupsTest {
-    @get:Rule
-    val temp = TemporaryFolder()
-
     /** One folder's files, which can stop working as when the folder is deleted. */
     private class MemoryFiles : BackupFiles {
         val texts = LinkedHashMap<String, String>()
@@ -98,29 +89,26 @@ class BackupsTest {
     private val database = Room.inMemoryDatabaseBuilder(context, BeenAWhileDatabase::class.java)
         .setDriver(AndroidSQLiteDriver()).build()
     private val dao = database.personDao()
-    private val people = OfflinePeopleRepository(dao, clock)
-    private val setup = FakeSetupRepository(done = true, startedAt = Instant.ofEpochMilli(1_000))
-    private val reminders = FakeReminderRepository(ReminderSettings(timesAWeek = 4))
-    private val milestones = FakeMilestoneRepository()
-    private val files = MemoryFiles()
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val repository by lazy {
-        BackupRepository(
-            PreferenceDataStoreFactory.create(scope = scope) {
-                File(temp.root, "settings.preferences_pb")
-            }
-        )
+    private val people = PeopleRepository(dao, clock)
+    private val settings = MemorySettings()
+    private val setup = SetupRepository(settings).also {
+        runBlocking { it.markSetupDone(Instant.ofEpochMilli(1_000)) }
     }
+    private val reminders = ReminderRepository(settings).also {
+        runBlocking { it.save(ReminderSettings(timesAWeek = 4)) }
+    }
+    private val milestones = MilestoneRepository(settings)
+    private val files = MemoryFiles()
+    private val repository = BackupRepository(settings)
     private val backups by lazy {
         Backups(
             files,
             repository,
-            dao,
             people,
             setup,
             reminders,
             milestones,
-            FakeNotificationRepository(),
+            NotificationRepository(settings),
             clock,
             AppAlarm(context, "backup")
         )
@@ -130,7 +118,6 @@ class BackupsTest {
     @After
     fun tearDown() {
         database.close()
-        scope.cancel()
     }
 
     private suspend fun add(id: Long, name: String, number: String, removed: Boolean = false) =
@@ -165,17 +152,17 @@ class BackupsTest {
         // Then the phone changes: someone new, other settings.
         add(3, "Someone new", "333 3333")
         people.addReachOut(3, ReachOutMethod.WHATSAPP)
-        reminders.settings.value = ReminderSettings(timesAWeek = 1)
+        reminders.save(ReminderSettings(timesAWeek = 1))
         setup.replaceStarted(5_000)
 
         backups.restore(backups.read("file:///saved.json".toUri())!!)
 
         assertEquals(everyone, dao.everyone())
         assertEquals(reachOuts, dao.observeReachOuts().first())
-        assertEquals(ReminderSettings(timesAWeek = 4), reminders.settings.value)
-        assertEquals(Instant.ofEpochMilli(1_000), setup.startedAt.value)
+        assertEquals(ReminderSettings(timesAWeek = 4), reminders.settings.now())
+        assertEquals(Instant.ofEpochMilli(1_000), setup.startedAt.now())
         // The 10 reached before isn't celebrated again.
-        assertEquals(10, milestones.shown)
+        assertEquals(10, milestones.lastShown())
     }
 
     @Test

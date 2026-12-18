@@ -9,7 +9,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.brixdorf.beenawhile.data.OfflinePeopleRepository
+import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import app.brixdorf.beenawhile.ui.picker.FakeContactsSource
@@ -28,7 +28,7 @@ class RelinkTest {
         ApplicationProvider.getApplicationContext<Application>(),
         BeenAWhileDatabase::class.java
     ).setDriver(AndroidSQLiteDriver()).build()
-    private val people = OfflinePeopleRepository(database.personDao(), Clock.systemUTC())
+    private val people = PeopleRepository(database.personDao(), Clock.systemUTC())
     private val contacts = FakeContactsSource()
     private var mayRead = true
     private val relink = Relink(people, contacts, { a, b -> a == b }, { mayRead })

@@ -3,12 +3,15 @@
 
 package app.brixdorf.beenawhile.ui.picker
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
-import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.KnownPerson
+import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.contacts.Contact
+import app.brixdorf.beenawhile.data.now
+import app.brixdorf.beenawhile.data.testPeople
 import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -20,7 +23,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class PickerViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -32,8 +37,6 @@ class PickerViewModelTest {
     private val mom = contact("Mom", "+44 7700 900001")
     private val all = listOf(anita, arjun, jose, meera, mom)
 
-    private val people = FakePeopleRepository()
-
     private fun person(id: Long, c: Contact, number: String) = Person(
         id = id,
         name = c.name,
@@ -44,21 +47,18 @@ class PickerViewModelTest {
         addedAt = Instant.EPOCH
     )
 
+    /** Who is on the list: lookup key, name and number. */
+    private fun PeopleRepository.onList() =
+        observePeople().now().map { Triple(it.lookupKey, it.name, it.phoneNumber) }
+
     private fun run(
         contacts: List<Contact> = all,
         current: List<Person> = emptyList(),
         known: List<KnownPerson>? = null,
         ticked: Map<String, String> = emptyMap(),
-        block: suspend (PickerViewModel, FakePeopleRepository) -> Unit
+        block: suspend (PickerViewModel, PeopleRepository) -> Unit
     ) = runTest {
-        val repository =
-            if (known ==
-                null
-            ) {
-                FakePeopleRepository(current)
-            } else {
-                FakePeopleRepository(known = known)
-            }
+        val repository = testPeople(current, known.orEmpty())
         val viewModel = PickerViewModel(
             FakeContactsSource(contacts),
             repository,
@@ -121,13 +121,13 @@ class PickerViewModelTest {
         ticked = mapOf("k-Arjun Kapoor" to "+91 80 4123 9876")
     ) { viewModel, repository ->
         assertEquals(mapOf("k-Arjun Kapoor" to "+91 80 4123 9876"), viewModel.picked.value)
-        assertEquals(emptyList<FakePeopleRepository.Saved>(), repository.saved)
+        assertEquals(emptyList<Triple<String, String?, String>>(), repository.onList())
 
         viewModel.save()
 
         assertEquals(
-            listOf("k-Arjun Kapoor" to "+91 80 4123 9876"),
-            repository.saved.single().add.map { it.lookupKey to it.phoneNumber }
+            listOf(Triple("k-Arjun Kapoor", "Arjun Kapoor", "+91 80 4123 9876")),
+            repository.onList()
         )
     }
 
@@ -218,15 +218,10 @@ class PickerViewModelTest {
 
         assertEquals(
             listOf(
-                FakePeopleRepository.Saved(
-                    add = listOf(
-                        PickedContact("k-Anita Nair", "Anita Nair", "+91 99887 66554"),
-                        PickedContact("k-Mom", "Mom", "+44 7700 900001")
-                    ),
-                    remove = emptySet()
-                )
+                Triple("k-Anita Nair", "Anita Nair", "+91 99887 66554"),
+                Triple("k-Mom", "Mom", "+44 7700 900001")
             ),
-            repository.saved
+            repository.onList()
         )
         assertTrue(viewModel.saved.value)
     }
@@ -244,8 +239,8 @@ class PickerViewModelTest {
         viewModel.save()
 
         assertEquals(
-            FakePeopleRepository.Saved(add = emptyList(), remove = setOf("k-Mom")),
-            repository.saved.last()
+            listOf(Triple("k-Anita Nair", "Anita Nair", "+91 99887 66554")),
+            repository.onList()
         )
     }
 
@@ -267,15 +262,11 @@ class PickerViewModelTest {
 
         assertEquals(
             listOf(
-                FakePeopleRepository.Saved(
-                    add = listOf(
-                        PickedContact("k-Arjun Kapoor", "Arjun Kapoor", "+91 80 4123 9876"),
-                        PickedContact("k-José Silva", "José Silva", "+351 912 345 678")
-                    ),
-                    remove = setOf("k-Mom")
-                )
+                Triple("k-Arjun Kapoor", "Arjun Kapoor", "+91 80 4123 9876"),
+                Triple("k-Anita Nair", "Anita Nair", "+91 99887 66554"),
+                Triple("k-José Silva", "José Silva", "+351 912 345 678")
             ),
-            repository.saved
+            repository.onList()
         )
         assertTrue(viewModel.saved.value)
     }
@@ -288,7 +279,7 @@ class PickerViewModelTest {
 
         viewModel.save()
 
-        assertEquals(emptySet<String>(), repository.saved.single().remove)
+        assertEquals(listOf("k-gone", "k-Mom"), repository.onList().map { it.first })
     }
 
     // Number matching, with a stand-in for Android's comparison: the last ten digits.
@@ -340,7 +331,13 @@ class PickerViewModelTest {
 
         viewModel.save()
 
-        assertEquals(emptyList<PickedContact>(), repository.saved.single().add)
+        assertEquals(
+            listOf(
+                Triple("k-merged", null, "+44 7700 900001"),
+                Triple("k-old-mom", null, "+91 98765 43210")
+            ),
+            repository.onList()
+        )
     }
 
     @Test
@@ -353,10 +350,7 @@ class PickerViewModelTest {
     ) { viewModel, repository ->
         viewModel.save()
 
-        assertEquals(
-            listOf(PickedContact("k-merged", "Mom", "98765 43210", previousLookupKey = "k-mom")),
-            repository.saved.single().add
-        )
+        assertEquals(listOf(Triple("k-merged", "Mom", "98765 43210")), repository.onList())
     }
 
     @Test
@@ -366,22 +360,7 @@ class PickerViewModelTest {
     ) { viewModel, repository ->
         viewModel.save()
 
-        assertEquals(
-            listOf(
-                FakePeopleRepository.Saved(
-                    add = listOf(
-                        PickedContact(
-                            "k-merged",
-                            "Mom",
-                            "98765 43210",
-                            previousLookupKey = "k-old-mom"
-                        )
-                    ),
-                    remove = emptySet()
-                )
-            ),
-            repository.saved
-        )
+        assertEquals(listOf(Triple("k-merged", "Mom", "98765 43210")), repository.onList())
     }
 
     @Test
@@ -393,10 +372,7 @@ class PickerViewModelTest {
 
         viewModel.save()
 
-        assertEquals(
-            listOf(FakePeopleRepository.Saved(add = emptyList(), remove = setOf("k-old-mom"))),
-            repository.saved
-        )
+        assertEquals(emptyList<Triple<String, String?, String>>(), repository.onList())
     }
 
     // Someone the picker can't find (contact deleted, or a sample person) is never removed.
@@ -414,12 +390,11 @@ class PickerViewModelTest {
 
         assertEquals(
             listOf(
-                FakePeopleRepository.Saved(
-                    add = listOf(PickedContact("k-Anita Nair", "Anita Nair", "+91 99887 66554")),
-                    remove = emptySet()
-                )
+                Triple("k-Mom", null, "+44 7700 900001"),
+                Triple("k-deleted", null, "+91 90000 00000"),
+                Triple("k-Anita Nair", "Anita Nair", "+91 99887 66554")
             ),
-            repository.saved
+            repository.onList()
         )
     }
 
@@ -433,11 +408,6 @@ class PickerViewModelTest {
 
         viewModel.save()
 
-        assertEquals(
-            listOf(
-                PickedContact("k-merged", "Mom", "98765 43210", previousLookupKey = "k-old-mom")
-            ),
-            repository.saved.single().add
-        )
+        assertEquals(listOf(Triple("k-merged", "Mom", "98765 43210")), repository.onList())
     }
 }

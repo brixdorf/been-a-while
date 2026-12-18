@@ -8,15 +8,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.FakeAnalytics
 import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.R
-import app.brixdorf.beenawhile.data.FakeMilestoneRepository
-import app.brixdorf.beenawhile.data.FakeNoteRepository
-import app.brixdorf.beenawhile.data.FakePeopleRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.MilestoneRepository
+import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.data.ReachOutMethod.CALL
 import app.brixdorf.beenawhile.data.ReachOutMethod.WHATSAPP
+import app.brixdorf.beenawhile.data.TestClock
 import app.brixdorf.beenawhile.data.contacts.Relink
+import app.brixdorf.beenawhile.data.reachOuts
+import app.brixdorf.beenawhile.data.testPeople
 import app.brixdorf.beenawhile.ui.picker.FakeContactsSource
 import app.brixdorf.beenawhile.ui.picker.contact
 import java.time.Clock
@@ -24,6 +27,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.random.Random
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,8 +59,10 @@ class PersonViewModelTest {
         whatsAppNumber = whatsApp
     )
 
-    private val people = FakePeopleRepository(listOf(person(1, "Mom"), person(2, "Arjun")))
-    private val milestones = FakeMilestoneRepository()
+    private val peopleClock = TestClock(now)
+    private val people =
+        testPeople(listOf(person(1, "Mom"), person(2, "Arjun")), clock = peopleClock)
+    private val milestones = MilestoneRepository(MemorySettings())
     private val contacts =
         FakeContactsSource(listOf(contact("Arjun", "111", "222", "333"), contact("Mom", "111")))
     private var mayRead = true
@@ -64,7 +70,7 @@ class PersonViewModelTest {
     private fun viewModel(id: Long = 2) = PersonViewModel(
         id,
         people,
-        FakeNoteRepository(),
+        NoteRepository(MemorySettings()),
         milestones,
         contacts,
         Relink(people, contacts, { a, b -> a == b }, { mayRead }),
@@ -76,9 +82,9 @@ class PersonViewModelTest {
     )
 
     private suspend fun reachedOut(personId: Long, daysAgo: Long, method: ReachOutMethod) {
-        people.now = now.minus(Duration.ofDays(daysAgo))
+        peopleClock.now = now.minus(Duration.ofDays(daysAgo))
         people.addReachOut(personId, method)
-        people.now = now
+        peopleClock.now = now
     }
 
     private val PersonViewModel.shown get() = state.value!!
@@ -216,7 +222,10 @@ class PersonViewModelTest {
         viewModel.onRelinked(Uri.EMPTY)
 
         assertEquals(R.string.restored_taken, viewModel.message.value)
-        assertEquals(emptyList<FakePeopleRepository.Saved>(), people.saved)
+        assertEquals(
+            listOf("k-Mom", "k-Arjun"),
+            runBlocking { people.knownPeople() }.map { it.lookupKey }
+        )
     }
 
     @Test
@@ -227,7 +236,7 @@ class PersonViewModelTest {
 
         viewModel.reachOut(WHATSAPP) { opened.add(it) }
         assertEquals(listOf("222"), opened)
-        assertEquals(2L, people.reachOuts.value.single().personId)
+        assertEquals(2L, people.reachOuts.single().personId)
         assertNull(viewModel.shown.note)
         assertNull(viewModel.undo.value)
 
@@ -237,7 +246,7 @@ class PersonViewModelTest {
 
         viewModel.closeUndo(undo = true)
         assertNull(viewModel.shown.note)
-        assertTrue(people.reachOuts.value.isEmpty())
+        assertTrue(people.reachOuts.isEmpty())
     }
 
     @Test

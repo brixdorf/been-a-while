@@ -6,9 +6,10 @@ package app.brixdorf.beenawhile.ui.setup
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
-import app.brixdorf.beenawhile.data.FakePeopleRepository
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PickedContact
+import app.brixdorf.beenawhile.data.now
+import app.brixdorf.beenawhile.data.testPeople
 import app.brixdorf.beenawhile.ui.picker.FakeContactsSource
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -29,8 +30,11 @@ class OneByOneViewModelTest {
     private val uri: Uri = Uri.parse("content://com.android.contacts/data/phones/42")
 
     private val contacts = FakeContactsSource()
-    private var people = FakePeopleRepository()
+    private var people = testPeople()
     private fun viewModel() = OneByOneViewModel(contacts, people)
+
+    /** Who is on the list, by id and lookup key. */
+    private fun onList() = people.observePeople().now().map { it.id to it.lookupKey }
 
     private fun OneByOneViewModel.pick(contact: PickedContact?) {
         contacts.picked = contact
@@ -91,7 +95,7 @@ class OneByOneViewModelTest {
     // Avatar colours come from ids, so each person keeps theirs here and on Your people.
     @Test
     fun ids_followEveryoneEverAdded_andStayWhenSomeoneAboveIsRemoved() = runTest {
-        people = FakePeopleRepository(
+        people = testPeople(
             known = listOf(
                 KnownPerson(4, "k-dad", "+44 7700 900004", onList = true),
                 KnownPerson(9, "k-old", "+44 7700 900009", onList = false)
@@ -110,7 +114,7 @@ class OneByOneViewModelTest {
 
     @Test
     fun someoneAddedBefore_keepsTheirOwnId() = runTest {
-        people = FakePeopleRepository(
+        people = testPeople(
             known = listOf(KnownPerson(3, "k-mom", "+44 7700 900001", onList = false))
         )
         val viewModel = viewModel()
@@ -137,12 +141,7 @@ class OneByOneViewModelTest {
 
         viewModel.finish()
 
-        assertEquals(
-            listOf(
-                FakePeopleRepository.Saved(listOf(mom.copy(id = 1), priya.copy(id = 2)), emptySet())
-            ),
-            people.saved
-        )
+        assertEquals(listOf(1L to "k-mom", 2L to "k-priya"), onList())
         assertTrue(viewModel.finished.value)
     }
 
@@ -159,10 +158,7 @@ class OneByOneViewModelTest {
         viewModel.remove(mom.lookupKey)
         viewModel.finish()
 
-        assertEquals(
-            FakePeopleRepository.Saved(listOf(priya.copy(id = 2)), setOf(mom.lookupKey)),
-            people.saved.last()
-        )
+        assertEquals(listOf(2L to "k-priya"), onList())
     }
 
     // Back, or the app closing, drops the view model: only Continue saves.
@@ -174,7 +170,7 @@ class OneByOneViewModelTest {
         viewModel.pick(priya)
         viewModel.remove("k-mom")
 
-        assertEquals(emptyList<FakePeopleRepository.Saved>(), people.saved)
+        assertEquals(emptyList<Pair<Long, String>>(), onList())
         assertFalse(viewModel.finished.value)
     }
 }

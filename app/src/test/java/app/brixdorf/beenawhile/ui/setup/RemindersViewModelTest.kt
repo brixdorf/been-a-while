@@ -4,7 +4,9 @@
 package app.brixdorf.beenawhile.ui.setup
 
 import app.brixdorf.beenawhile.MainDispatcherRule
-import app.brixdorf.beenawhile.data.FakeReminderRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.ReminderRepository
+import app.brixdorf.beenawhile.data.now
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.ReminderSettings
 import app.brixdorf.beenawhile.reminders.ReminderStyle
@@ -17,6 +19,7 @@ import java.time.DayOfWeek.THURSDAY
 import java.time.DayOfWeek.TUESDAY
 import java.time.DayOfWeek.WEDNESDAY
 import java.time.LocalTime
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,7 +29,7 @@ class RemindersViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository = FakeReminderRepository()
+    private val repository = ReminderRepository(MemorySettings())
 
     private fun viewModel() = RemindersViewModel(repository)
 
@@ -37,7 +40,7 @@ class RemindersViewModelTest {
     @Test
     fun startsWithWhatWasSaved() {
         val saved = ReminderSettings(style = ReminderStyle.CHOOSE, timesAWeek = 6)
-        repository.settings.value = saved
+        runBlocking { repository.save(saved) }
 
         assertEquals(saved, viewModel().settings)
     }
@@ -109,22 +112,22 @@ class RemindersViewModelTest {
 
         assertEquals(
             ReminderSettings(style = ReminderStyle.CHOOSE, timesAWeek = 4),
-            repository.settings.value
+            repository.settings.now()
         )
     }
 
     // Spec screen 44: nothing is empty, and 47: times set before come back.
     @Test
     fun switchingToIChoose_startsWithTheSuggestions_onlyTheFirstTime() {
-        repository.settings.value = ReminderSettings(timesAWeek = 5, chosenTimes = emptyList())
+        runBlocking { repository.save(ReminderSettings(timesAWeek = 5, chosenTimes = emptyList())) }
         val first = RemindersViewModel(repository, switching = true)
         assertEquals(true, first.state.value!!.suggested)
         assertEquals(listOf(weekdayEvenings, saturday, sunday), first.settings.chosenTimes)
-        assertEquals(ReminderStyle.SURPRISE, repository.settings.value.style)
+        assertEquals(ReminderStyle.SURPRISE, repository.settings.now().style)
 
         first.delete(saturday)
         first.save()
-        repository.settings.value = repository.settings.value.asSurprise()
+        runBlocking { repository.save(repository.settings.now().asSurprise()) }
         val again = RemindersViewModel(repository, switching = true)
 
         assertEquals(false, again.state.value!!.suggested)

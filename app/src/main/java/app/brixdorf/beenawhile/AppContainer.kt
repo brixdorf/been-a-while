@@ -9,16 +9,10 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.brixdorf.beenawhile.data.AppearanceRepository
-import app.brixdorf.beenawhile.data.DataStoreMilestoneRepository
-import app.brixdorf.beenawhile.data.DataStoreNoteRepository
-import app.brixdorf.beenawhile.data.DataStoreNotificationRepository
-import app.brixdorf.beenawhile.data.DataStoreReminderRepository
-import app.brixdorf.beenawhile.data.DataStoreSetupRepository
 import app.brixdorf.beenawhile.data.FeedbackSender
 import app.brixdorf.beenawhile.data.MilestoneRepository
 import app.brixdorf.beenawhile.data.NoteRepository
 import app.brixdorf.beenawhile.data.NotificationRepository
-import app.brixdorf.beenawhile.data.OfflinePeopleRepository
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.PhoneNumbers
 import app.brixdorf.beenawhile.data.ReminderRepository
@@ -69,7 +63,7 @@ class AppContainer(
         "been_a_while.db"
     ).setDriver(AndroidSQLiteDriver()).build()
 
-    val peopleRepository: PeopleRepository = OfflinePeopleRepository(database.personDao(), clock)
+    val peopleRepository = PeopleRepository(database.personDao(), clock)
 
     // One store for every setting: two on the same file would clash.
     private val settings =
@@ -78,18 +72,17 @@ class AppContainer(
     /** Tests pass an empty address, so they send nothing. */
     val feedback = FeedbackSender(feedbackAddress, context.appVersion())
 
-    val setupRepository: SetupRepository = DataStoreSetupRepository(settings)
+    val setupRepository = SetupRepository(settings)
 
-    val noteRepository: NoteRepository = DataStoreNoteRepository(settings)
+    val noteRepository = NoteRepository(settings)
 
-    val milestoneRepository: MilestoneRepository = DataStoreMilestoneRepository(settings)
+    val milestoneRepository = MilestoneRepository(settings)
 
-    val reminderRepository: ReminderRepository = DataStoreReminderRepository(settings)
+    val reminderRepository = ReminderRepository(settings)
 
     val appearanceRepository = AppearanceRepository(settings)
 
-    val notificationRepository: NotificationRepository =
-        DataStoreNotificationRepository(settings)
+    val notificationRepository = NotificationRepository(settings)
 
     val reminders = ReminderScheduler(context, reminderRepository, setupRepository, clock)
 
@@ -112,7 +105,6 @@ class AppContainer(
     val backups = Backups(
         AndroidBackupFiles(context.contentResolver),
         backupRepository,
-        database.personDao(),
         peopleRepository,
         setupRepository,
         reminderRepository,

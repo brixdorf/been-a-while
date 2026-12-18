@@ -10,13 +10,15 @@ import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.brixdorf.beenawhile.data.FakeNotificationRepository
-import app.brixdorf.beenawhile.data.FakePeopleRepository
-import app.brixdorf.beenawhile.data.FakeReminderRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.NotificationRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.data.ReminderRepository
+import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.setReachOuts
+import app.brixdorf.beenawhile.data.testPeople
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -50,13 +52,16 @@ class DailyCheckTest {
         override fun instant(): Instant = now.toInstant()
     }
 
-    private val repository = FakeNotificationRepository()
-    private val reminders = FakeReminderRepository()
-    private val setup = FakeSetupRepository(done = true)
-    private val people = FakePeopleRepository(
+    private val settings = MemorySettings()
+    private val repository = NotificationRepository(settings)
+    private val reminders = ReminderRepository(settings)
+    private val setup = SetupRepository(settings).also {
+        runBlocking { it.markSetupDone(instant(100)) }
+    }
+    private val people = testPeople(
         listOf(Person(1, "Mom", "+44 7700 900001", "key-1", 0, null, instant(100)))
     )
-    private val check = DailyCheck(
+    private fun dailyCheck(setup: SetupRepository) = DailyCheck(
         context,
         repository,
         reminders,
@@ -65,6 +70,8 @@ class DailyCheckTest {
         ShareAsk(repository, setup, people, clock),
         clock
     )
+
+    private val check = dailyCheck(setup)
 
     private fun instant(daysAgo: Long) = monday.minusDays(daysAgo).atStartOfDay(zone).toInstant()
 
@@ -92,13 +99,12 @@ class DailyCheckTest {
         shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
         Notifications.createChannels(context, NotificationKind.entries)
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        people.reachOuts.value = listOf(ReachOut(1, 1, instant(30), ReachOutMethod.CALL))
+        people.setReachOuts(listOf(ReachOut(1, 1, instant(30), ReachOutMethod.CALL)))
     }
 
     @Test
     fun beforeSetupIsDone_noAlarm() {
-        setup.setupDone.value = false
-        update()
+        runBlocking { dailyCheck(SetupRepository(MemorySettings())).update() }
         assertNull(alarms.peekNextScheduledAlarm())
     }
 
@@ -115,7 +121,7 @@ class DailyCheckTest {
     fun sunday_isTheWeeklyCheckIn_andNothingElse() {
         run(monday.minusDays(1).atTime(10, 0).atZone(zone))
         assertEquals(listOf(weekly), texts())
-        assertNull(repository.told.last)
+        assertNull(runBlocking { repository.nudgesTold() }.last)
     }
 
     @Test
@@ -129,23 +135,27 @@ class DailyCheckTest {
     fun aNudge_comesBeforeTheShareReminder_onceAWeek() {
         run(monday.atTime(11, 0).atZone(zone))
         assertEquals(listOf(gap), texts())
-        assertEquals(monday, repository.told.last)
+        assertEquals(monday, runBlocking { repository.nudgesTold() }.last)
 
         // The next day there's room for the other one.
         run(monday.plusDays(1).atTime(11, 0).atZone(zone))
         assertEquals(listOf(gap, share), texts().sorted())
-        assertEquals(monday.plusDays(1), repository.shareAskedOn)
+        assertEquals(monday.plusDays(1), runBlocking { repository.shareAskedOn() })
     }
 
     @Test
     fun noNudge_onAReminderDay_stillToComeOrShown() {
-        repository.shareNever = true
-        reminders.pending = monday.atTime(19, 0).atZone(zone).toInstant()
+        runBlocking { repository.saveShareNever(true) }
+        runBlocking { reminders.savePending(monday.atTime(19, 0).atZone(zone).toInstant()) }
         run(monday.atTime(11, 0).atZone(zone))
         assertEquals(emptyList<String>(), texts())
 
-        reminders.pending = monday.plusDays(3).atTime(19, 0).atZone(zone).toInstant()
-        reminders.lastShown = monday.plusDays(1).atTime(9, 30).atZone(zone).toInstant()
+        runBlocking {
+            reminders.savePending(monday.plusDays(3).atTime(19, 0).atZone(zone).toInstant())
+        }
+        runBlocking {
+            reminders.saveLastShown(monday.plusDays(1).atTime(9, 30).atZone(zone).toInstant())
+        }
         run(monday.plusDays(1).atTime(11, 0).atZone(zone))
         assertEquals(emptyList<String>(), texts())
 
@@ -156,7 +166,7 @@ class DailyCheckTest {
     @Test
     fun remindersTurnedOff_makeNoReminderDays() {
         turnOff(NotificationKind.REACH_OUT)
-        reminders.pending = monday.atTime(19, 0).atZone(zone).toInstant()
+        runBlocking { reminders.savePending(monday.atTime(19, 0).atZone(zone).toInstant()) }
         run(monday.atTime(11, 0).atZone(zone))
         assertEquals(listOf(gap), texts())
     }
@@ -164,10 +174,10 @@ class DailyCheckTest {
     @Test
     fun aKindTurnedOff_isNotTold_soItIsntLost() {
         turnOff(NotificationKind.NUDGES)
-        repository.shareNever = true
+        runBlocking { repository.saveShareNever(true) }
         run(monday.atTime(11, 0).atZone(zone))
         assertEquals(emptyList<String>(), texts())
-        assertNull(repository.told.last)
+        assertNull(runBlocking { repository.nudgesTold() }.last)
     }
 
     @Test

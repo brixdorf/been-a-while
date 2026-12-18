@@ -29,10 +29,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class OfflinePeopleRepositoryTest {
+class PeopleRepositoryTest {
     private val now = Instant.parse("2026-12-05T10:00:00Z")
     private lateinit var database: BeenAWhileDatabase
-    private lateinit var repository: OfflinePeopleRepository
+    private lateinit var repository: PeopleRepository
 
     @Before
     fun setUp() {
@@ -40,7 +40,7 @@ class OfflinePeopleRepositoryTest {
             ApplicationProvider.getApplicationContext(),
             BeenAWhileDatabase::class.java
         ).setDriver(AndroidSQLiteDriver()).build()
-        repository = OfflinePeopleRepository(database.personDao(), Clock.fixed(now, ZoneOffset.UTC))
+        repository = PeopleRepository(database.personDao(), Clock.fixed(now, ZoneOffset.UTC))
     }
 
     @After

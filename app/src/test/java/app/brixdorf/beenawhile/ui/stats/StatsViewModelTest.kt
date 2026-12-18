@@ -3,12 +3,16 @@
 
 package app.brixdorf.beenawhile.ui.stats
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.MainDispatcherRule
-import app.brixdorf.beenawhile.data.FakePeopleRepository
-import app.brixdorf.beenawhile.data.FakeSetupRepository
+import app.brixdorf.beenawhile.data.MemorySettings
+import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
+import app.brixdorf.beenawhile.data.SetupRepository
+import app.brixdorf.beenawhile.data.setReachOuts
+import app.brixdorf.beenawhile.data.testPeople
 import app.brixdorf.beenawhile.ui.people.PersonRow
 import java.time.Clock
 import java.time.Instant
@@ -26,8 +30,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
 class StatsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -272,10 +278,12 @@ class StatsViewModelTest {
     // The view model
 
     private fun runWithViewModel(
-        repository: FakePeopleRepository,
-        setup: FakeSetupRepository,
+        repository: PeopleRepository,
+        startedAt: Instant?,
         block: suspend (StatsViewModel) -> Unit
     ) = runTest {
+        val setup = SetupRepository(MemorySettings())
+        startedAt?.let { setup.markStarted(it) }
         val clock = Clock.fixed(at("2026-11-26T10:00"), zone)
         val viewModel = StatsViewModel(repository, setup, clock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -286,8 +294,8 @@ class StatsViewModelTest {
 
     @Test
     fun dayOne_showsUntilTheFirstReachOut() {
-        val repository = FakePeopleRepository(listOf(mom))
-        runWithViewModel(repository, FakeSetupRepository(true, at("2026-11-20T10:00"))) {
+        val repository = testPeople(listOf(mom))
+        runWithViewModel(repository, at("2026-11-20T10:00")) {
             assertEquals(StatsState.DayOne, it.state.value)
 
             repository.addReachOut(1, ReachOutMethod.CALL)
@@ -298,11 +306,10 @@ class StatsViewModelTest {
 
     @Test
     fun withoutASavedStart_theFirstPersonAddedIsTheStart() {
-        val repository = FakePeopleRepository(listOf(mom)).apply {
-            firstAdded = at("2026-08-04T10:00")
-            reachOuts.value = listOf(reachOut(1, "2026-09-01T10:00"))
+        val repository = testPeople(listOf(person(1, "Mom", added = "2026-08-04T10:00"))).apply {
+            setReachOuts(listOf(reachOut(1, "2026-09-01T10:00")))
         }
-        runWithViewModel(repository, FakeSetupRepository(done = true)) {
+        runWithViewModel(repository, startedAt = null) {
             val ready = it.state.value as StatsState.Ready
             assertEquals(YearMonth.of(2026, 8), ready.year.startedIn)
         }
@@ -310,10 +317,10 @@ class StatsViewModelTest {
 
     @Test
     fun showMonth_switchesThisMonth() {
-        val repository = FakePeopleRepository(listOf(mom)).apply {
-            reachOuts.value = listOf(reachOut(1, "2026-09-01T10:00"))
+        val repository = testPeople(listOf(mom)).apply {
+            setReachOuts(listOf(reachOut(1, "2026-09-01T10:00")))
         }
-        runWithViewModel(repository, FakeSetupRepository(true, at("2026-06-10T10:00"))) {
+        runWithViewModel(repository, at("2026-06-10T10:00")) {
             it.showMonth(YearMonth.of(2026, 9))
 
             val ready = it.state.value as StatsState.Ready

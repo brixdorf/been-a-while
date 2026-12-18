@@ -7,7 +7,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.brixdorf.beenawhile.data.OfflinePeopleRepository
+import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.local.BeenAWhileDatabase
 import java.time.Clock
 import java.time.Instant
@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 class SampleDataTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var database: BeenAWhileDatabase
-    private lateinit var repository: OfflinePeopleRepository
+    private lateinit var repository: PeopleRepository
 
     @Before
     fun setUp() {
@@ -32,7 +32,7 @@ class SampleDataTest {
             ApplicationProvider.getApplicationContext(),
             BeenAWhileDatabase::class.java
         ).setDriver(AndroidSQLiteDriver()).build()
-        repository = OfflinePeopleRepository(database.personDao(), clock)
+        repository = PeopleRepository(database.personDao(), clock)
     }
 
     @After
