@@ -6,7 +6,6 @@ package app.brixdorf.beenawhile.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
-import app.brixdorf.beenawhile.data.NudgesTold
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
@@ -96,35 +95,35 @@ class SettingsTest {
 
     @Test
     fun aNewReachOut_choosesGivenTheLastKind() {
-        val lastKinds = mutableListOf<String?>()
+        val lastKinds = mutableListOf<NoteKind?>()
 
         withNote { notes ->
             assertEquals(
-                "WEEK",
+                NoteKind.WEEK,
                 notes.kindFor(1) {
                     lastKinds += it
-                    "WEEK"
+                    NoteKind.WEEK
                 }
             )
             assertEquals(
-                "GAP",
+                NoteKind.GAP,
                 notes.kindFor(2) {
                     lastKinds += it
-                    "GAP"
+                    NoteKind.GAP
                 }
             )
         }
 
-        assertEquals(listOf(null, "WEEK"), lastKinds)
+        assertEquals(listOf(null, NoteKind.WEEK), lastKinds)
     }
 
     @Test
     fun theSameReachOut_keepsItsKind_afterTheAppStartsAgain() {
-        withNote { it.kindFor(1) { "WEEK" } }
+        withNote { it.kindFor(1) { NoteKind.WEEK } }
 
         val kind = withNote { it.kindFor(1) { error("chosen already") } }
 
-        assertEquals("WEEK", kind)
+        assertEquals(NoteKind.WEEK, kind)
     }
 
     @Test

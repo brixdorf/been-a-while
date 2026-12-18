@@ -8,7 +8,6 @@ import app.brixdorf.beenawhile.MainDispatcherRule
 import app.brixdorf.beenawhile.data.KnownPerson
 import app.brixdorf.beenawhile.data.PeopleRepository
 import app.brixdorf.beenawhile.data.Person
-import app.brixdorf.beenawhile.data.PickedContact
 import app.brixdorf.beenawhile.data.contacts.Contact
 import app.brixdorf.beenawhile.data.now
 import app.brixdorf.beenawhile.data.testPeople

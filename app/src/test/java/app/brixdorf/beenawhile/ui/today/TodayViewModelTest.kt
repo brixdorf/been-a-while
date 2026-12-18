@@ -36,7 +36,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -277,7 +276,7 @@ class TodayViewModelTest {
     fun note_isNeverTheSameKindAsTheLastShown() = repeat(20) { seed ->
         // Both "3 this week" and "3 of 3" fit; the last note shown was a week one.
         val notes = NoteRepository(MemorySettings()).also {
-            runBlocking { it.kindFor(2) { "WEEK" } }
+            runBlocking { it.kindFor(2) { NoteKind.WEEK } }
         }
         runWithViewModel(
             repository = busyWeek(),
@@ -291,7 +290,7 @@ class TodayViewModelTest {
 
             assertEquals(Note(NoteKind.PEOPLE, 3, 3), viewModel.state.value!!.reachedOut!!.note)
             assertEquals(
-                "PEOPLE",
+                NoteKind.PEOPLE,
                 runBlocking {
                     notes.kindFor(repository.reachOuts.last().id) { error("") }
                 }

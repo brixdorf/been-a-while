@@ -17,7 +17,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
-/** A clock tests set by hand: [now], by default 9 Dec 2026, 10:00 in India. */
+/** A clock tests set by hand: [now], by default 9 Dec 2026, 4:30 UTC (10:00 in India). */
 class TestClock(
     var now: Instant = Instant.parse("2026-12-09T04:30:00Z"),
     private val zone: ZoneId = ZoneOffset.UTC

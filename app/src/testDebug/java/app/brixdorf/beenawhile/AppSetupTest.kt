@@ -4,36 +4,24 @@
 package app.brixdorf.beenawhile
 
 import android.Manifest.permission.POST_NOTIFICATIONS
-import android.Manifest.permission.READ_CONTACTS
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.FakeContactsProvider
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.Number
 import app.brixdorf.beenawhile.data.contacts.AndroidContactsSourceTest.Row
-import app.brixdorf.beenawhile.reminders.ReminderStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -42,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlarmManager
 
 /** First-time setup in the whole app, with made-up contacts. */
 @OptIn(ExperimentalTestApi::class)

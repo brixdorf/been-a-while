@@ -125,7 +125,7 @@ class PersonViewModel(
     private val note = combine(backFrom, reachOuts) { id, all -> all?.find { it.id == id } }
         .distinctUntilChanged()
         .mapLatest { reachOut ->
-            reachOut?.let { noteFor(it, reachOuts.value.orEmpty(), people.value.orEmpty()) }
+            reachOut?.let { noteOf(it, reachOuts.value.orEmpty(), people.value.orEmpty()) }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

@@ -15,6 +15,7 @@ import app.brixdorf.beenawhile.data.Person
 import app.brixdorf.beenawhile.data.ReachOut
 import app.brixdorf.beenawhile.data.ReachOutMethod
 import app.brixdorf.beenawhile.data.milestoneAt
+import app.brixdorf.beenawhile.data.noteFor
 import java.time.Clock
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -145,11 +146,11 @@ abstract class ReachOutViewModel(
      * A note whose rule [reachOut] passes, at random, never of the last kind shown; the same
      * one again for the same reach-out.
      */
-    protected suspend fun noteFor(
+    protected suspend fun noteOf(
         reachOut: ReachOut,
         reachOuts: List<ReachOut>,
         people: List<Person>
-    ): Note = app.brixdorf.beenawhile.data.noteFor(
+    ): Note = noteFor(
         reachOut,
         reachOuts,
         onList = people.map { it.id }.toSet(),

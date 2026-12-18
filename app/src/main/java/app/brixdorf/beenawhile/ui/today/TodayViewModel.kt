@@ -79,7 +79,7 @@ class TodayViewModel(
         .mapLatest { reachOut ->
             reachOut?.let {
                 it.id to
-                    noteFor(it, reachOuts.value.orEmpty(), people.value.orEmpty())
+                    noteOf(it, reachOuts.value.orEmpty(), people.value.orEmpty())
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

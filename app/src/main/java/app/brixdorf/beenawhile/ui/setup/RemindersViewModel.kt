@@ -36,7 +36,6 @@ data class RemindersState(val settings: ReminderSettings, val suggested: Boolean
  */
 class RemindersViewModel(
     private val repository: ReminderRepository,
-    /** Saves reminder settings and sets their alarms. */
     private val saveReminders: suspend (ReminderSettings) -> Unit,
     private val switching: Boolean = false
 ) : ViewModel() {

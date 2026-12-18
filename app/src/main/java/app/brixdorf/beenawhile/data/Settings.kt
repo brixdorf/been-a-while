@@ -12,7 +12,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import app.brixdorf.beenawhile.data.NudgesTold
 import app.brixdorf.beenawhile.reminders.ChosenTime
 import app.brixdorf.beenawhile.reminders.QuietHours
 import app.brixdorf.beenawhile.reminders.ReminderSettings
@@ -28,8 +27,6 @@ import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-
-// Every store here shares the app's one settings DataStore.
 
 /** Whether first-time setup has been finished, so it shows only once, and when. */
 class SetupRepository(private val dataStore: DataStore<Preferences>) {
@@ -76,14 +73,14 @@ class NoteRepository(private val dataStore: DataStore<Preferences>) {
      * The kind of note for the reach-out [reachOutId]: the one kept for it, or, for a new
      * reach-out, the one [choose] picks given the last kind shown (null before any), then kept.
      */
-    suspend fun kindFor(reachOutId: Long, choose: (lastKind: String?) -> String): String {
+    suspend fun kindFor(reachOutId: Long, choose: (lastKind: NoteKind?) -> NoteKind): NoteKind {
         val kept = dataStore.edit { settings ->
             if (settings[reachOutKey] != reachOutId) {
-                settings[kindKey] = choose(settings[kindKey])
+                settings[kindKey] = choose(settings[kindKey]?.let(NoteKind::valueOf)).name
                 settings[reachOutKey] = reachOutId
             }
         }
-        return checkNotNull(kept[kindKey])
+        return NoteKind.valueOf(checkNotNull(kept[kindKey]))
     }
 }
 

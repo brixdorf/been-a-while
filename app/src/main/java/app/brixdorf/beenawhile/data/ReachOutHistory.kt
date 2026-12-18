@@ -268,12 +268,10 @@ suspend fun noteFor(
     random: Random
 ): Note {
     val passed = notesFor(reachOut, reachOuts, onList, zone, firstDayOfWeek)
-    val kind = notes.kindFor(reachOut.id) { last ->
-        chooseNote(passed, last?.let(NoteKind::valueOf), random).kind.name
-    }
+    val kind = notes.kindFor(reachOut.id) { last -> chooseNote(passed, last, random).kind }
     // A note kept from earlier today whose rule no longer passes, as after someone was
     // removed, becomes the thanks note.
-    return passed.find { it.kind.name == kind } ?: Note(NoteKind.THANKS)
+    return passed.find { it.kind == kind } ?: Note(NoteKind.THANKS)
 }
 
 /** The notes whose rules [reachOut] passes, thanks aside; only reach-outs up to it count. */
