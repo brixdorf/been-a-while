@@ -92,7 +92,7 @@ abstract class ScreenshotTest(private val mode: String) {
     private val people = listOf(
         PersonRow(1, "Mom", "Mom", "M", 0, 12, TimeAgo.Days(2)),
         PersonRow(2, "Priya Sharma", "Priya", "P", 1, 6, TimeAgo.Today),
-        PersonRow(3, "Arjun Kapoor", "Arjun", "A", 2, 4, TimeAgo.Days(9)),
+        PersonRow(3, "Asha Menon", "Asha", "A", 2, 4, TimeAgo.Days(9)),
         PersonRow(4, "Rohan Nair", "Rohan", "R", 3, 2, TimeAgo.Weeks(5)),
         PersonRow(5, "Sara D'Souza", "Sara", "S", 0, 3, TimeAgo.Days(17)),
         PersonRow(6, "+44 7700 900006", "+44 7700 900006", null, 1, 0, null)
@@ -115,7 +115,7 @@ abstract class ScreenshotTest(private val mode: String) {
         val contacts = listOf(
             contact("Aai", "+91 99000 00001"),
             contact("Anita Nair", "+91 99887 66554"),
-            contact("Arjun Kapoor", "+91 98765 43210", "+91 80 4123 9876"),
+            contact("Asha Menon", "+91 98765 43210", "+91 80 4123 9876"),
             contact("Dad", "+91 99000 00002"),
             contact("Meera Khanna"),
             contact("Mom", "+44 7700 900001"),
@@ -207,6 +207,23 @@ abstract class ScreenshotTest(private val mode: String) {
         )
     }
 
+    // Spec screen 24, once the reveal has finished.
+    @Test
+    fun todayRevealed() = capture("today_revealed") {
+        TodayScreen(
+            TodayState(people, people[2], 1),
+            evening = false,
+            hasWhatsApp = true,
+            canCall = true,
+            onReveal = {},
+            onCall = {},
+            onWhatsApp = {},
+            onAdd = {},
+            onSettings = {},
+            random = Random(7)
+        )
+    }
+
     @Test
     fun people() = capture("people_list") {
         PeopleScreen(people = people, onRemove = {}, onAdd = {}, onOpen = {})
@@ -253,13 +270,13 @@ abstract class ScreenshotTest(private val mode: String) {
         val people = listOf(
             row(1, "Mom", 0),
             row(2, "Priya", 1),
-            row(3, "Arjun", 2),
+            row(3, "Asha", 2),
             row(4, "Sara", 0),
             row(5, "Kabir", 2),
-            row(6, "Tara", 3),
+            row(6, "Neha", 3),
             row(7, "Dev", 1),
             row(8, "Rohan", 3),
-            row(9, "Neha", 1)
+            row(9, "Anita", 1)
         )
         val november = YearMonth.of(2026, 11)
         val month = MonthStats(

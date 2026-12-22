@@ -35,7 +35,7 @@ private suspend fun addSamplePeople(dao: PersonDao, clock: Clock): Instant? {
         Triple("Mom", 12, 2L),
         // Not today: a reach-out today would open Today on "Reached out".
         Triple("Priya Sharma", 6, 1L),
-        Triple("Arjun Kapoor", 4, 9L),
+        Triple("Asha Menon", 4, 9L),
         Triple("Rohan Nair", 2, 35L),
         Triple("Sara D'Souza", 3, 17L),
         Triple(null, 0, 0L)

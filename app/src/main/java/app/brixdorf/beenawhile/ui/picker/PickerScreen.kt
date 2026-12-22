@@ -402,7 +402,7 @@ private fun PickerPreview() {
     val contacts = listOf(
         Contact(
             "1",
-            "Arjun Kapoor",
+            "Asha Menon",
             "A",
             listOf(
                 ContactNumber("+91 98765 43210", "Mobile"),

@@ -541,7 +541,7 @@
     <string name="feedback_not_sent">It couldn\'t be sent. Your text is still here, so you can try again later.</string>
 
     <!-- Spec screen 54 -->
-    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_title">Privacy Policy</string>
     <string name="privacy_in_short">In short</string>
     <string name="privacy_on_phone">Your people and reach-outs stay on your phone.</string>
     <string name="privacy_never_shared">Your contacts, names and numbers are never shared.</string>

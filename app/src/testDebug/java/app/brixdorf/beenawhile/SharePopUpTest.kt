@@ -81,10 +81,10 @@ class SharePopUpTest {
     fun aCallFromSomeonesPage_showsItToo() {
         waitFor("Reveal")
         tap("People")
-        waitFor("Arjun Kapoor")
-        tap("Arjun Kapoor")
+        waitFor("Asha Menon")
+        tap("Asha Menon")
         waitFor("4 times")
-        tap("Call Arjun")
+        tap("Call Asha")
         waitFor("5 times")
 
         leaveAndComeBack()
