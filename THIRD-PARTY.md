@@ -77,3 +77,4 @@ The fonts stay under their own licence, not the app's. Full texts are in `licenc
 | Name | By | Licence | Link |
 |---|---|---|---|
 | GPLv3 logo with "Free as in Freedom" (`docs/gplv3-logo.svg`, red version only, trimmed to fit) | Free Software Foundation (drawn by José Obed) | Public domain | https://www.gnu.org/graphics/license-logos.html |
+| Tabler Icons, by Paweł Kuna (users, bell-ringing, phone, heart-handshake), on coloured circles in `docs/icon-*.svg` | Paweł Kuna | MIT (`licences/Tabler-Icons-MIT.txt`) | https://github.com/tabler/tabler-icons |
