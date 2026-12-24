@@ -1,0 +1,34 @@
+name: Bug
+description: Something isn't working as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling me. Issues are public, so please hide names, phone numbers and photos of your people in anything you share.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead? Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Can you make it happen again?
+      description: If you can, list the steps.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: It's at the bottom of Settings in the app.
+      placeholder: "Example: 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: "Example: Samsung Galaxy M52, Android 13"
+    validations:
+      required: true
